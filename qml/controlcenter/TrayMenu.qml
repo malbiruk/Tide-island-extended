@@ -109,10 +109,14 @@ Item {
             root.width - root.margin - width))
         y: below ? root.anchorRect.y + root.anchorRect.height + gap : root.anchorRect.y - gap - height
 
-        // Opaque: it sits on the control center's own content, which has no blur under it.
+        // Opaque: it sits on the control center's own content, which has no blur under it. On a
+        // translucent island it takes the colour of a card on the glass rather than the bare tint.
         GlassSurface {
             anchors.fill: parent
             materialOpacity: 1
+            tint: UserConfig.islandBackgroundOpacity < 100
+                ? Qt.tint(StyleTokens.panel, StyleTokens.cardFillActive)
+                : StyleTokens.panel
         }
 
         // Clicks on the padding, separators and disabled entries stay on the card.
