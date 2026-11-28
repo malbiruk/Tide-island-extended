@@ -126,6 +126,10 @@ private slots:
             QVERIFY(!glance.swapText().isEmpty());
         }
 
+        // Without them the check finishes synchronously with 0 updates.
+        if (!QFile::exists(QStringLiteral("/usr/bin/checkupdates")) && !QFile::exists(QStringLiteral("/usr/bin/pacman")))
+            QSKIP("update check needs checkupdates or pacman");
+
         QSignalSpy spy(&glance, &SystemGlanceBackend::updatesChanged);
         glance.checkUpdatesAsync();
         QVERIFY(glance.checkingUpdates());
