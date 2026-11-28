@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -129,6 +130,19 @@ bool jsonBool(const QJsonObject &object, QLatin1String key, bool fallback)
 {
     const QJsonValue value = object.value(key);
     return value.isBool() ? value.toBool() : fallback;
+}
+
+// The non-empty strings of an array; anything else is skipped.
+QStringList jsonStringList(const QJsonObject &object, QLatin1String key)
+{
+    QStringList strings;
+    const QJsonArray array = object.value(key).toArray();
+    for (const QJsonValue &value : array) {
+        const QString string = value.toString().trimmed();
+        if (!string.isEmpty())
+            strings.append(string);
+    }
+    return strings;
 }
 
 template<typename Owner, typename T, typename Signal>
@@ -286,6 +300,11 @@ bool UserConfigBackend::islandAutoHideKeepActivities() const
 bool UserConfigBackend::islandAboveFullscreen() const
 {
     return m_islandAboveFullscreen;
+}
+
+QStringList UserConfigBackend::islandOutputs() const
+{
+    return m_islandOutputs;
 }
 
 QString UserConfigBackend::islandEdge() const
@@ -618,6 +637,7 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_islandBatteryThreshold, jsonBoundedInt(configObject, QLatin1String("islandBatteryThreshold"), 40, 5, 100), &UserConfigBackend::islandBatteryThresholdChanged);
     updateField(this, m_islandAutoHideKeepActivities, jsonBool(configObject, QLatin1String("islandAutoHideKeepActivities"), true), &UserConfigBackend::islandAutoHideKeepActivitiesChanged);
     updateField(this, m_islandAboveFullscreen, jsonBool(configObject, QLatin1String("islandAboveFullscreen"), false), &UserConfigBackend::islandAboveFullscreenChanged);
+    updateField(this, m_islandOutputs, jsonStringList(configObject, QLatin1String("islandOutputs")), &UserConfigBackend::islandOutputsChanged);
     updateField(this, m_islandEdge,
                 jsonString(configObject, QLatin1String("islandEdge"), QString()).trimmed().toLower() == QLatin1String("bottom")
                     ? QStringLiteral("bottom")

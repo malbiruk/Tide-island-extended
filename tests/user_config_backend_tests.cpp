@@ -383,6 +383,24 @@ private slots:
         QCOMPARE(changed.count(), 2);
     }
 
+    void islandOutputsKeepsTheNamedOutputs() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
+        QVERIFY(writeConfig(directory.path(), "{}"));
+
+        UserConfigBackend runtime;
+        QVERIFY(runtime.islandOutputs().isEmpty());
+
+        QVERIFY(writeConfig(directory.path(), "{\"islandOutputs\": [\" eDP-1 \", \"\", 3, \"HDMI-A-1\"]}"));
+        runtime.reload();
+        QCOMPARE(runtime.islandOutputs(), (QStringList{"eDP-1", "HDMI-A-1"}));
+
+        QVERIFY(writeConfig(directory.path(), "{\"islandOutputs\": \"eDP-1\"}"));
+        runtime.reload();
+        QVERIFY(runtime.islandOutputs().isEmpty());
+    }
+
     void commandsSplitLikeAShell_data() {
         QTest::addColumn<QByteArray>("json");
         QTest::addColumn<QStringList>("expected");

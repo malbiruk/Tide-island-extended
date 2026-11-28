@@ -38,6 +38,8 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(int islandBatteryThreshold READ islandBatteryThreshold NOTIFY islandBatteryThresholdChanged FINAL)
     Q_PROPERTY(bool islandAutoHideKeepActivities READ islandAutoHideKeepActivities NOTIFY islandAutoHideKeepActivitiesChanged FINAL)
     Q_PROPERTY(bool islandAboveFullscreen READ islandAboveFullscreen NOTIFY islandAboveFullscreenChanged FINAL)
+    // Output names that get an island; empty means every output.
+    Q_PROPERTY(QStringList islandOutputs READ islandOutputs NOTIFY islandOutputsChanged FINAL)
     // Popup timeouts in seconds for normal and low urgency (critical popups stay until dismissed).
     // Screen edge the island lives on: "top" or "bottom" (anything else is "top").
     Q_PROPERTY(QString islandEdge READ islandEdge NOTIFY islandEdgeChanged FINAL)
@@ -96,6 +98,7 @@ public:
     int islandBatteryThreshold() const;
     bool islandAutoHideKeepActivities() const;
     bool islandAboveFullscreen() const;
+    QStringList islandOutputs() const;
     int notificationTimeout() const;
     QString islandEdge() const;
     int notificationTimeoutLow() const;
@@ -154,6 +157,7 @@ signals:
     void islandBatteryThresholdChanged();
     void islandAutoHideKeepActivitiesChanged();
     void islandAboveFullscreenChanged();
+    void islandOutputsChanged();
     void notificationTimeoutChanged();
     void islandEdgeChanged();
     void notificationTimeoutLowChanged();
@@ -213,6 +217,7 @@ private:
     int m_islandBatteryThreshold = 40;
     bool m_islandAutoHideKeepActivities = true;
     bool m_islandAboveFullscreen = false;
+    QStringList m_islandOutputs;
     int m_notificationTimeout = 8;
     QString m_islandEdge = QStringLiteral("top");
     int m_notificationTimeoutLow = 5;

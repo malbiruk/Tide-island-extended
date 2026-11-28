@@ -77,6 +77,7 @@ Compared with [Bimbok/Tide-island-extended](https://github.com/Bimbok/Tide-islan
 - [`lockCommand`](#configuration) picks the screen locker; `idleInhibitCommand` adds a caffeine toggle.
 - Resting-island battery modes (`islandBatteryMode`, `islandBatteryThreshold`) and an optional bottom edge (`islandEdge`).
 - An option to keep the island above fullscreen windows (`islandAboveFullscreen`).
+- An option to show the island on some outputs only (`islandOutputs`).
 - Turning Bluetooth on lifts an rfkill soft block first.
 - The connected Wi-Fi network shows its signal strength.
 - A clear-all button in the file shelf.
@@ -269,7 +270,7 @@ Tide Island has no compositor-specific code. What it uses from the compositor:
 - **Overlay layer above fullscreen windows** (optional): with `islandAboveFullscreen` the island always sits on the overlay layer, but it only shows over a fullscreen window if the compositor draws overlay-layer surfaces above fullscreen ones.
 - **Shortcuts**: Tide Island binds no keys itself; bind the [IPC commands](#ipc-commands) in your compositor's keybinding config.
 
-Each output gets its own island, but the shell can't ask the compositor which output has focus, so a
+Each output gets its own island (or only those in [`islandOutputs`](#configuration)), but the shell can't ask the compositor which output has focus, so a
 panel opened by IPC always appears on the first island.
 
 <br>
@@ -405,6 +406,7 @@ tide-island-config-app
   - `idleInhibitCommand`: adds the caffeine button; it is run as `<command> toggle` and `<command> status` (which prints `on` or `off`).
 - **Island edge**: `islandEdge` is `top` (default) or `bottom`.
 - **Above fullscreen**: `islandAboveFullscreen` (default `false`) keeps the island on the overlay layer, so it stays visible over fullscreen windows ([if the compositor allows it](#compositor-support)).
+- **Outputs**: `islandOutputs` lists the outputs that get an island, by name (e.g. `["eDP-1"]`); its popups, OSD and notifications show there only. Empty (default) means every output, and so does a list none of whose outputs is connected.
 
 Saving from the island (e.g. Do Not Disturb, the avatar) or the settings app rewrites
 `userconfig.json` as plain JSON, so comments in it are not kept. When the file holds the TLP
