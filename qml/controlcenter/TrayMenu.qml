@@ -109,8 +109,10 @@ Item {
             root.width - root.margin - width))
         y: below ? root.anchorRect.y + root.anchorRect.height + gap : root.anchorRect.y - gap - height
 
+        // Opaque: it sits on the control center's own content, which has no blur under it.
         GlassSurface {
             anchors.fill: parent
+            materialOpacity: 1
         }
 
         // Clicks on the padding, separators and disabled entries stay on the card.

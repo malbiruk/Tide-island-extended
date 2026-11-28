@@ -97,7 +97,7 @@ Item {
         id: bubbleBody
         anchors.fill: parent
         radius: width / 2
-        color: StyleTokens.panel
+        color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, UserConfig.islandBackgroundOpacity / 100)
         border.width: 2
         border.color: StyleTokens.surfaceBorder
         antialiasing: true

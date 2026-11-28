@@ -2891,7 +2891,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: StyleTokens.panel
+                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, root.userConfig.islandBackgroundOpacity / 100)
                 border.width: 2
                 border.color: StyleTokens.surfaceBorder
 
@@ -3153,7 +3153,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: 2
                 radius: width / 2
-                color: StyleTokens.panel
+                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, root.userConfig.islandBackgroundOpacity / 100)
                 border.width: 2
                 border.color: StyleTokens.surfaceBorder
                 antialiasing: true

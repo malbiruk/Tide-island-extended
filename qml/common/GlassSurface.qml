@@ -6,7 +6,8 @@ import IslandBackend
 Rectangle {
     id: root
 
-    property real materialOpacity: 1
+    // Follows the island's own opacity, so popups beside it match its material.
+    property real materialOpacity: UserConfig.islandBackgroundOpacity / 100
     property color tint: StyleTokens.panel
 
     radius: 10
