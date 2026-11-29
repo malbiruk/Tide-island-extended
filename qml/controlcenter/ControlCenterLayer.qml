@@ -573,7 +573,7 @@ Item {
             if (nextOpen) {
                 if (bluetoothAdapter && bluetoothEnabled && !bluetoothAdapter.discovering) {
                     bluetoothAdapter.discovering = true;
-                    bluetoothInfoMessage = "Scanning for nearby devices...";
+                    bluetoothInfoMessage = "";
                     bluetoothScanStopTimer.restart();
                 }
             } else {
@@ -1084,7 +1084,7 @@ Item {
             bluetoothScanStopTimer.stop();
         } else {
             bluetoothAdapter.discovering = true;
-            bluetoothInfoMessage = "Scanning for nearby devices...";
+            bluetoothInfoMessage = "";
             bluetoothScanStopTimer.restart();
         }
     }
