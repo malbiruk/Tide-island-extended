@@ -3353,11 +3353,15 @@ PanelWindow {
                 mouse.accepted = false;
                 return;
             }
-            if (root.powerDetailStandalone)
-                root.closeConnectivityOverlays();
-            else
-                islandContainer.smartRestoreState(true);
+            root.dismissOutsideClickPanel();
         }
+    }
+
+    function dismissOutsideClickPanel() {
+        if (root.powerDetailStandalone)
+            root.closeConnectivityOverlays();
+        else
+            islandContainer.smartRestoreState(true);
     }
 
     // True if (x, y) in window coordinates lies on a visible island surface (capsule, bubbles, side panels).

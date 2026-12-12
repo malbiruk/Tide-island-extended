@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import Quickshell.Wayland
 import IslandBackend
 import "qml/island"
 
@@ -344,6 +345,28 @@ Scope {
             if (window)
                 callback(window);
         }
+    }
+
+    function dismissOutsideClickPanels() {
+        forEachWindow((window) => {
+            if (window.outsideClickDismissActive)
+                window.dismissOutsideClickPanel();
+        });
+    }
+
+    // True if an island on another screen is dismiss-active and this one has none of its own.
+    function outsideClickCatcherNeeded(screenName) {
+        const windows = panelVariants.instances ? panelVariants.instances : [];
+        let otherActive = false;
+        for (let index = 0; index < windows.length; index++) {
+            const window = windows[index];
+            if (!window || !window.outsideClickDismissActive)
+                continue;
+            if (window.screen && window.screen.name === screenName)
+                return false;
+            otherActive = true;
+        }
+        return otherActive;
     }
 
     // tide-island owns org.freedesktop.Notifications. Every notification stays tracked (and in
@@ -1262,6 +1285,36 @@ Scope {
             onTimerFinished: {
                 shellRoot.showInternalNotice("Timer", "Time is up!", "Timer countdown finished", islandWindow);
                 timerAlarmSound.running = true;
+            }
+        }
+    }
+
+    // Wayland delivers presses only to a client's own surfaces, so an outside click on an
+    // island-less output needs a transparent catcher there.
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            required property var modelData
+
+            screen: modelData
+            visible: shellRoot.outsideClickCatcherNeeded(modelData.name)
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "tide-island-outside-click"
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onPressed: shellRoot.dismissOutsideClickPanels()
             }
         }
     }
