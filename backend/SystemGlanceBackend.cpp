@@ -407,18 +407,53 @@ void SystemGlanceBackend::updateGpu()
     }
 }
 
+namespace {
+struct DiskStats {
+    double usedGb = 0.0;
+    double totalGb = 0.0;
+    double percent = 0.0;
+    struct statvfs raw{};
+};
+
+bool readDisk(const QString &path, DiskStats &out)
+{
+    if (statvfs(QFile::encodeName(path).constData(), &out.raw) != 0)
+        return false;
+    const quint64 totalBytes = static_cast<quint64>(out.raw.f_blocks) * out.raw.f_frsize;
+    const quint64 availBytes = static_cast<quint64>(out.raw.f_bavail) * out.raw.f_frsize;
+    const quint64 usedBytes = (totalBytes >= availBytes) ? (totalBytes - availBytes) : 0;
+    out.totalGb = static_cast<double>(totalBytes) / (1024.0 * 1024.0 * 1024.0);
+    out.usedGb = static_cast<double>(usedBytes) / (1024.0 * 1024.0 * 1024.0);
+    out.percent = totalBytes > 0 ? qBound(0.0, (static_cast<double>(usedBytes) / totalBytes) * 100.0, 100.0) : 0.0;
+    return true;
+}
+
+// f_fsid rather than st_dev so btrfs subvolumes of one pool count as one filesystem.
+// Some filesystems report fsid 0; fall back to comparing the usage counters.
+bool sameFilesystem(const struct statvfs &a, const struct statvfs &b)
+{
+    if (a.f_fsid != 0 && b.f_fsid != 0)
+        return a.f_fsid == b.f_fsid;
+    return a.f_blocks == b.f_blocks && a.f_bfree == b.f_bfree && a.f_bavail == b.f_bavail;
+}
+} // namespace
+
 void SystemGlanceBackend::updateDisk()
 {
-    struct statvfs st;
-    if (statvfs("/", &st) == 0) {
-        const quint64 totalBytes = static_cast<quint64>(st.f_blocks) * st.f_frsize;
-        const quint64 availBytes = static_cast<quint64>(st.f_bavail) * st.f_frsize;
-        const quint64 usedBytes = (totalBytes >= availBytes) ? (totalBytes - availBytes) : 0;
-
-        m_diskTotalGb = static_cast<double>(totalBytes) / (1024.0 * 1024.0 * 1024.0);
-        m_diskUsedGb = static_cast<double>(usedBytes) / (1024.0 * 1024.0 * 1024.0);
-        m_diskUsagePercent = totalBytes > 0 ? qBound(0.0, (static_cast<double>(usedBytes) / totalBytes) * 100.0, 100.0) : 0.0;
+    DiskStats root;
+    const bool rootOk = readDisk(QStringLiteral("/"), root);
+    if (rootOk) {
+        m_diskTotalGb = root.totalGb;
+        m_diskUsedGb = root.usedGb;
+        m_diskUsagePercent = root.percent;
         m_diskText = QString::asprintf("%.0f / %.0f GB", m_diskUsedGb, m_diskTotalGb);
+    }
+
+    DiskStats home;
+    m_homeDiskAvailable = rootOk && readDisk(QDir::homePath(), home) && !sameFilesystem(root.raw, home.raw);
+    if (m_homeDiskAvailable) {
+        m_homeDiskUsagePercent = home.percent;
+        m_homeDiskText = QString::asprintf("%.0f / %.0f GB", home.usedGb, home.totalGb);
     }
 }
 

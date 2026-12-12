@@ -49,6 +49,9 @@ class SystemGlanceBackend : public QObject {
     Q_PROPERTY(double diskUsedGb READ diskUsedGb NOTIFY statsUpdated FINAL)
     Q_PROPERTY(double diskTotalGb READ diskTotalGb NOTIFY statsUpdated FINAL)
     Q_PROPERTY(QString diskText READ diskText NOTIFY statsUpdated FINAL)
+    Q_PROPERTY(bool homeDiskAvailable READ homeDiskAvailable NOTIFY statsUpdated FINAL)
+    Q_PROPERTY(double homeDiskUsagePercent READ homeDiskUsagePercent NOTIFY statsUpdated FINAL)
+    Q_PROPERTY(QString homeDiskText READ homeDiskText NOTIFY statsUpdated FINAL)
 
     // Network Throughput
     Q_PROPERTY(double downloadBytesPerSec READ downloadBytesPerSec NOTIFY statsUpdated FINAL)
@@ -115,6 +118,9 @@ public:
     double diskUsedGb() const { return m_diskUsedGb; }
     double diskTotalGb() const { return m_diskTotalGb; }
     QString diskText() const { return m_diskText; }
+    bool homeDiskAvailable() const { return m_homeDiskAvailable; }
+    double homeDiskUsagePercent() const { return m_homeDiskUsagePercent; }
+    QString homeDiskText() const { return m_homeDiskText; }
 
     double downloadBytesPerSec() const { return m_downloadBytesPerSec; }
     double uploadBytesPerSec() const { return m_uploadBytesPerSec; }
@@ -227,6 +233,9 @@ private:
     double m_diskUsedGb = 0.0;
     double m_diskTotalGb = 0.0;
     QString m_diskText;
+    bool m_homeDiskAvailable = false;
+    double m_homeDiskUsagePercent = 0.0;
+    QString m_homeDiskText;
 
     // Network state
     double m_downloadBytesPerSec = 0.0;

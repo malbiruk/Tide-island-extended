@@ -694,6 +694,7 @@ FocusScope {
                         }
 
                         Rectangle {
+                            visible: !SystemGlance.homeDiskAvailable
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             height: 18
@@ -714,6 +715,7 @@ FocusScope {
                     }
 
                     Row {
+                        visible: !SystemGlance.homeDiskAvailable
                         width: parent.width
                         spacing: 8
 
@@ -728,6 +730,7 @@ FocusScope {
 
                     // Progress Bar
                     Rectangle {
+                        visible: !SystemGlance.homeDiskAvailable
                         width: parent.width
                         height: 4
                         radius: 2
@@ -742,6 +745,85 @@ FocusScope {
                             Behavior on width {
                                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                             }
+                        }
+                    }
+
+                    // Home sits on its own filesystem: two compact rows replace the big text and bar.
+                    Column {
+                        visible: SystemGlance.homeDiskAvailable
+                        width: parent.width
+                        spacing: 4
+
+                        // Inline components don't see the file's ids (root), so the font is passed in.
+                        component DiskRow: Item {
+                            id: diskRow
+                            property string label
+                            property string valueText
+                            property real percent
+                            property string fontFamily
+
+                            width: parent.width
+                            height: 14
+
+                            Text {
+                                id: rowLabel
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 40
+                                text: diskRow.label
+                                font.family: diskRow.fontFamily
+                                font.pixelSize: 10
+                                font.weight: Font.Bold
+                                color: StyleTokens.textPrimaryBright
+                            }
+
+                            Text {
+                                id: rowValue
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 84
+                                horizontalAlignment: Text.AlignRight
+                                text: diskRow.valueText
+                                font.family: diskRow.fontFamily
+                                font.pixelSize: 10
+                                color: StyleTokens.textSecondary
+                            }
+
+                            Rectangle {
+                                anchors.left: rowLabel.right
+                                anchors.leftMargin: 6
+                                anchors.right: rowValue.left
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: 4
+                                radius: 2
+                                color: StyleTokens.cardFillHover
+
+                                Rectangle {
+                                    height: parent.height
+                                    radius: 2
+                                    width: Math.max(4, parent.width * Math.min(1.0, (diskRow.percent || 0) / 100.0))
+                                    color: StyleTokens.warning
+
+                                    Behavior on width {
+                                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                    }
+                                }
+                            }
+                        }
+
+                        DiskRow {
+                            label: "System"
+                            valueText: SystemGlance.diskText || "0 / 0 GB"
+                            percent: SystemGlance.diskUsagePercent
+                            fontFamily: root.textFontFamily
+                        }
+
+                        DiskRow {
+                            label: "Home"
+                            valueText: SystemGlance.homeDiskText || "0 / 0 GB"
+                            percent: SystemGlance.homeDiskUsagePercent
+                            fontFamily: root.textFontFamily
                         }
                     }
                 }

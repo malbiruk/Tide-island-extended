@@ -67,6 +67,12 @@ private slots:
         QVERIFY(!glance.userName().isEmpty());
         QVERIFY(!glance.hostName().isEmpty());
 
+        // Home disk is only reported when home is on a different filesystem than "/"
+        if (glance.homeDiskAvailable()) {
+            QVERIFY(!glance.homeDiskText().isEmpty());
+            QVERIFY(glance.homeDiskUsagePercent() >= 0.0 && glance.homeDiskUsagePercent() <= 100.0);
+        }
+
         // Deactivating glance stops sampling
         glance.setActive(false);
         QVERIFY(!glance.isActive());
