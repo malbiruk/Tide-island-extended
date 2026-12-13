@@ -21,8 +21,8 @@ Item {
     readonly property color buttonBgHover: StyleTokens.cardFillHover
     readonly property color buttonBgPressed: StyleTokens.cardFillActive
 
-    // MatteSurface fills the card with StyleTokens.module
-    readonly property color cardSurface: StyleTokens.module
+    // MatteSurface fills the card with StyleTokens.module, often a translucent tint over the panel
+    readonly property color cardSurface: Qt.tint(StyleTokens.panel, StyleTokens.module)
     readonly property real cardLuma: 0.2126 * cardSurface.r + 0.7152 * cardSurface.g + 0.0722 * cardSurface.b
 
     // Mean luminance of each icon source's opaque pixels (-1 = unmeasurable), kept across delegate rebuilds
