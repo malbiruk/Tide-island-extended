@@ -456,6 +456,7 @@ install(FILES fonts/SymbolsNerdFont-Regular.ttf fonts/LICENSE DESTINATION ${CMAK
 
 # Flotsam's licence and those of the parts in THIRD_PARTY.md.
 install(FILES LICENSE licenses/Inter-OFL.txt licenses/Lora-OFL.txt licenses/LyricsMPRIS-Rust-MIT.txt
+    licenses/Apache-2.0.txt licenses/SymbolsNerdFont-glyph-sets.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/flotsam)
 install(FILES fonts/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/flotsam RENAME SymbolsNerdFont-MIT.txt)
 
