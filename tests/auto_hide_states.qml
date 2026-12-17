@@ -56,7 +56,7 @@ ShellRoot {
             [50, () => { check(shown(), "uncovered: back"); cover(true); }],
             [50, () => {
                 check(!shown(), "covered: hides at once, not after the delay");
-                check(island.autoHideRevealHeight === 2, "covered: a 2 px reveal strip");
+                check(island.autoHideRevealHeight === (island.outputBeyondEdge ? 10 : 2), "covered: a 2 px reveal strip, 10 with a screen beyond the edge");
             }],
             [250, () => { check(island.autoHideProgress === 0, "covered: slid out"); cover(false); }],
             [50, () => { check(shown(), "uncovered: back"); island.hideIslandWindow(); }],
