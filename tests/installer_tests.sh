@@ -638,13 +638,30 @@ real_uninstall 0
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
 # With only a kept Quickshell build left, it can still be removed.
 rm "$FLOTSAM_INSTALLER_STATE_DIR"/installed-*-deps.txt
-echo /usr/bin/quickshell > "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt"
+sed -i '2iecho "$*" >> "'"$TMP_DIR"'/calls"' "$FAKE_BIN/sudo"
+built_quickshell() {
+  : > "$TMP_DIR/calls"
+  echo /usr/bin/quickshell | tee "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-source-build.txt" \
+    > "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt"
+}
+built_quickshell
+fake dpkg-query 'exit 1'
 real_uninstall 1
+[[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
+grep -Fxq -- "rm -f -- /usr/bin/quickshell" "$TMP_DIR/calls"
+# Not one that a package has replaced since: its files are the package's, and the records go.
+mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
+built_quickshell
+# shellcheck disable=SC2016
+fake dpkg-query '[ "$*" = "-S /usr/bin/quickshell" ]'
+real_uninstall 1
+refute "/usr/bin/quickshell" "$(< "$TMP_DIR/calls")"
 [[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
 rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/dpkg-query" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
+for manager in rpm pacman dpkg-query; do fake "$manager" 'exit 1'; done
 touch "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-source-build.txt"
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall --yes)"
 refute "quickshell-source-build.txt" "$uninstall_output"

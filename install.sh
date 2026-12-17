@@ -961,6 +961,19 @@ build_quickshell() {
     || die "Quickshell installation did not create /usr/bin/quickshell"
 }
 
+# A package of the system that has replaced the Quickshell built here owns its files now.
+forget_replaced_quickshell() {
+  [[ -f "$QUICKSHELL_BUILD_INFO" || -f "$QUICKSHELL_INSTALL_MANIFEST" ]] || return 0
+  case "$DISTRO_FAMILY" in
+    arch) pacman -Qo /usr/bin/quickshell ;;
+    apt) dpkg-query -S /usr/bin/quickshell ;;
+    dnf|zypper) rpm -qf /usr/bin/quickshell ;;
+    *) return 0 ;;
+  esac >/dev/null 2>&1 || return 0
+  log "A package of your system has replaced the Quickshell built here: leaving it alone"
+  run sudo rm -f -- "$QUICKSHELL_BUILD_INFO" "$QUICKSHELL_INSTALL_MANIFEST"
+}
+
 # A Quickshell this installer did not build comes from a package, which it never replaces.
 check_packaged_quickshell() {
   [[ "$QUICKSHELL_MODE" != "force" && ! -r "$QUICKSHELL_BUILD_INFO" && ! -r "$OLD_STATE_DIR/quickshell-source-build.txt" ]] \
@@ -1370,6 +1383,7 @@ uninstall_flotsam() {
     || die "no source installation manifest was found at $INSTALL_MANIFEST"
 
   adopt_old_state
+  forget_replaced_quickshell
   stop_old_island
   # Nothing to start again after an error.
   SERVICE_WAS_ACTIVE=0
@@ -1484,6 +1498,7 @@ main() {
   confirm
   sudo_init
   adopt_old_state
+  forget_replaced_quickshell
   install_dependencies
   verify_build_tools
   build_quickshell
