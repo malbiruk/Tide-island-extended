@@ -511,8 +511,8 @@ PanelWindow {
         if (islandContainer.transientSlideOut)
             islandContainer.finishTransientSlideOut();
         setAutoHideRevealSource(source);
-        // A hide by IPC outlasts a panel and the pointer on it, except in Always, which hides again by itself.
-        if (autoHideMode === "always" || ["edge", "manual", "drag"].indexOf(source) !== -1)
+        // A hide by IPC outlasts a panel and the pointer on it, except while Always is on, which hides again by itself.
+        if (autoHideMode === "always" && autoHideRuntimeEnabled || ["edge", "manual", "drag"].indexOf(source) !== -1)
             autoHideForcedHidden = false;
         if (!autoHideEnabled) {
             autoHideHideTimer.stop();

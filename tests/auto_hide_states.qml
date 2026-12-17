@@ -178,6 +178,11 @@ ShellRoot {
             }],
             [50, () => check(shown(), "a change of the mode forgets the hide by IPC")],
         ],
+        "always-disabled": [
+            // As `flotsam island disableAutoHide`.
+            [300, () => island.shellRootController = { islandAutoHideRuntimeEnabled: false }],
+            [50, () => check(shown(), "always, disabled by IPC: shown")],
+        ].concat(panelsWhileHidden),
         "never": [
             [300, () => {
                 check(!watch().active, "never: no cover watch");

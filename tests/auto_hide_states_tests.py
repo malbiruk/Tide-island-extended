@@ -22,6 +22,7 @@ CASES = [
     ("music-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "-400,0,100,200", "MUSIC_PLAYING": "1"}),
     ("no-source", {}, {}),
     ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
+    ("always-disabled", {"islandAutoHideEnabled": True}, {"COVER_SOURCE": "1"}),
     ("never", {"islandAutoHideEnabled": False}, {"COVER_SOURCE": "1"}),
 ]
 
