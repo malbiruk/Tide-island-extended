@@ -166,7 +166,14 @@ Item {
                             height: 34
                             scale: trayMouse.pressed ? 0.90 : (trayMouse.containsMouse ? 1.08 : 1.0)
 
-                            readonly property string iconSource: modelData.icon || ""
+                            // A themed icon the theme lacks gives way to a generic one, not Qt's checkerboard
+                            readonly property string iconSource: {
+                                const icon = modelData.icon || "";
+                                const named = icon.startsWith("image://icon/") && !icon.includes("?");
+                                if (named && Quickshell.iconPath(icon.substring(13), true) === "")
+                                    return Quickshell.iconPath("application-x-executable", true);
+                                return icon;
+                            }
                             // -1 until measured; the last value holds while a new source is measured
                             property real glyphLuma: root.iconLuma[iconSource] ?? -1
                             // Icon too close in brightness to the card gets a contrasting tile
