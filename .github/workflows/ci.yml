@@ -77,7 +77,11 @@ jobs:
         run: cmake --build build --parallel 4
 
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        # As a user: some tests skip as root, and the shell runs TLP without pkexec as root.
+        run: |
+          useradd --create-home ci
+          chown -R ci build
+          runuser -u ci -- ctest --test-dir build --output-on-failure
 
       - name: Check the installed layout
         shell: bash
@@ -95,9 +99,9 @@ jobs:
           test -f "$stage/usr/lib/systemd/user/flotsam.service"
           test -f "$stage/usr/share/licenses/flotsam/LICENSE"
           # Every licence text THIRD_PARTY.md names.
-          for text in $(grep -o 'licenses/[A-Za-z0-9.-]*\.txt' THIRD_PARTY.md | sort -u); do
+          while read -r text; do
             test -f "$stage/usr/share/licenses/flotsam/${text#licenses/}"
-          done
+          done < <(grep -o 'licenses/[A-Za-z0-9.-]*\.txt' THIRD_PARTY.md | sort -u)
           test -z "$(find "$stage" -name '*qml_module_dir_map.qrc' -print -quit)"
           grep -Fq "/$libdir/flotsam/qml\"" "$stage/usr/bin/flotsam"
           QT_QPA_PLATFORM=offscreen "$stage/usr/bin/flotsam-settings" --validate-qml
