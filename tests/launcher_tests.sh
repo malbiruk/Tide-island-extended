@@ -56,6 +56,14 @@ launch "$FAKE:$TOOLS" ISLAND_RUNS=1 || fail "the launcher failed with an island 
 [[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show" ]] \
   || fail "a second island was started: $(cat "$QUICKSHELL_LOG")"
 
+# Also from the user service (systemd sets SYSTEMD_EXEC_PID to the launcher's PID).
+: > "$QUICKSHELL_LOG"
+# shellcheck disable=SC2016 # $$ is the PID that exec hands on to the launcher.
+env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 "$TOOLS/bash" -c 'SYSTEMD_EXEC_PID=$$ exec "$0" "$1"' "$TOOLS/bash" "$LAUNCHER" \
+  || fail "the launcher failed in the service with an island running"
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show" ]] \
+  || fail "the service started a second island: $(cat "$QUICKSHELL_LOG")"
+
 status=0
 error="$(launch "$TOOLS" 2>&1)" || status=$?
 ((status == 127)) || fail "exit code $status without quickshell, expected 127"

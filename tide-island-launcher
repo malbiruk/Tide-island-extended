@@ -68,7 +68,7 @@ if ! command -v quickshell >/dev/null 2>&1; then
 fi
 
 # Already running on this display: show it instead of starting a second one.
-if [[ "${SYSTEMD_EXEC_PID:-}" != "$$" ]] && quickshell ipc -p "$QML_PATH" call island show >/dev/null 2>&1; then
+if quickshell ipc -p "$QML_PATH" call island show >/dev/null 2>&1; then
   exit 0
 fi
 
