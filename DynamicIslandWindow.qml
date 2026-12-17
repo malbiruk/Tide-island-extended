@@ -994,11 +994,11 @@ PanelWindow {
     readonly property rect coverArea: {
         const anchor = (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100;
         const left = (islandContainer.restingMusicVisible ? restingLayer.widestLeftSectionWidth : 0)
-            + (FileShelf.count > 0 ? 44 : 0);
-        const bubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)
-            + (userConfig.privacyMicBubbleEnabled && root.micActive ? 1 : 0)
-            + (islandContainer.timerActive ? 1 : 0);
-        const right = restingLayer.rightSectionWidth + 44 * bubbles;
+            + (FileShelf.count > 0 ? fileShelfBubble.bubbleSize + 8 : 0);
+        const privacyBubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)
+            + (userConfig.privacyMicBubbleEnabled && root.micActive ? 1 : 0);
+        const right = restingLayer.rightSectionWidth + islandContainer.privacyBubbleStep * privacyBubbles
+            + (islandContainer.timerActive ? islandContainer.privacyBubbleGap + timerBubble.bubbleSize : 0);
         const height = userConfig.islandHeight;
         const outputHeight = root.screen ? root.screen.height : root.height;
         return Qt.rect(anchor - restingLayer.centerSectionWidth / 2 - left,
