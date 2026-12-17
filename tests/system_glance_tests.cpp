@@ -1,8 +1,10 @@
 #include <QDir>
+#include <QProcess>
 #include <QTest>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QFile>
+#include <unistd.h>
 #include "SystemGlanceBackend.h"
 
 class SystemGlanceTests : public QObject {
@@ -22,7 +24,7 @@ private slots:
         QVERIFY(QDir().mkpath(bin));
         QFile fake(bin + QStringLiteral("/checkupdates"));
         QVERIFY(fake.open(QIODevice::WriteOnly));
-        fake.write("#!/bin/sh\necho 'linux 6.17-1 -> 6.18-1'\necho 'qt6-base 6.10.1-1 -> 6.10.2-1'\n");
+        fake.write("#!/bin/sh\n[ \"$1\" != wait ] || read -r line\necho 'linux 6.17-1 -> 6.18-1'\necho 'qt6-base 6.10.1-1 -> 6.10.2-1'\n");
         fake.close();
         QVERIFY(fake.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         qputenv("PATH", bin.toLocal8Bit() + ':' + qgetenv("PATH"));
@@ -147,6 +149,29 @@ private slots:
         QVERIFY(glance.checkingUpdates());
         QTRY_VERIFY(!glance.checkingUpdates());
         QCOMPARE(glance.pendingUpdatesCount(), 2);
+    }
+
+    // The lock that a killed checkupdates left goes, but not the one of another that still runs.
+    void testCheckupdatesLock() {
+        qputenv("TMPDIR", m_tempConfigDir.path().toLocal8Bit());
+        const QString folder = m_tempConfigDir.filePath(QStringLiteral("checkup-db-%1").arg(getuid()));
+        QVERIFY(QDir().mkpath(folder));
+        QFile lock(folder + QStringLiteral("/db.lck"));
+        QVERIFY(lock.open(QIODevice::WriteOnly));
+        SystemGlanceBackend glance;
+
+        QProcess other;
+        other.start(QStringLiteral("checkupdates"), {QStringLiteral("wait")});
+        QVERIFY(other.waitForStarted());
+        glance.checkUpdatesAsync(true);
+        QVERIFY(lock.exists());
+        QTRY_VERIFY(!glance.checkingUpdates());
+
+        other.closeWriteChannel();
+        QVERIFY(other.waitForFinished());
+        glance.checkUpdatesAsync(true);
+        QVERIFY(!lock.exists());
+        QTRY_VERIFY(!glance.checkingUpdates());
     }
 };
 

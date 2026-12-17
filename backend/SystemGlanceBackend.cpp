@@ -31,6 +31,15 @@ QString resolveUserConfigPath()
 {
     return resolveUserConfigDir() + QStringLiteral("/userconfig.json");
 }
+
+bool isRunning(const QByteArray &program)
+{
+    const QStringList pids = QDir(QStringLiteral("/proc")).entryList({QStringLiteral("[0-9]*")}, QDir::Dirs);
+    return std::any_of(pids.begin(), pids.end(), [&program](const QString &pid) {
+        QFile comm(QStringLiteral("/proc/%1/comm").arg(pid));
+        return comm.open(QIODevice::ReadOnly) && comm.readAll().trimmed() == program;
+    });
+}
 }
 
 SystemGlanceBackend *SystemGlanceBackend::s_instance = nullptr;
@@ -944,9 +953,9 @@ void SystemGlanceBackend::checkUpdatesAsync(bool force)
     m_checkingUpdates = true;
     emit updatesChanged();
 
-    // Clean any stale lock left by an abruptly terminated checkupdates run
-    const QString lckPath = QStringLiteral("/tmp/checkup-db-") + QString::number(getuid()) + QStringLiteral("/db.lck");
-    QFile::remove(lckPath);
+    // A killed checkupdates leaves its lock behind, and no later run gets past it.
+    if (!isRunning("checkupdates"))
+        QFile::remove(QDir::tempPath() + QStringLiteral("/checkup-db-%1/db.lck").arg(getuid()));
 
     QProcess *proc = new QProcess(this);
     m_updateProcess = proc;
