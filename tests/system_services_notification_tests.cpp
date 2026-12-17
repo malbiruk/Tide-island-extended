@@ -140,11 +140,14 @@ private slots:
         launched.insert(QStringLiteral("FLOTSAM_ORIGINAL_QML_IMPORT_PATH"), QStringLiteral("/mine"));
         launched.insert(QStringLiteral("QUICKSHELL_LYRICS_BACKEND"), QStringLiteral("/usr/share/x"));
         launched.insert(QStringLiteral("QS_ICON_THEME"), QStringLiteral("Papirus"));
+        launched.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("wayland"));
+        launched.insert(QStringLiteral("FLOTSAM_ORIGINAL_QT_QPA_PLATFORM"), QStringLiteral("wayland-egl"));
 
         const QProcessEnvironment child = ScopedLaunch::childEnvironment(launched);
         QCOMPARE(child.value(QStringLiteral("HOME")), QStringLiteral("/home/someone"));
         QCOMPARE(child.value(QStringLiteral("QS_ICON_THEME")), QStringLiteral("Papirus"));
         QCOMPARE(child.value(QStringLiteral("QML_IMPORT_PATH")), QStringLiteral("/mine"));
+        QCOMPARE(child.value(QStringLiteral("QT_QPA_PLATFORM")), QStringLiteral("wayland-egl"));
         for (const char *gone : {"INVOCATION_ID", "JOURNAL_STREAM", "MALLOC_CONF", "QUICKSHELL_LYRICS_BACKEND",
                                  "FLOTSAM_LAUNCHER", "FLOTSAM_ORIGINAL_QML_IMPORT_PATH"})
             QVERIFY2(!child.contains(QString::fromLatin1(gone)), gone);

@@ -21,8 +21,8 @@
 //
 // Children get the environment the shell was started with, not the one Quickshell adjusted for
 // itself (it forces its own Qt style variables), minus what the service adds, and with the
-// launcher's own variables (MALLOC_CONF, QML_IMPORT_PATH, QUICKSHELL_LYRICS_BACKEND) put back
-// to the user's values.
+// launcher's own variables (MALLOC_CONF, QML_IMPORT_PATH, QUICKSHELL_LYRICS_BACKEND,
+// QT_QPA_PLATFORM) put back to the user's values.
 namespace ScopedLaunch {
 
 inline const QStringList &serviceVariables()
@@ -41,6 +41,7 @@ inline const QStringList &launcherVariables()
 {
     static const QStringList names = {
         QStringLiteral("MALLOC_CONF"), QStringLiteral("QML_IMPORT_PATH"), QStringLiteral("QUICKSHELL_LYRICS_BACKEND"),
+        QStringLiteral("QT_QPA_PLATFORM"),
     };
     return names;
 }

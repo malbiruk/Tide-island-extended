@@ -91,6 +91,13 @@ env -u QML_IMPORT_PATH PATH="$TMP_DIR/import-fake:$TOOLS" "$TOOLS/bash" "$PREFIX
   || fail "unexpected QML_IMPORT_PATH: $(cat "$TMP_DIR/import-path")"
 # The island finds rfkill also where a user's PATH doesn't have it (Debian).
 [[ ":$(cat "$TMP_DIR/path"):" == *:/usr/sbin:* ]] || fail "no /usr/sbin in PATH: $(cat "$TMP_DIR/path")"
+# Quickshell's layer shell needs the plain wayland platform; openSUSE's sway sets wayland-egl. What
+# the island starts gets the user's value back.
+# shellcheck disable=SC2016
+printf '#!/bin/bash\n[[ "$1" != ipc ]] || exit 1\necho "$QT_QPA_PLATFORM $FLOTSAM_ORIGINAL_QT_QPA_PLATFORM" > "%s"\n' "$TMP_DIR/qpa" \
+  > "$TMP_DIR/import-fake/quickshell"
+env QT_QPA_PLATFORM=wayland-egl PATH="$TMP_DIR/import-fake:$TOOLS" "$TOOLS/bash" "$LAUNCHER"
+[[ "$(cat "$TMP_DIR/qpa")" == "wayland wayland-egl" ]] || fail "unexpected QT_QPA_PLATFORM: $(cat "$TMP_DIR/qpa")"
 
 status=0
 error="$(launch "$TOOLS" 2>&1)" || status=$?

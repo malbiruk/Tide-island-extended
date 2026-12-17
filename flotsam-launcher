@@ -27,7 +27,7 @@ QML_MODULE_PATH="$INSTALL_PREFIX/@CMAKE_INSTALL_LIBDIR@/flotsam/qml"
 
 # Programs the shell starts for you get your own values of these back (see ScopedLaunch.h).
 export FLOTSAM_LAUNCHER=1
-for name in MALLOC_CONF QML_IMPORT_PATH QUICKSHELL_LYRICS_BACKEND; do
+for name in MALLOC_CONF QML_IMPORT_PATH QUICKSHELL_LYRICS_BACKEND QT_QPA_PLATFORM; do
   if [[ -v $name ]]; then
     export "FLOTSAM_ORIGINAL_$name=${!name}"
   else
@@ -41,6 +41,8 @@ export QUICKSHELL_LYRICS_BACKEND="${QUICKSHELL_LYRICS_BACKEND:-$QML_PATH/bin/lyr
 # background instead of keeping their high-water mark resident indefinitely; one
 # arena and a smaller thread cache keep the idle heap ~1.5 MB smaller.
 export MALLOC_CONF="${MALLOC_CONF:-narenas:1,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0,tcache_max:1024}"
+# Quickshell's panels need the wayland platform; openSUSE's sway sets wayland-egl.
+export QT_QPA_PLATFORM=wayland
 
 if ! command -v quickshell >/dev/null 2>&1; then
   echo "flotsam: quickshell was not found; install it or run the Flotsam installer again" >&2
