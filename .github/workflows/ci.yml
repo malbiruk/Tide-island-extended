@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Fedora 43
+            image: fedora:43
+            experimental: false
+            shellcheck: true
+          - name: Fedora (newest)
+            image: fedora:latest
+            experimental: false
+            shellcheck: false
+          - name: Debian 13
+            image: debian:13
+            experimental: false
+            shellcheck: false
+          - name: Arch Linux
+            image: archlinux:latest
+            experimental: false
+            shellcheck: false
+          - name: openSUSE Tumbleweed
+            image: opensuse/tumbleweed
+            experimental: true
+            shellcheck: false
+    container:
+      image: ${{ matrix.image }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          # The installer's own package lists; the job runs as root, without sudo.
+          export FLOTSAM_INSTALLER_STATE_DIR="$RUNNER_TEMP/installer-state"
+          source ./install.sh
+          sudo() { "$@"; }
+          load_os_release
+          case "$DISTRO_FAMILY" in
+            arch) pacman -Syu --noconfirm ;;
+            zypper) zypper --non-interactive --gpg-auto-import-keys refresh ;;
+          esac
+          install_dependencies
+
+      - name: ShellCheck
+        if: matrix.shellcheck
+        run: |
+          dnf install -y ShellCheck
+          shellcheck install.sh flotsam-launcher scripts/charge-limit scripts/cliphist-helper.sh tests/*.sh
+
+      - name: Configure
+        run: |
+          cmake -GNinja -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build --parallel 4
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check the installed layout
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          stage="$RUNNER_TEMP/flotsam-stage"
+          libdir="$(sed -n 's/^CMAKE_INSTALL_LIBDIR:PATH=//p' build/CMakeCache.txt)"
+          test -n "$libdir"
+          DESTDIR="$stage" cmake --install build
+          test -x "$stage/usr/bin/flotsam"
+          test -x "$stage/usr/bin/flotsam-settings"
+          test -f "$stage/usr/share/flotsam/shell.qml"
+          test -f "$stage/usr/$libdir/flotsam/libIslandBackend.so"
+          test -f "$stage/usr/$libdir/flotsam/qml/IslandBackend/libIslandBackendplugin.so"
+          test -f "$stage/usr/lib/systemd/user/flotsam.service"
+          test -f "$stage/usr/share/licenses/flotsam/LICENSE"
+          test -z "$(find "$stage" -name '*qml_module_dir_map.qrc' -print -quit)"
+          grep -Fq "/$libdir/flotsam/qml\"" "$stage/usr/bin/flotsam"
+          QT_QPA_PLATFORM=offscreen "$stage/usr/bin/flotsam-settings" --validate-qml
