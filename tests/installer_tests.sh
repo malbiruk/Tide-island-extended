@@ -401,6 +401,15 @@ if switch_output="$(switch)"; then
 fi
 [[ "$(tail -n 1 "$TMP_DIR/calls")" == "systemctl --user start flotsam.service" ]]
 rm "$TMP_DIR/disabled"
+# Not during --uninstall.
+: > "$TMP_DIR/calls"
+# shellcheck disable=SC2016
+if bash -c 'source "$1"; FROM_OLD=1; UNINSTALL=1; stop_old_island' _ "$ROOT/install.sh" > /dev/null 2>&1; then
+  printf 'An uninstall whose daemon-reload failed succeeded.\n' >&2
+  exit 1
+fi
+refute "start flotsam.service" "$(calls)"
+rm "$TMP_DIR/disabled"
 rm -rf "$TMP_DIR"/config/tide-island* "$TMP_DIR/config/dotfiles" "$TMP_DIR/config/systemd/user/notes.conf" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
   "$FLOTSAM_INSTALLER_STATE_DIR" "$old_state"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'

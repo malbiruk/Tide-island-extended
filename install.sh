@@ -1107,7 +1107,7 @@ stop_old_island() {
     fi
     # Fails for a unit systemd does not know, which it still removes the links of.
     run systemctl --user disable --now tide-island.service || true
-    ((!active)) || SERVICE_WAS_ACTIVE=1
+    ((!active || UNINSTALL)) || SERVICE_WAS_ACTIVE=1
     run systemctl --user daemon-reload
   fi
   # One started another way.
