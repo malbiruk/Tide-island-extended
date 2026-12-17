@@ -16,7 +16,8 @@ import tempfile
 
 CASES = [
     ("smart", {"islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
-    ("covered-at-start", {}, {"COVER_SOURCE": "1", "COVERED_AT_START": "1"}),
+    # A window in the middle of the top edge, the corners free.
+    ("covered-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "440,0,400,200"}),
     ("no-source", {}, {}),
     ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
     ("never", {"islandAutoHideEnabled": False}, {"COVER_SOURCE": "1"}),

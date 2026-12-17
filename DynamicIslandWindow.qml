@@ -982,9 +982,10 @@ PanelWindow {
     }
 
     // The resting capsule at its widest with music, and the bubbles beside it, in the output's
-    // logical pixels. Another bar's reserved space moves this window, but not the area.
+    // logical pixels: from the screen, since the window has its size only once Quickshell made it.
+    // Another bar's reserved space moves this window, but not the area.
     readonly property rect coverArea: {
-        const anchor = root.width * userConfig.islandPositionX / 100;
+        const anchor = (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100;
         const left = (islandContainer.restingMusicVisible ? restingLayer.widestLeftSectionWidth : 0)
             + (FileShelf.count > 0 ? 44 : 0);
         const bubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)

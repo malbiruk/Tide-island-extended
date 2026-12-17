@@ -134,9 +134,8 @@ ShellRoot {
 
     DynamicIslandWindow {
         id: island
+        // Unmapped, so its width stays what it is before Quickshell makes a window.
         screen: Quickshell.screens[0]
-        // An unmapped layer window otherwise has no configured output width.
-        implicitWidth: 1280
         visible: false
         Component.onCompleted: {
             test.zoneAtStart = exclusiveZone;
