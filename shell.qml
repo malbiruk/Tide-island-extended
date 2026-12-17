@@ -506,12 +506,13 @@ Scope {
         const weather = UserConfig.weatherEnabled;
         const sends = [];
         if (lyrics)
-            sends.push("song titles go to the lyrics services lrclib.net, lrc.cx, NetEase, QQ Music and Kugou");
+            sends.push("each track's title, artist, album and length go to lrclib.net and lrc.cx, and its title and artist "
+                       + "may also go to NetEase, QQ Music and Kugou");
         if (weather)
             sends.push("weather comes from wttr.in, which sees your IP address and the town you set");
         const online = !lyrics && !weather ? ""
             : (lyrics && weather ? "Lyrics and weather stay on: " : lyrics ? "Lyrics stay on: " : "Weather stays on: ")
-              + sends.join(", and ") + ". Turn " + (weather && !lyrics ? "it" : "them") + " off in the settings app, under "
+              + sends.join("; ") + ". Turn " + (weather && !lyrics ? "it" : "them") + " off in the settings app, under "
               + (lyrics && weather ? "Synced Lyrics and Weather." : lyrics ? "Synced Lyrics." : "Weather.");
         notices.push(["Tide Island is now Flotsam",
             "Your settings were copied to " + dir + ". The old folder is no longer used. "
