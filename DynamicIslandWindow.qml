@@ -479,11 +479,11 @@ PanelWindow {
     readonly property real connectivityDetailGap: 12
     readonly property int connectivityDetailAnimationDuration: 220
 
-    // By targetValue: autoHideTargetVisible may still be the old one when the animation starts.
+    // Eased by targetValue: autoHideTargetVisible may still be the old one when the animation starts.
     Behavior on autoHideProgress {
         id: slide
         NumberAnimation {
-            duration: slide.targetValue > 0 ? 70 : 180
+            duration: 180
             easing.type: slide.targetValue > 0 ? Easing.OutCubic : Easing.InCubic
         }
     }
@@ -491,7 +491,7 @@ PanelWindow {
     Behavior on exclusiveZoneProgress {
         id: zoneSlide
         NumberAnimation {
-            duration: zoneSlide.targetValue > 0 ? 70 : 180
+            duration: 180
             easing.type: zoneSlide.targetValue > 0 ? Easing.OutCubic : Easing.InCubic
         }
     }

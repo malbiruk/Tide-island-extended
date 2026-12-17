@@ -53,17 +53,16 @@ ShellRoot {
             [500, () => { check(shown(), "covered with the pointer on it: stays"); watch().pointerInside = false; }],
             [100, () => check(shown(), "pointer gone: waits for the delay")],
             [350, () => { check(!shown(), "pointer gone: hides after the delay"); cover(false); }],
-            [50, () => {
-                check(shown() && island.autoHideProgress > 0.5, "uncovered: back, fast at first");
-                cover(true);
-            }],
+            [50, () => { check(shown(), "uncovered: back"); cover(true); }],
             [50, () => {
                 check(!shown(), "covered: hides at once, not after the delay");
-                check(island.autoHideProgress > 0.5, "covered: slides away slowly at first");
                 check(island.autoHideRevealHeight === (island.outputBeyondEdge ? 10 : 2), "covered: a 2 px reveal strip, 10 with a screen beyond the edge");
             }],
             [250, () => { check(island.autoHideProgress === 0, "covered: slid out"); cover(false); }],
-            [50, () => { check(shown(), "uncovered: back"); island.hideIslandWindow(); }],
+            [50, () => {
+                check(shown() && island.autoHideProgress > 0.3, "uncovered: slides in, fast at first");
+                island.hideIslandWindow();
+            }],
             [50, () => { check(!shown(), "hidden by IPC"); cover(true); }],
             [50, () => { check(!shown(), "hidden by IPC, covered"); cover(false); }],
             [50, () => { check(!shown(), "a hide by IPC holds after uncovering"); cover(true); island.showIslandWindow(); }],
@@ -77,7 +76,10 @@ ShellRoot {
                 check(shown(), "a hide timer started while covered does not fire after uncovering");
                 cover(true);
             }],
-            [50, () => { check(!shown(), "covered"); island.toggleControlCenterWindow(); }],
+            [50, () => {
+                check(!shown() && island.autoHideProgress > 0.8, "covered: slides away, slowly at first");
+                island.toggleControlCenterWindow();
+            }],
             [300, () => {
                 check(shown(), "covered: the control center shows");
                 check(!island.exclusiveZoneTargetActive, "covered: the control center reserves no space");
