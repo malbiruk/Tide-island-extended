@@ -66,7 +66,7 @@ PagePanel {
 
         SwitchRow {
             title: "Background Blur"
-            help: "Blur what shows through the island and its panels. No effect at 100 % opacity."
+            help: "Blur what shows through the island and its panels. Needs an opacity between 1 and 99 %."
             keyName: "islandBlurEnabled"
         }
     }
