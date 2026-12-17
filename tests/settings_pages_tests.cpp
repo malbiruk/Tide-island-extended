@@ -80,6 +80,15 @@ struct App {
         return found;
     }
 
+    QQuickItem *slider(const QString &key) const
+    {
+        for (QQuickItem *item : below(row(key))) {
+            if (item->property("visualPosition").isValid())
+                return item;
+        }
+        return nullptr;
+    }
+
     static QVariant shown(QQuickItem *row)
     {
         for (QQuickItem *control : controls(row)) {
@@ -107,9 +116,15 @@ struct App {
         return island()->property(key.toUtf8());
     }
 
+    void showPageOf(QQuickItem *row)
+    {
+        for (QQuickItem *page : window.contentItem()->childItems())
+            page->setVisible(page->isAncestorOf(row));
+        window.grabWindow(); // Lays it out.
+    }
+
     void click(QQuickItem *item)
     {
-        window.grabWindow(); // Lays out what has just appeared.
         QTest::mouseClick(&window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
     }
 };
@@ -125,6 +140,12 @@ class SettingsPagesTests : public QObject {
     {
         QFile file(m_config->path() + QStringLiteral("/flotsam/userconfig.json"));
         return QDir().mkpath(QFileInfo(file).path()) && file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
+    }
+
+    QByteArray config() const
+    {
+        QFile file(m_config->path() + QStringLiteral("/flotsam/userconfig.json"));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
     }
 
 private slots:
@@ -198,8 +219,7 @@ private slots:
             return false;
         };
         for (QQuickItem *row : std::as_const(app.rows)) {
-            for (QQuickItem *page : app.window.contentItem()->childItems())
-                page->setVisible(page->isAncestorOf(row));
+            app.showPageOf(row);
             const QList<QQuickItem *> controls = App::controls(row);
             QVERIFY2(!controls.isEmpty(), qPrintable(row->property("keyName").toString()));
             for (QQuickItem *control : controls) {
@@ -223,6 +243,53 @@ private slots:
             app.backend.reload();
             app.island()->reload();
         }
+    }
+
+    void numberOutsideTheSliderStays()
+    {
+        const QByteArray outside = R"({"islandWidth": 900, "islandHeight": 5})";
+        QVERIFY(writeConfig(outside));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        QCOMPARE(App::shown(app.row(QStringLiteral("islandWidth"))).toInt(), 900);
+        QCOMPARE(app.slider(QStringLiteral("islandWidth"))->property("visualPosition").toReal(), 1.0);
+        QCOMPARE(App::shown(app.row(QStringLiteral("islandHeight"))).toInt(), 5);
+        QCOMPARE(app.slider(QStringLiteral("islandHeight"))->property("visualPosition").toReal(), 0.0);
+        QTest::qWait(300);
+        QCOMPARE(config(), outside);
+    }
+
+    void draggedSliderWritesAsItGoes()
+    {
+        QVERIFY(writeConfig(R"({"islandWidth": 40})"));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        app.showPageOf(app.row(QStringLiteral("islandWidth")));
+        QQuickItem *slider = app.slider(QStringLiteral("islandWidth"));
+        const auto at = [slider](qreal position) {
+            return slider->mapToScene(QPointF(12 + position * (slider->width() - 24), slider->height() / 2)).toPoint();
+        };
+
+        QSignalSpy changes(app.island(), &UserConfigBackend::islandWidthChanged);
+        QElapsedTimer time;
+        time.start();
+        QTest::mousePress(&app.window, Qt::LeftButton, {}, at(0));
+        for (int step = 1; step <= 50; ++step) {
+            QTest::mouseMove(&app.window, at(step / 100.0));
+            QTest::qWait(10);
+        }
+        QVERIFY(changes.count() > 1);
+        QVERIFY2(changes.count() <= time.elapsed() / 100, qPrintable(QString::number(changes.count())));
+
+        QTest::mouseRelease(&app.window, Qt::LeftButton, {}, at(0.777));
+        const int last = qRound(slider->property("value").toReal());
+        QVERIFY2(qAbs(last - (40 + 0.777 * 560)) < 4, qPrintable(QString::number(last)));
+        QTRY_COMPARE(app.island()->islandWidth(), last);
+        QCOMPARE(QJsonDocument::fromJson(config())[QStringLiteral("islandWidth")].toDouble(), double(last));
+        QCOMPARE(App::shown(app.row(QStringLiteral("islandWidth"))).toInt(), last);
+
+        QTest::keyClick(&app.window, Qt::Key_Right);
+        QTRY_COMPARE(app.island()->islandWidth(), last + 1);
     }
 
     void autoHideModes_data()

@@ -17,41 +17,48 @@ PagePanel {
             ]
         }
 
-        NumberRow {
+        SliderRow {
             title: "Width"
             help: "Width while it shows only the clock"
             keyName: "islandWidth"
+            from: 40
+            to: 600
             unit: "px"
         }
 
-        NumberRow {
+        SliderRow {
             title: "Height"
             help: "Height while nothing is open"
             keyName: "islandHeight"
+            from: 20
+            to: 120
             unit: "px"
         }
 
-        NumberRow {
+        SliderRow {
             title: "Horizontal Position"
             help: "Where the island's center sits, left (0 %) to right (100 %)"
             keyName: "islandPositionX"
+            to: 100
             minimum: 0
             maximum: 100
             unit: "%"
         }
 
-        NumberRow {
+        SliderRow {
             title: "Gap to Edge"
             help: "Space between the island and the screen edge"
             keyName: "islandTopMargin"
+            to: 100
             minimum: 0
             unit: "px"
         }
 
-        NumberRow {
+        SliderRow {
             title: "Background Opacity"
             help: "0 % is see-through, 100 % is solid"
             keyName: "islandBackgroundOpacity"
+            to: 100
             minimum: 0
             maximum: 100
             unit: "%"

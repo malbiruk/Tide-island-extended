@@ -6,6 +6,14 @@ SettingRow {
 
     property int minimum: 1
     property int maximum: 1000
+    // What stands before the field.
+    default property alias before: before.data
+
+    Row {
+        id: before
+
+        anchors.verticalCenter: parent.verticalCenter
+    }
 
     ConfigTextField {
         width: 72

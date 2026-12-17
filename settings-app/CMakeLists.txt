@@ -88,6 +88,7 @@ qt_add_qml_module(flotsam-settings
         HiddenPathDialog.qml
         SectionCard.qml
         SettingRow.qml
+        SliderRow.qml
         SwitchRow.qml
         ChoiceRow.qml
         NumberRow.qml
