@@ -901,6 +901,15 @@ prepare_quickshell_source() {
   fi
 }
 
+quickshell_is_packaged() {
+  case "$DISTRO_FAMILY" in
+    arch) pacman -Qo /usr/bin/quickshell ;;
+    apt) dpkg-query -S /usr/bin/quickshell ;;
+    dnf|zypper) rpm -qf /usr/bin/quickshell ;;
+    *) return 1 ;;
+  esac >/dev/null 2>&1
+}
+
 # There is no Quickshell, or the one built here is not the pinned version or is for another Qt (which
 # is not known before its development packages are installed).
 quickshell_needs_build() {
@@ -910,6 +919,7 @@ quickshell_needs_build() {
   esac
   [[ -x /usr/bin/quickshell ]] || return 0
   [[ -r "$QUICKSHELL_BUILD_INFO" ]] || return 1
+  ! quickshell_is_packaged || return 1
   local qt
   qt="$(qt_version)"
   ! grep -Fxq "commit=$QUICKSHELL_COMMIT" "$QUICKSHELL_BUILD_INFO" \
@@ -980,12 +990,7 @@ build_quickshell() {
 # A package of the system that has replaced the Quickshell built here owns its files now.
 forget_replaced_quickshell() {
   [[ -f "$QUICKSHELL_BUILD_INFO" || -f "$QUICKSHELL_INSTALL_MANIFEST" ]] || return 0
-  case "$DISTRO_FAMILY" in
-    arch) pacman -Qo /usr/bin/quickshell ;;
-    apt) dpkg-query -S /usr/bin/quickshell ;;
-    dnf|zypper) rpm -qf /usr/bin/quickshell ;;
-    *) return 0 ;;
-  esac >/dev/null 2>&1 || return 0
+  quickshell_is_packaged || return 0
   log "A package of your system has replaced the Quickshell built here: leaving it alone"
   run sudo rm -f -- "$QUICKSHELL_BUILD_INFO" "$QUICKSHELL_INSTALL_MANIFEST"
 }
@@ -1434,7 +1439,7 @@ uninstall_flotsam() {
     "$PREFIX/libexec/flotsam" "$PREFIX"/lib{*,/*}/flotsam
   run sudo rm -f -- "$INSTALL_MANIFEST"
 
-  if [[ -f "$QUICKSHELL_INSTALL_MANIFEST" ]]; then
+  if [[ -f "$QUICKSHELL_INSTALL_MANIFEST" ]] && ! quickshell_is_packaged; then
     local remove_qs=0
     if ((REMOVE_DEPS)); then
       remove_qs=1

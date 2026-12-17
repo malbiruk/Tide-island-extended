@@ -710,8 +710,15 @@ fake dpkg-query '[ "$*" = "-S /usr/bin/quickshell" ]'
 real_uninstall 1
 refute "/usr/bin/q" "$(< "$TMP_DIR/calls")"
 [[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
-rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/dpkg-query" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
+# A dry run, which keeps the records, doesn't announce otherwise.
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
+built_quickshell
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
+grep -Fq -- "leaving it alone" <<< "$uninstall_output"
+refute "/usr/bin/q" "$uninstall_output"
+# shellcheck disable=SC2016
+bash -c 'source "$1"; DISTRO_FAMILY=apt; [[ ! -x /usr/bin/quickshell ]] || ! quickshell_needs_build' _ "$ROOT/install.sh"
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/dpkg-query" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
 for manager in rpm pacman dpkg-query; do fake "$manager" 'exit 1'; done
