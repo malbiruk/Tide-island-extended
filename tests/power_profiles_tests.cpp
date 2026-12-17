@@ -211,6 +211,40 @@ private slots:
         QCOMPARE(ready.value(3).toString(), QStringLiteral("TLP power modes are off in settings."));
         QVERIFY(services.powerProfiles().isEmpty());
     }
+
+    // A service the bus knows but cannot start, like a masked power-profiles-daemon.
+    void autoUsesTlpWhenTheServiceDoesNotStart() {
+        const QString serviceDir = qEnvironmentVariable("XDG_DATA_HOME") + QStringLiteral("/dbus-1/services");
+        QVERIFY2(!qEnvironmentVariableIsEmpty("XDG_DATA_HOME"), "Run this test through CTest.");
+        QVERIFY(QDir().mkpath(serviceDir));
+        QFile service(serviceDir + QStringLiteral("/power-profiles.service"));
+        QVERIFY(service.open(QIODevice::WriteOnly));
+        service.write("[D-BUS Service]\nName=" + kService.toUtf8() + "\nExec=/bin/false\n");
+        service.close();
+        const auto reloadBus = [] {
+            QDBusConnection::sessionBus().call(QDBusMessage::createMethodCall(
+                QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
+                QStringLiteral("org.freedesktop.DBus"), QStringLiteral("ReloadConfig")));
+        };
+        reloadBus();
+        const auto removeService = qScopeGuard([&] {
+            service.remove();
+            reloadBus();
+        });
+        installTlp();
+        writeScript(QStringLiteral("tlp"), R"(echo "$@" > "$0.args")");
+        writeScript(QStringLiteral("pkexec"), R"(exec "$@")");
+        writeConfig(R"({"tlpPermissionMode": "ask"})");
+
+        SystemServices services;
+        QCOMPARE(state(services).value(1).toString(), QStringLiteral("power-saver"));
+        QSignalSpy finished(&services, &SystemServices::tlpSetFinished);
+        services.setPowerProfileMode(QStringLiteral("auto"), QStringLiteral("performance"));
+        QTRY_VERIFY(!finished.isEmpty());
+        QFile args(m_bin.filePath(QStringLiteral("tlp.args")));
+        QVERIFY(args.open(QIODevice::ReadOnly));
+        QCOMPARE(args.readAll().trimmed(), QByteArray("performance"));
+    }
 };
 
 QTEST_GUILESS_MAIN(PowerProfilesTests)

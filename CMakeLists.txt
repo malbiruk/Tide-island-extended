@@ -166,6 +166,8 @@ if(BUILD_TESTING)
     target_include_directories(power_profiles_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
     target_link_libraries(power_profiles_tests PRIVATE IslandBackend Qt6::Core Qt6::DBus Qt6::Test)
     add_test(NAME power_profiles COMMAND "${DBUS_RUN_SESSION_EXECUTABLE}" -- "$<TARGET_FILE:power_profiles_tests>")
+    # The private bus looks for activatable services here.
+    set_tests_properties(power_profiles PROPERTIES ENVIRONMENT "XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/power_profiles_data")
 
     add_executable(screen_recorder_tests
         tests/screen_recorder_tests.cpp

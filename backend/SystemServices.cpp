@@ -55,6 +55,12 @@ const QStringList kPowerProfilesServices = {QStringLiteral("org.freedesktop.UPow
                                             QStringLiteral("net.hadess.PowerProfiles")};
 constexpr auto kServiceUnknown = "org.freedesktop.DBus.Error.ServiceUnknown";
 
+// The bus or Qt answered, not a service: none runs and none could be started (missing, masked, failing).
+bool powerProfilesServiceUnreachable(const QDBusMessage &reply) {
+    return reply.type() == QDBusMessage::ErrorMessage
+        && (reply.service().isEmpty() || reply.service() == QLatin1String("org.freedesktop.DBus"));
+}
+
 QString powerProfilesErrorText(const QDBusMessage &reply) {
     if (reply.type() != QDBusMessage::ErrorMessage)
         return QString();
@@ -1504,7 +1510,7 @@ void SystemServices::requestPowerProfileState(const QString &driver) {
 
     if (resolved != QLatin1String("tlp")) {
         callPowerProfiles(QStringLiteral("GetAll"), {}, 2000, [this, resolved](const QDBusMessage &reply) {
-            if (resolved == QLatin1String("auto") && reply.errorName() == QLatin1String(kServiceUnknown)
+            if (resolved == QLatin1String("auto") && powerProfilesServiceUnreachable(reply)
                 && !findExecutable(QStringLiteral("tlp")).isEmpty()) {
                 if (UserConfigBackend().tlpPermissionMode().trimmed() == QLatin1String("skip")) {
                     setPowerProfiles({});
@@ -1593,7 +1599,7 @@ void SystemServices::setPowerProfileMode(const QString &driver, const QString &m
             [this, commandGeneration, resolved, driver, normalizedMode](const QDBusMessage &reply) {
                 if (commandGeneration != m_tlpCommandGeneration)
                     return;
-                if (resolved == QLatin1String("auto") && reply.errorName() == QLatin1String(kServiceUnknown)
+                if (resolved == QLatin1String("auto") && powerProfilesServiceUnreachable(reply)
                     && !findExecutable(QStringLiteral("tlp")).isEmpty()) {
                     setPowerProfileMode(QStringLiteral("tlp"), normalizedMode);
                     return;
