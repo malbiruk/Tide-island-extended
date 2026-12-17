@@ -332,10 +332,9 @@ if(BUILD_TESTING)
     target_compile_definitions(text_format_tests PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME text_format COMMAND text_format_tests)
 
-    # Loads the shell's and the settings app's QML; the shell's IslandBackend from the build.
-    add_executable(online_features_tests tests/online_features_tests.cpp settings-app/backend.hpp settings-app/backend.cpp)
-    target_include_directories(online_features_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)
-    target_link_libraries(online_features_tests PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    # Loads the shell's QML, with IslandBackend from the build.
+    add_executable(online_features_tests tests/online_features_tests.cpp)
+    target_link_libraries(online_features_tests PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
     target_compile_definitions(online_features_tests PRIVATE
         SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
         BUILD_DIR="${CMAKE_CURRENT_BINARY_DIR}"
@@ -344,13 +343,14 @@ if(BUILD_TESTING)
     add_test(NAME online_features COMMAND online_features_tests)
     set_tests_properties(online_features PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-    add_executable(auto_hide_mode_tests tests/auto_hide_mode_tests.cpp backend/UserConfigBackend.h backend/UserConfigBackend.cpp
+    # The settings app's pages with the island's reader of userconfig.json.
+    add_executable(settings_pages_tests tests/settings_pages_tests.cpp backend/UserConfigBackend.h backend/UserConfigBackend.cpp
         settings-app/backend.hpp settings-app/backend.cpp)
-    target_include_directories(auto_hide_mode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)
-    target_link_libraries(auto_hide_mode_tests PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
-    target_compile_definitions(auto_hide_mode_tests PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-    add_test(NAME auto_hide_mode COMMAND auto_hide_mode_tests)
-    set_tests_properties(auto_hide_mode PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    target_include_directories(settings_pages_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)
+    target_link_libraries(settings_pages_tests PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(settings_pages_tests PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME settings_pages COMMAND settings_pages_tests)
+    set_tests_properties(settings_pages PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
     add_executable(cover_watch_tests tests/cover_watch_tests.cpp backend/CoverWatch.h backend/CoverWatch.cpp
         backend/DriftwmCoverSource.h backend/DriftwmCoverSource.cpp)

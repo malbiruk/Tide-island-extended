@@ -28,11 +28,15 @@ Rectangle {
     }
     Component.onCompleted: field.text = savedText
 
-    function commitIfEdited() {
-        if (!dirty)
-            return
+    function commit(text) {
         dirty = false
-        committed(field.text)
+        committed(text)
+        field.text = savedText
+    }
+
+    function commitIfEdited() {
+        if (dirty)
+            commit(field.text)
     }
 
     readonly property bool hovered: hoverHandler.hovered

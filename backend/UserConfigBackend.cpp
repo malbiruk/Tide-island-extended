@@ -132,7 +132,6 @@ bool jsonBool(const QJsonObject &object, QLatin1String key, bool fallback)
     return value.isBool() ? value.toBool() : fallback;
 }
 
-// The settings app reads islandAutoHideEnabled the same way.
 QString autoHideMode(const QJsonValue &value)
 {
     const QString text = value.toString();

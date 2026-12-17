@@ -1,9 +1,6 @@
-#include "backend.hpp"
-
 #include <QDir>
 #include <QFile>
 #include <QQmlComponent>
-#include <QQmlContext>
 #include <QQmlEngine>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -17,27 +14,6 @@ bool writeConfig(const QByteArray &contents, const QString &folder = QStringLite
     const QString dir = qEnvironmentVariable("XDG_CONFIG_HOME") + QLatin1Char('/') + folder;
     QFile file(dir + QStringLiteral("/userconfig.json"));
     return QDir().mkpath(dir) && file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
-}
-
-// Whether the first switch below the object is on.
-bool switchOn(QObject *object)
-{
-    for (QObject *child : object->findChildren<QObject *>()) {
-        const QVariant checked = child->property("checked");
-        if (checked.isValid())
-            return checked.toBool();
-    }
-    return false;
-}
-
-// The settings page's row for the key.
-QObject *settingsRow(QObject *page, const QString &key)
-{
-    for (QObject *child : page->findChildren<QObject *>()) {
-        if (child->property("keyName").toString() == key)
-            return child;
-    }
-    return nullptr;
 }
 
 QStringList visibleTexts(QObject *object)
@@ -72,14 +48,6 @@ class OnlineFeaturesTests : public QObject {
     }
 
 private slots:
-    void initTestCase()
-    {
-        // The settings app's singletons, as its module declares them.
-        qmlRegisterSingletonType(QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/Theme.qml")), "FlotsamSettings", 1, 0, "Theme");
-        qmlRegisterSingletonType(QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/ConfigStore.qml")), "FlotsamSettings", 1, 0,
-                                 "ConfigStore");
-    }
-
     void init()
     {
         m_config = std::make_unique<QTemporaryDir>();
@@ -87,7 +55,7 @@ private slots:
         qputenv("XDG_CONFIG_HOME", m_config->path().toUtf8());
     }
 
-    void shellAndSettingsAppAgree_data()
+    void offUntilSwitchedOn_data()
     {
         QTest::addColumn<QString>("folder");
         QTest::addColumn<QByteArray>("config");
@@ -98,16 +66,14 @@ private slots:
         QTest::newRow("missing keys, from Tide Island") << QStringLiteral("tide-island") << QByteArray("{}") << true;
     }
 
-    void shellAndSettingsAppAgree()
+    void offUntilSwitchedOn()
     {
         QFETCH(QString, folder);
         QFETCH(QByteArray, config);
         QFETCH(bool, on);
         QVERIFY(writeConfig(config, folder));
 
-        Backend settings;
         QQmlEngine engine;
-        engine.rootContext()->setContextProperty(QStringLiteral("backend"), &settings);
         engine.addImportPath(QStringLiteral(BUILD_DIR));
         QQmlComponent shellComponent(&engine);
         shellComponent.setData("import QtQml\nimport IslandBackend\nQtObject {\n"
@@ -118,15 +84,6 @@ private slots:
         QVERIFY2(shell, qPrintable(shellComponent.errorString()));
         QCOMPARE(shell->property("lyrics").toBool(), on);
         QCOMPARE(shell->property("weather").toBool(), on);
-
-        const auto weather = create(engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/WeatherSettings.qml")));
-        QVERIFY(weather);
-        QCOMPARE(switchOn(weather.get()), on);
-        const auto general = create(engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/General.qml")));
-        QVERIFY(general);
-        QObject *lyrics = settingsRow(general.get(), QStringLiteral("lyricsEnabled"));
-        QVERIFY(lyrics);
-        QCOMPARE(switchOn(lyrics), on);
     }
 
     void weatherPanelSaysThatWeatherIsOff()

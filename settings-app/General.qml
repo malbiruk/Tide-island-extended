@@ -1,839 +1,213 @@
-import FlotsamSettings 1.0
-import QtQuick.Controls
 import QtQuick
-import QtCore
 import QtQuick.Effects
+import FlotsamSettings 1.0
 
 PagePanel {
     id: root
 
-    HiddenPathDialog {
-        id: avatarFileDialog
+    title: "General"
+    titleGap: 34
 
-        nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg", "*.gif", "*.bmp"]
-        onPathAccepted: function(path) {
-            avatarRow.setPath(path)
+    SectionCard {
+        title: "Island apperance"
+
+        ChoiceRow {
+            title: "Island Edge"
+            help: "Screen edge the island is attached to"
+            keyName: "islandEdge"
+            buttonWidth: 82
+            options: [
+                { label: "Top", value: "top" },
+                { label: "Bottom", value: "bottom" }
+            ]
+        }
+
+        SplitLine {}
+
+        SwitchRow {
+            title: "Above Fullscreen"
+            help: "Show the island above fullscreen windows (uses the overlay layer)"
+            keyName: "islandAboveFullscreen"
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Island Width"
+            help: "Width of island in clock mode"
+            keyName: "islandWidth"
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Island Height"
+            help: "Height of island in clock mode"
+            keyName: "islandHeight"
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Background Transparency"
+            help: "Opacity of the island background (0 = fully transparent, 100 = solid)"
+            keyName: "islandBackgroundOpacity"
+            minimum: 0
+            maximum: 100
+        }
+
+        SplitLine {}
+
+        SwitchRow {
+            title: "Background Blur"
+            help: "Blur behind the island and all detail panels"
+            keyName: "islandBlurEnabled"
+        }
+
+        SplitLine {}
+
+        ChoiceRow {
+            title: "Clock Format"
+            help: "Choose 12-hour or 24-hour time"
+            keyName: "clockFormat"
+            buttonWidth: 82
+            options: [
+                { label: "12 hour", value: "12" },
+                { label: "24 hour", value: "24" }
+            ]
+        }
+
+        SplitLine {}
+
+        ChoiceRow {
+            title: "Island Battery"
+            help: "When the island shows the battery (Low: below the threshold)"
+            keyName: "islandBatteryMode"
+            buttonWidth: 82
+            options: [
+                { label: "Low", value: "low" },
+                { label: "Always", value: "always" },
+                { label: "Never", value: "never" }
+            ]
+        }
+
+        SplitLine { visible: batteryThreshold.visible }
+
+        NumberRow {
+            id: batteryThreshold
+
+            title: "Battery Threshold"
+            help: "Low shows the battery below this charge (%)"
+            keyName: "islandBatteryThreshold"
+            minimum: 5
+            maximum: 100
+            visible: UserConfig.islandBatteryMode === "low"
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Reserved Space"
+            help: "Screen space reserved for the island at its edge (exclusive zone)"
+            keyName: "islandExclusiveZone"
+            minimum: 0
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Edge Margin"
+            help: "Distance between the island and its screen edge"
+            keyName: "islandTopMargin"
+            minimum: 0
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Island Position"
+            help: "X position of island"
+            keyName: "islandPositionX"
+            minimum: 0
+            maximum: 100
         }
     }
 
-    function intValue(key, fallback) {
-        return String(ConfigStore.value(key, fallback))
-    }
-
-    function boolValue(key, fallback) {
-        const val = ConfigStore.value(key, fallback);
-        return val === undefined || val === null ? fallback : Boolean(val);
-    }
-
-    function saveInt(key, value, fallback, minimumValue, maximumValue) {
-        if (String(value).trim().length === 0) {
-            return fallback
-        }
-
-        const parsedValue = Number(value)
-        if (isNaN(parsedValue)) {
-            return fallback
-        }
-
-        const roundedValue = Math.min(maximumValue, Math.max(minimumValue, Math.round(parsedValue)))
-        ConfigStore.setValue(key, roundedValue)
-        ConfigStore.save()
-        return roundedValue
-    }
-
-    Flickable {
-        id: scroller
-        anchors.fill: parent
-        clip: true
-        contentWidth: width
-        contentHeight: content.height
-        boundsBehavior: Flickable.StopAtBounds
-        boundsMovement: Flickable.StopAtBounds
-        interactive: false
-
-        WheelHandler {
-            target: null
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-            onWheel: function(event) {
-                const rawDelta = event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y / 120 * 64
-                const maxY = Math.max(0, scroller.contentHeight - scroller.height)
-                scroller.contentY = Math.max(0, Math.min(maxY, scroller.contentY - rawDelta))
-                event.accepted = true
-            }
-        }
-
-        Item {
-            id: content
-            width: scroller.width
-            height: weatherPanel.y + weatherPanel.height + 40
-
-            Text {
-                id: title
-                font.family: Theme.titleFontFamily
-                text: "General"
-                color: Theme.textColor
-                font.pixelSize: 30
-                x: 60
-                y: 50
-            }
-
-            Text {
-                id: apperanceTitle
-                text: "Island apperance"
-                anchors.top: title.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            Rectangle {
-                id: apperance
-                color: Theme.cardBgColor
-                radius: 16
-                border.width: 1
-                border.color: Theme.splitLineColor
-
-                anchors.top: apperanceTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: apperanceColumn.implicitHeight + 36
-
-                Column {
-                    id: apperanceColumn
-
-                    anchors.top: parent.top
-                    anchors.topMargin: 18
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.right: parent.right
-                    anchors.rightMargin: 18
-                    spacing: 16
-
-                    ChoiceRow {
-                        id: edgeRow
-                        title: "Island Edge"
-                        description: "Screen edge the island is attached to"
-                        keyName: "islandEdge"
-                        options: [
-                            { id: "top", name: "Top" },
-                            { id: "bottom", name: "Bottom" }
-                        ]
-                        selectedId: String(ConfigStore.value("islandEdge", "top")).trim().toLowerCase() === "bottom" ? "bottom" : "top"
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    SwitchRow {
-                        title: "Above Fullscreen"
-                        description: "Show the island above fullscreen windows (uses the overlay layer)"
-                        keyName: "islandAboveFullscreen"
-                        fallbackValue: false
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Island Width"
-                        description: "Width of island in clock mode"
-                        keyName: "islandWidth"
-                        fallbackText: "140"
-                        numeric: true
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Island Height"
-                        description: "Height of island in clock mode"
-                        keyName: "islandHeight"
-                        fallbackText: "38"
-                        numeric: true
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Background Transparency"
-                        description: "Opacity of the island background (0 = fully transparent, 100 = solid)"
-                        keyName: "islandBackgroundOpacity"
-                        fallbackText: "60"
-                        numeric: true
-                        minimumValue: 0
-                        maximumValue: 100
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    Item {
-                        width: parent.width
-                        height: Math.max(49, blurLabels.implicitHeight)
-
-                        Column {
-                            id: blurLabels
-                            anchors.left: parent.left
-                            anchors.right: blurSwitch.left
-                            anchors.rightMargin: 18
-                            anchors.top: parent.top
-                            spacing: 5
-
-                            Text {
-                                text: "Background Blur"
-                                font.family: Theme.textFontFamily
-                                font.pixelSize: 18
-                                color: Theme.textColor
-                            }
-                            Text {
-                                width: parent.width
-                                text: "Blur behind the island and all detail panels"
-                                font.family: Theme.textFontFamily
-                                font.pixelSize: 14
-                                color: Theme.subtleTextColor
-                                wrapMode: Text.Wrap
-                            }
-                        }
-
-                        Switch {
-                            id: blurSwitch
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 28
-                            padding: 0
-                            checked: {
-                                const value = ConfigStore.value("islandBlurEnabled", true)
-                                return typeof value === "boolean" ? value : true
-                            }
-                            Accessible.name: "Background Blur"
-                            onToggled: {
-                                ConfigStore.setValue("islandBlurEnabled", checked)
-                                ConfigStore.save()
-                            }
-
-                            indicator: Rectangle {
-                                width: 36
-                                height: 22
-                                y: (blurSwitch.height - height) / 2
-                                radius: 11
-                                color: blurSwitch.checked ? Theme.accentColor : Theme.controlPressedColor
-                                border.width: blurSwitch.visualFocus ? 2 : 0
-                                border.color: Theme.focusBorderColor
-
-                                Rectangle {
-                                    x: blurSwitch.checked ? 16 : 2
-                                    y: 2
-                                    width: 18
-                                    height: 18
-                                    radius: 9
-                                    color: "#ffffff"
-                                    Behavior on x {
-                                        NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ClockFormatRow { width: parent.width }
-
-                    SplitLine { width: parent.width }
-
-                    ChoiceRow {
-                        id: batteryModeRow
-                        title: "Island Battery"
-                        description: "When the island shows the battery (Low: below the threshold)"
-                        keyName: "islandBatteryMode"
-                        options: [
-                            { id: "low", name: "Low" },
-                            { id: "always", name: "Always" },
-                            { id: "never", name: "Never" }
-                        ]
-                        selectedId: {
-                            const mode = String(ConfigStore.value("islandBatteryMode", "low")).trim().toLowerCase()
-                            return mode === "always" || mode === "never" ? mode : "low"
-                        }
-                        width: parent.width
-                    }
-
-                    SplitLine {
-                        width: parent.width
-                        visible: batteryThresholdRow.visible
-                    }
-
-                    ConfigRow {
-                        id: batteryThresholdRow
-                        title: "Battery Threshold"
-                        description: "Low shows the battery below this charge (%)"
-                        keyName: "islandBatteryThreshold"
-                        fallbackText: "40"
-                        numeric: true
-                        minimumValue: 5
-                        maximumValue: 100
-                        visible: batteryModeRow.selectedId === "low"
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Reserved Space"
-                        description: "Screen space reserved for the island at its edge (exclusive zone)"
-                        keyName: "islandExclusiveZone"
-                        fallbackText: "45"
-                        numeric: true
-                        minimumValue: 0
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Edge Margin"
-                        description: "Distance between the island and its screen edge"
-                        keyName: "islandTopMargin"
-                        fallbackText: "4"
-                        numeric: true
-                        minimumValue: 0
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Island Position"
-                        description: "X position of island"
-                        keyName: "islandPositionX"
-                        fallbackText: "50"
-                        numeric: true
-                        minimumValue: 0
-                        maximumValue: 100
-                        width: parent.width
-                    }
-                }
-            }
-
-            Text {
-                id: profileTitle
-                text: "Profile & System Glance"
-                anchors.top: apperance.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            Rectangle {
-                id: profilePanel
-                color: Theme.cardBgColor
-                radius: 16
-                border.width: 1
-                border.color: Theme.splitLineColor
-
-                anchors.top: profileTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: profileColumn.implicitHeight + 36
-
-                Column {
-                    id: profileColumn
-
-                    anchors.top: parent.top
-                    anchors.topMargin: 18
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.right: parent.right
-                    anchors.rightMargin: 18
-                    spacing: 16
-
-                    AvatarRow {
-                        id: avatarRow
-                        title: "Profile Avatar"
-                        description: "Avatar shown in the System Glance dashboard"
-                        keyName: "avatarPath"
-                        width: parent.width
-                    }
-                }
-            }
-
-            Text {
-                id: notificationsTitle
-                text: "Notifications"
-                anchors.top: profilePanel.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            Rectangle {
-                id: notificationsPanel
-                color: Theme.cardBgColor
-                radius: 16
-                border.width: 1
-                border.color: Theme.splitLineColor
-
-                anchors.top: notificationsTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: notificationsColumn.implicitHeight + 36
-
-                Column {
-                    id: notificationsColumn
-
-                    anchors.top: parent.top
-                    anchors.topMargin: 18
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.right: parent.right
-                    anchors.rightMargin: 18
-                    spacing: 16
-
-                    SwitchRow {
-                        title: "Do Not Disturb"
-                        description: "Silence notification pop-ups; the bell in the notification center toggles this too"
-                        keyName: "doNotDisturb"
-                        fallbackValue: false
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Pop-up Duration"
-                        description: "Seconds a notification stays up (critical ones stay until dismissed)"
-                        keyName: "notificationTimeout"
-                        fallbackText: "8"
-                        numeric: true
-                        minimumValue: 1
-                        maximumValue: 600
-                        width: parent.width
-                    }
-
-                    SplitLine { width: parent.width }
-
-                    ConfigRow {
-                        title: "Low-Priority Duration"
-                        description: "Seconds a low-urgency notification stays up"
-                        keyName: "notificationTimeoutLow"
-                        fallbackText: "5"
-                        numeric: true
-                        minimumValue: 1
-                        maximumValue: 600
-                        width: parent.width
-                    }
-                }
-            }
-
-            Text {
-                id: controlCenterTitle
-                text: "Control Center"
-                anchors.top: notificationsPanel.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            Rectangle {
-                id: controlCenterPanel
-                color: Theme.cardBgColor
-                radius: 16
-                border.width: 1
-                border.color: Theme.splitLineColor
-
-                anchors.top: controlCenterTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: controlCenterColumn.implicitHeight + 36
-
-                Column {
-                    id: controlCenterColumn
-
-                    anchors.top: parent.top
-                    anchors.topMargin: 18
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.right: parent.right
-                    anchors.rightMargin: 18
-                    spacing: 16
-
-                    CommandRow {
-                        title: "Caffeine Command"
-                        description: "Adds a caffeine button to the Display card. Runs as \"<command> toggle\" and \"<command> status\"; status must print on or off. Split like a shell: quote with ' or \", escape with \\, a leading ~/ is your home; no variables or pipes"
-                        keyName: "idleInhibitCommand"
-                        placeholderText: "Not set"
-                        width: parent.width
-                    }
-
-                    CommandRow {
-                        title: "Lock Command"
-                        description: "Screen locker for the power menu's Lock, e.g. gtklock -d. Empty tries gtklock, loginctl lock-session, then swaylock. Split like a shell: quote with ' or \", escape with \\, a leading ~/ is your home; no variables or pipes"
-                        keyName: "lockCommand"
-                        placeholderText: "Automatic"
-                        width: parent.width
-                    }
-                }
-            }
-
-            Text {
-                id: tlpTitle
-                text: "Power Profiles"
-                anchors.top: controlCenterPanel.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            TlpSettings {
-                id: tlpPanel
-                anchors.top: tlpTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: implicitHeight
-            }
-
-            Text {
-                id: lyricsTitle
-                text: "Synced Lyrics"
-                anchors.top: tlpPanel.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            Rectangle {
-                id: lyricsPanel
-                color: Theme.cardBgColor
-                radius: 16
-                border.width: 1
-                border.color: Theme.splitLineColor
-
-                anchors.top: lyricsTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: lyricsRow.height + 36
-
-                SwitchRow {
-                    id: lyricsRow
-                    anchors.top: parent.top
-                    anchors.topMargin: 18
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.right: parent.right
-                    anchors.rightMargin: 18
-                    title: "Enable Synced Lyrics"
-                    description: "Sends title, artist, album and length of each track to lrclib.net and lrc.cx. If they have no synced lyrics within 1.8 seconds, title and artist also go to NetEase, QQ Music and Kugou."
-                    keyName: "lyricsEnabled"
-                    fallbackValue: false
-                }
-            }
-
-            Text {
-                id: weatherTitle
-                text: "Weather"
-                anchors.top: lyricsPanel.bottom
-                anchors.topMargin: 34
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                font.family: Theme.titleFontFamily
-                font.pixelSize: 23
-                color: Theme.textColor
-            }
-
-            WeatherSettings {
-                id: weatherPanel
-                anchors.top: weatherTitle.bottom
-                anchors.topMargin: 15
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.right: parent.right
-                anchors.rightMargin: 40
-                height: implicitHeight
-            }
-
+    SectionCard {
+        title: "Profile & System Glance"
+
+        AvatarRow {
+            title: "Profile Avatar"
+            description: "Avatar shown in the System Glance dashboard"
         }
     }
+
+    SectionCard {
+        title: "Notifications"
+
+        SwitchRow {
+            title: "Do Not Disturb"
+            help: "Silence notification pop-ups; the bell in the notification center toggles this too"
+            keyName: "doNotDisturb"
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Pop-up Duration"
+            help: "Seconds a notification stays up (critical ones stay until dismissed)"
+            keyName: "notificationTimeout"
+            maximum: 600
+        }
+
+        SplitLine {}
+
+        NumberRow {
+            title: "Low-Priority Duration"
+            help: "Seconds a low-urgency notification stays up"
+            keyName: "notificationTimeoutLow"
+            maximum: 600
+        }
+    }
+
+    SectionCard {
+        title: "Control Center"
+
+        CommandRow {
+            title: "Caffeine Command"
+            description: "Adds a caffeine button to the Display card. Runs as \"<command> toggle\" and \"<command> status\"; status must print on or off. Split like a shell: quote with ' or \", escape with \\, a leading ~/ is your home; no variables or pipes"
+            keyName: "idleInhibitCommand"
+            placeholderText: "Not set"
+            width: parent.width
+        }
+
+        CommandRow {
+            title: "Lock Command"
+            description: "Screen locker for the power menu's Lock, e.g. gtklock -d. Empty tries gtklock, loginctl lock-session, then swaylock. Split like a shell: quote with ' or \", escape with \\, a leading ~/ is your home; no variables or pipes"
+            keyName: "lockCommand"
+            placeholderText: "Automatic"
+            width: parent.width
+        }
+    }
+
+    TlpSettings {}
+
+    SectionCard {
+        title: "Synced Lyrics"
+
+        SwitchRow {
+            title: "Enable Synced Lyrics"
+            help: "Sends title, artist, album and length of each track to lrclib.net and lrc.cx. If they have no synced lyrics within 1.8 seconds, title and artist also go to NetEase, QQ Music and Kugou."
+            keyName: "lyricsEnabled"
+        }
+    }
+
+    WeatherSettings {}
 
     component SplitLine: Rectangle {
+        width: parent.width
         height: 1
         color: Theme.splitLineColor
-    }
-
-    component ConfigRow: Item {
-        id: row
-
-        property string title: ""
-        property string description: ""
-        property string keyName: ""
-        property string fallbackText: ""
-        property bool numeric: false
-        property int minimumValue: 1
-        property int maximumValue: 1000
-
-        height: 49
-
-        Text {
-            id: rowTitle
-            text: row.title
-            textFormat: Text.PlainText
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-            color: Theme.textColor
-            anchors.top: parent.top
-            anchors.left: parent.left
-        }
-
-        Text {
-            text: row.description
-            textFormat: Text.PlainText
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-            anchors.left: rowTitle.left
-            color: Theme.subtleTextColor
-        }
-
-        ConfigTextField {
-            id: field
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: row.numeric ? 100 : 230
-            height: 36
-            placeholderText: row.fallbackText
-            inputMethodHints: row.numeric ? Qt.ImhDigitsOnly : Qt.ImhNone
-            validator: row.numeric ? intValidator : null
-            savedText: String(root.intValue(row.keyName, Number(row.fallbackText)))
-
-            onCommitted: row.commit()
-        }
-
-        IntValidator {
-            id: intValidator
-            bottom: row.minimumValue
-            top: row.maximumValue
-        }
-
-        function commit() {
-            if (numeric) {
-                field.text = String(root.saveInt(row.keyName, field.text, Number(row.fallbackText), row.minimumValue, row.maximumValue))
-            }
-        }
-    }
-
-    component ClockFormatRow: Item {
-        id: clockRow
-
-        property string selectedFormat: String(ConfigStore.value("clockFormat", "12")) === "24" ? "24" : "12"
-
-        height: 49
-
-        Text {
-            id: clockTitle
-            text: "Clock Format"
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-            color: Theme.textColor
-            anchors.top: parent.top
-            anchors.left: parent.left
-        }
-
-        Text {
-            text: "Choose 12-hour or 24-hour time"
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-            anchors.top: clockTitle.bottom
-            anchors.topMargin: 5
-            anchors.left: clockTitle.left
-            color: Theme.subtleTextColor
-        }
-
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            Repeater {
-                model: ["12", "24"]
-
-                Rectangle {
-                    id: formatButton
-                    readonly property bool selected: clockRow.selectedFormat === modelData
-
-                    width: 82
-                    height: 36
-                    radius: 7
-                    color: selected ? Theme.cardBgColor
-                                    : formatMouse.pressed ? Theme.controlPressedColor
-                                                          : Theme.componentBgColor
-                    border.width: 1
-                    border.color: Theme.inputBorderColor
-
-                    Behavior on color { ColorAnimation { duration: Theme.animationDuration } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.animationDuration } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData + " hour"
-                        textFormat: Text.PlainText
-                        color: formatButton.selected ? Theme.textColor : Theme.secondaryTextColor
-                        font.family: Theme.textFontFamily
-                        font.pixelSize: 14
-                        font.weight: formatButton.selected ? Font.DemiBold : Font.Normal
-                    }
-
-                    MouseArea {
-                        id: formatMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            ConfigStore.setValue("clockFormat", modelData)
-                            ConfigStore.save()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    component ChoiceRow: Item {
-        id: choiceRow
-
-        property string title: ""
-        property string description: ""
-        property string keyName: ""
-        property var options: []
-        property string selectedId: ""
-
-        height: 49
-
-        Text {
-            id: choiceTitle
-            text: choiceRow.title
-            textFormat: Text.PlainText
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-            color: Theme.textColor
-            anchors.top: parent.top
-            anchors.left: parent.left
-        }
-
-        Text {
-            text: choiceRow.description
-            textFormat: Text.PlainText
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-            anchors.top: choiceTitle.bottom
-            anchors.topMargin: 5
-            anchors.left: choiceTitle.left
-            width: Math.max(80, parent.width - choiceButtons.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-        }
-
-        Row {
-            id: choiceButtons
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            Repeater {
-                model: choiceRow.options
-
-                Rectangle {
-                    id: choiceButton
-                    readonly property bool selected: choiceRow.selectedId === modelData.id
-
-                    width: 82
-                    height: 36
-                    radius: 7
-                    color: selected ? Theme.cardBgColor
-                                    : choiceMouse.pressed ? Theme.controlPressedColor
-                                                          : Theme.componentBgColor
-                    border.width: 1
-                    border.color: Theme.inputBorderColor
-
-                    Behavior on color { ColorAnimation { duration: Theme.animationDuration } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.animationDuration } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.name
-                        textFormat: Text.PlainText
-                        color: choiceButton.selected ? Theme.textColor : Theme.secondaryTextColor
-                        font.family: Theme.textFontFamily
-                        font.pixelSize: 14
-                        font.weight: choiceButton.selected ? Font.DemiBold : Font.Normal
-                    }
-
-                    MouseArea {
-                        id: choiceMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            ConfigStore.setValue(choiceRow.keyName, modelData.id)
-                            ConfigStore.save()
-                        }
-                    }
-                }
-            }
-        }
     }
 
     component CommandRow: Item {
@@ -845,21 +219,6 @@ PagePanel {
         property string placeholderText: ""
 
         height: Math.max(49, commandLabels.implicitHeight)
-
-        function savedText() {
-            return String(ConfigStore.value(commandRow.keyName, ""))
-        }
-
-        function commit() {
-            const val = commandField.text.trim()
-            if (val === commandRow.savedText())
-                return
-            if (val.length === 0)
-                ConfigStore.remove(commandRow.keyName)
-            else
-                ConfigStore.setValue(commandRow.keyName, val)
-            ConfigStore.save()
-        }
 
         Column {
             id: commandLabels
@@ -900,66 +259,15 @@ PagePanel {
                 height: 36
                 placeholderText: commandRow.placeholderText
                 textPixelSize: 13
-                savedText: commandRow.savedText()
-
-                onCommitted: commandRow.commit()
+                savedText: ConfigStore.text(commandRow.keyName)
+                onCommitted: text => ConfigStore.writeText(commandRow.keyName, text)
             }
 
-            ButtonLike {
+            PushButton {
                 text: "Clear"
-                enabled: commandField.text.length > 0 || commandRow.savedText().length > 0
-                onClicked: {
-                    commandField.text = ""
-                    commandRow.commit()
-                }
+                enabled: commandField.text.length > 0
+                onClicked: commandField.commit("")
             }
-        }
-    }
-
-    component ButtonLike: Rectangle {
-        id: button
-
-        signal clicked
-
-        property string text: ""
-        property bool primary: false
-
-        width: 76
-        height: 36
-        radius: 6
-        color: !button.enabled ? Theme.componentBgColor
-                               : button.primary
-                                   ? mouseArea.pressed ? Theme.buttonPressedColor
-                                                       : mouseArea.containsMouse ? Theme.buttonHoverColor
-                                                                                : Theme.buttonColor
-                                   : mouseArea.pressed ? Theme.controlPressedColor
-                                                       : mouseArea.containsMouse ? Theme.mutedButtonHoverColor
-                                                                                : Theme.mutedButtonColor
-        border.width: 1
-        border.color: button.primary && button.enabled ? color : Theme.inputBorderColor
-
-        Behavior on color { ColorAnimation { duration: Theme.animationDuration } }
-        Behavior on border.color { ColorAnimation { duration: Theme.animationDuration } }
-
-        Text {
-            anchors.centerIn: parent
-            text: button.text
-            textFormat: Text.PlainText
-            color: !button.enabled ? Theme.subtleTextColor
-                                   : button.primary ? Theme.buttonTextColor
-                                                    : Theme.mutedButtonTextColor
-            font.family: Theme.textFontFamily
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-        }
-
-        MouseArea {
-            id: mouseArea
-            anchors.fill: parent
-            enabled: button.enabled
-            hoverEnabled: true
-            cursorShape: button.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: button.clicked()
         }
     }
 
@@ -968,46 +276,16 @@ PagePanel {
 
         property string title: ""
         property string description: ""
-        property string keyName: "avatarPath"
-        property int avatarVersion: 0
+        readonly property string keyName: "avatarPath"
 
+        width: parent.width
         height: 64
 
-        function cleanHome() {
-            let h = backend.homeDirectory || "";
-            if (!h) {
-                h = String(StandardPaths.writableLocation(StandardPaths.HomeLocation) || "");
-                if (h.startsWith("file://"))
-                    h = h.substring(7);
-            }
-            return h.replace(/\/+$/, "");
-        }
+        HiddenPathDialog {
+            id: fileDialog
 
-        function resolveAvatarUrl(path) {
-            if (!path || path.trim() === "")
-                return "";
-            let clean = path.trim();
-            if (clean.startsWith("~")) {
-                clean = cleanHome() + clean.substring(1);
-            }
-            if (clean.startsWith("/")) {
-                return "file://" + clean;
-            }
-            return clean;
-        }
-
-        function effectiveAvatarSource() {
-            const dummy = avatarVersion;
-            const currentFieldText = (typeof field !== "undefined" && field && field.text) ? field.text.trim() : "";
-            const custom = currentFieldText.length > 0 ? currentFieldText : ConfigStore.value(row.keyName, "");
-            if (custom && String(custom).trim().length > 0)
-                return resolveAvatarUrl(String(custom));
-
-            const disp = ConfigStore.value("displayPicture", "");
-            if (disp && String(disp).trim().length > 0)
-                return resolveAvatarUrl(String(disp));
-
-            return "file://" + backend.configDir + "/avatar.png";
+            nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg", "*.gif", "*.bmp"]
+            onPathAccepted: path => field.commit(path)
         }
 
         DropArea {
@@ -1025,7 +303,7 @@ PagePanel {
                     if (p.startsWith("file://")) {
                         p = decodeURIComponent(p.substring(7));
                     }
-                    row.setPath(p);
+                    field.commit(p);
                 }
             }
         }
@@ -1051,12 +329,7 @@ PagePanel {
                 id: monogramText
                 anchors.centerIn: parent
                 visible: !avatarContainer.hasValidImage
-                text: {
-                    const home = row.cleanHome();
-                    const parts = home.split('/');
-                    const user = parts.length > 0 ? parts[parts.length - 1] : "U";
-                    return user.charAt(0).toUpperCase();
-                }
+                text: backend.homeDirectory.split("/").pop().charAt(0).toUpperCase()
                 textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 20
@@ -1067,7 +340,8 @@ PagePanel {
             Image {
                 id: rawImage
                 anchors.fill: parent
-                source: row.effectiveAvatarSource()
+                // The one the island uses, found or set.
+                source: UserConfig.avatarPath ? "file://" + UserConfig.avatarPath : ""
                 fillMode: Image.PreserveAspectCrop
                 visible: false
                 asynchronous: true
@@ -1114,7 +388,7 @@ PagePanel {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: avatarFileDialog.openForPath(field.text)
+                onClicked: fileDialog.openForPath(field.text)
             }
         }
 
@@ -1157,154 +431,29 @@ PagePanel {
                 height: 36
                 placeholderText: "Auto-detect (~/.face, avatar.png)"
                 textPixelSize: 13
-                savedText: String(ConfigStore.value(row.keyName, ""))
-
-                onCommitted: row.commit()
+                savedText: ConfigStore.text(row.keyName)
+                onCommitted: text => ConfigStore.writeText(row.keyName, text)
             }
 
-            ButtonLike {
+            PushButton {
                 id: saveBtn
                 text: "Save"
                 primary: true
-                visible: field.text.trim() !== String(ConfigStore.value(row.keyName, ""))
-                onClicked: row.commit()
+                visible: field.text.trim() !== field.savedText
+                onClicked: field.commit(field.text)
             }
 
-            ButtonLike {
+            PushButton {
                 text: "Browse"
                 primary: !saveBtn.visible
-                onClicked: avatarFileDialog.openForPath(field.text)
+                onClicked: fileDialog.openForPath(field.text)
             }
 
-            ButtonLike {
+            PushButton {
                 text: "Clear"
-                enabled: field.text.length > 0 || (ConfigStore.value(row.keyName, "") !== "")
-                onClicked: row.clear()
-            }
-        }
-
-        function setPath(path) {
-            field.text = path;
-            commit();
-        }
-
-        function clear() {
-            field.text = "";
-            ConfigStore.remove(row.keyName);
-            ConfigStore.save();
-            avatarVersion++;
-        }
-
-        function commit() {
-            const val = field.text.trim();
-            if (val.length === 0) {
-                clear();
-            } else {
-                ConfigStore.setValue(row.keyName, val);
-                ConfigStore.save();
-                avatarVersion++;
+                enabled: field.text.length > 0
+                onClicked: field.commit("")
             }
         }
     }
-
-    component SwitchRow: Item {
-        id: row
-
-        property string title: ""
-        property string description: ""
-        property string keyName: ""
-        property bool fallbackValue: true
-
-        height: Math.max(49, switchTitle.height + 5 + switchDescription.height)
-
-        Text {
-            id: switchTitle
-            text: row.title
-            textFormat: Text.PlainText
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-            color: Theme.textColor
-            anchors.top: parent.top
-            anchors.left: parent.left
-        }
-
-        Text {
-            id: switchDescription
-            text: row.description
-            textFormat: Text.PlainText
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-            anchors.top: switchTitle.bottom
-            anchors.topMargin: 5
-            anchors.left: switchTitle.left
-            width: Math.max(80, parent.width - sw.width - 28)
-            color: Theme.subtleTextColor
-            wrapMode: Text.Wrap
-        }
-
-        StyledSwitch {
-            id: sw
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.boolValue(row.keyName, row.fallbackValue)
-
-            onToggled: function(checked) {
-                ConfigStore.setValue(row.keyName, checked)
-                ConfigStore.save()
-            }
-        }
-    }
-
-    component StyledSwitch: Item {
-        id: control
-
-        signal toggled(bool checked)
-
-        property bool checked: false
-
-        width: 48
-        height: 26
-
-        Rectangle {
-            id: track
-
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 40
-            height: 24
-            radius: 12
-            color: control.checked ? Theme.accentColor : Theme.componentBgColor
-            border.width: 1
-            border.color: control.checked ? Theme.accentColor : Theme.inputBorderColor
-
-            Behavior on color {
-                ColorAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-        }
-
-        Rectangle {
-            id: knob
-
-            width: 18
-            height: 18
-            radius: 9
-            x: control.checked ? 22 : 6
-            y: 3
-            color: Theme.cardBgColor
-            border.width: 0
-
-            Behavior on x {
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            // checked stays bound to the config; it follows once the change is saved.
-            onClicked: control.toggled(!control.checked)
-        }
-    }
-
 }

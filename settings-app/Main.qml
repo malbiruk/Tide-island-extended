@@ -31,43 +31,6 @@ ApplicationWindow {
         ColorAnimation { duration: Theme.animationDuration }
     }
 
-    function pageForIndex(index) {
-        switch (index) {
-        case 1:
-            return generalPage
-        case 2:
-            return wallpaperPage
-        case 3:
-            return fontPage
-        case 5:
-            return interactionPage
-        default:
-            return null
-        }
-    }
-
-    function selectPage(index) {
-        if (index === currentPage) {
-            return
-        }
-
-        const nextPage = pageForIndex(index)
-        if (!nextPage) {
-            return
-        }
-
-        const previousPage = pageForIndex(currentPage)
-        currentPage = index
-
-        if (previousPage) {
-            previousPage.hidePage()
-        }
-
-        if (nextPage) {
-            nextPage.showPage()
-        }
-    }
-
     Rectangle{// main split line
         id:mainSplitLine
         height: parent.height - 60
@@ -162,7 +125,7 @@ ApplicationWindow {
                 anchors.fill:parent
 
                 onClicked: {
-                    selectPage(1)
+                    currentPage = 1
                 }
             }
         }
@@ -188,7 +151,7 @@ ApplicationWindow {
                 anchors.fill:parent
 
                 onClicked: {
-                    selectPage(2)
+                    currentPage = 2
                 }
             }
         }
@@ -214,7 +177,7 @@ ApplicationWindow {
                 anchors.fill:parent
 
                 onClicked: {
-                    selectPage(3)
+                    currentPage = 3
                 }
             }
         }
@@ -240,7 +203,7 @@ ApplicationWindow {
                 anchors.fill:parent
 
                 onClicked: {
-                    selectPage(5)
+                    currentPage = 5
                 }
             }
         }
@@ -282,34 +245,21 @@ ApplicationWindow {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
-        General{
-            id: generalPage           
-            anchors.fill:parent
-            visible: true
-            opacity: 1
+        General {
+            shown: window.currentPage === 1
         }
 
         WallpaperSettings {
-            id: wallpaperPage
-            anchors.fill: parent
-            visible: false
-            opacity: 0
+            shown: window.currentPage === 2
         }
 
         FontSettings {
-            id: fontPage
-            anchors.fill: parent
-            visible: false
-            opacity: 0
+            shown: window.currentPage === 3
         }
 
         Interaction {
-            id: interactionPage
-            anchors.fill: parent
-            visible: false
-            opacity: 0
+            shown: window.currentPage === 5
         }
-
     }
 
     Rectangle {

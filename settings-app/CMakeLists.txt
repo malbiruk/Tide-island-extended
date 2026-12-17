@@ -23,8 +23,13 @@ qt_add_executable(flotsam-settings
     main.cpp
     backend.hpp
     backend.cpp
+    ../backend/UserConfigBackend.h
+    ../backend/UserConfigBackend.cpp
     resources.qrc
 )
+
+# The island's reader of userconfig.json, UserConfig in QML, so that the app shows what the island uses.
+target_include_directories(flotsam-settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../backend)
 
 target_link_libraries(flotsam-settings PRIVATE
     Qt6::DBus
@@ -81,9 +86,17 @@ qt_add_qml_module(flotsam-settings
         PagePanel.qml
         ConfigTextField.qml
         HiddenPathDialog.qml
+        SectionCard.qml
+        SettingRow.qml
+        SwitchRow.qml
+        ChoiceRow.qml
+        NumberRow.qml
+        TextRow.qml
+        ToggleSwitch.qml
+        ChoiceButtons.qml
+        PushButton.qml
         General.qml
         WallpaperSettings.qml
-        ColorPalette.qml
         TlpSettings.qml
         WeatherSettings.qml
         FontSettings.qml

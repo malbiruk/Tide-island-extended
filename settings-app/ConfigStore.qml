@@ -1,20 +1,19 @@
 pragma Singleton
 import QtQuick
+import FlotsamSettings 1.0
 
+// Writes userconfig.json. UserConfig, the island's own reader of it, gives the values in use.
 QtObject {
-    readonly property string path: backend.userConfigPath
     readonly property string errorString: backend.errorString
-    property var map: backend.userConfig
     // Edits not yet written; save() sends only these keys, so values changed
     // outside the app (e.g. doNotDisturb from the island) are left alone.
     property var pendingChanges: ({})
     property var pendingRemovals: ({})
 
-    function value(key, fallback) {
-        if (pendingRemovals[key] === true)
-            return fallback;
-        const currentValue = Object.prototype.hasOwnProperty.call(pendingChanges, key) ? pendingChanges[key] : map[key];
-        return currentValue === undefined || currentValue === null ? fallback : currentValue;
+    // A text as the file has it, where UserConfig has what became of it (a split command, a found picture).
+    function text(key) {
+        const value = backend.userConfig[key];
+        return typeof value === "string" ? value : "";
     }
 
     function setValue(key, value) {
@@ -32,6 +31,21 @@ QtObject {
             return false;
         pendingChanges = {};
         pendingRemovals = {};
+        UserConfig.reload();
         return true;
+    }
+
+    function write(key, value) {
+        setValue(key, value);
+        save();
+    }
+
+    // An emptied text goes back to the default.
+    function writeText(key, text) {
+        if (text.trim() === "")
+            remove(key);
+        else
+            setValue(key, text.trim());
+        save();
     }
 }

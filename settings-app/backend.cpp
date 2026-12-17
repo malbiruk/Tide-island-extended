@@ -75,10 +75,6 @@ void Backend::reload(){
         m_watcher.addPath(configInfo.absoluteFilePath());
 }
 
-QString Backend::userConfigPath() const{
-    return m_userConfigPath;
-}
-
 QString Backend::configDir() const{
     return QFileInfo(m_userConfigPath).absolutePath();
 }
