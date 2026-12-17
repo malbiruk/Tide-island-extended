@@ -534,6 +534,11 @@ for case in ubuntu:pkexec opensuse:pkexec fedora:polkit arch:polkit; do
   grep -Fq -- "(battery limit, TLP modes) (Optional, package: ${case#*:})" <<< "$check_output"
 done
 
+for case in ubuntu:rfkill fedora:util-linux; do
+  check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/${case%%:*}" PATH="$(path_without rfkill)" "$ROOT/install.sh" --check-deps)"
+  grep -Fq -- "soft-blocked (Optional, package: ${case#*:})" <<< "$check_output"
+done
+
 # A power profiles service the system bus can start (tuned-ppd, found without its command)
 # counts; power-profiles-daemon would conflict with it.
 fake dbus-send 'case "$*" in *ListActivatableNames*) echo "      string \"net.hadess.PowerProfiles\"";; esac'

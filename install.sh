@@ -1312,9 +1312,10 @@ check_power_profile() {
 check_dependencies() {
   log "Flotsam Dependency Status"
 
-  local missing_optional=() pkexec_package=polkit
-  # Debian and openSUSE ship pkexec on its own.
+  local missing_optional=() pkexec_package=polkit rfkill_package=util-linux
+  # Debian and openSUSE ship pkexec on its own, Debian also rfkill.
   [[ "$DISTRO_FAMILY" != apt && "$DISTRO_FAMILY" != zypper ]] || pkexec_package=pkexec
+  [[ "$DISTRO_FAMILY" != apt ]] || rfkill_package=rfkill
 
   printf '\nCore Runtime Dependencies (Mandatory):\n'
   check_tool "quickshell" "quickshell" "Wayland desktop shell runtime host" 1
@@ -1335,7 +1336,7 @@ check_dependencies() {
   check_feature "brightnessctl" "brightnessctl" "Backlight brightness adjustment"
   check_power_profile
   check_feature "bluetoothctl" "bluez" "Bluetooth device pairing & control"
-  check_feature "rfkill" "util-linux" "Turns Bluetooth on when it is rfkill soft-blocked"
+  check_feature "rfkill" "$rfkill_package" "Turns Bluetooth on when it is rfkill soft-blocked"
   check_feature "nmcli" "networkmanager" "Wi-Fi scanning & connection manager"
   check_feature "pkexec" "$pkexec_package" "Privileged elevation (battery limit, TLP modes)"
 
