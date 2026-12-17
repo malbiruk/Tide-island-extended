@@ -152,6 +152,10 @@ SystemServices::~SystemServices() {
     stopProcess(m_recordingSnapshot);
     stopProcess(m_tlpSetter);
     stopCava();
+
+    // ~QProcess ends a running command and emits finished: its callback would use what is gone by then.
+    for (QProcess *process : findChildren<QProcess *>(Qt::FindDirectChildrenOnly))
+        process->disconnect();
 }
 
 SystemServices *SystemServices::instance() {

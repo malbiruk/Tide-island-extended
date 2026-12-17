@@ -7,6 +7,7 @@
 #include <QDBusVirtualObject>
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -268,6 +269,22 @@ private slots:
         QVERIFY(services.cancelPowerProfileApply());
         QTRY_COMPARE_WITH_TIMEOUT(ready.isEmpty() ? QString() : ready.last().value(1).toString(),
                                   QStringLiteral("performance"), 1500);
+    }
+
+    // As when the shell quits right after the cancel: ~QProcess ends the command and emits finished.
+    void aCanceledTlpChangeIsNotReadByADestroyedObject() {
+        installTlp();
+        writeScript(QStringLiteral("tlp"), R"(: > "$0.started"; exec /bin/sleep 10)");
+        writeScript(QStringLiteral("pkexec"), R"(exec "$@")");
+        writeConfig(R"({"tlpPermissionMode": "ask"})");
+        const auto removeFile = qScopeGuard([this] { QFile::remove(m_bin.filePath(QStringLiteral("tlp.started"))); });
+        // QProcess's warning about the read it would start.
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("tlp-stat")));
+
+        SystemServices services;
+        services.setPowerProfileMode(QStringLiteral("tlp"), QStringLiteral("performance"));
+        QTRY_VERIFY(QFile::exists(m_bin.filePath(QStringLiteral("tlp.started"))));
+        QVERIFY(services.cancelPowerProfileApply());
     }
 };
 
