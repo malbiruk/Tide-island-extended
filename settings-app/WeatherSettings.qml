@@ -59,7 +59,7 @@ Rectangle {
 
                 Text {
                     width: parent.width
-                    text: "Gets the weather and a 3-day forecast from wttr.in at start and at each refresh interval. wttr.in sees the town you set below or, without one, your IP address."
+                    text: "Gets the weather from wttr.in at start, at each refresh interval, when you change the town or units, when you refresh, and when you open it with no data yet. wttr.in sees your IP address and the town you set."
                     font.family: Theme.textFontFamily
                     font.pixelSize: 14
                     color: Theme.subtleTextColor
@@ -100,7 +100,7 @@ Rectangle {
                 }
 
                 Text {
-                    text: "City or region name. Leave empty for automatic IP-based location"
+                    text: "City or region name. Without one, wttr.in finds your location from your IP address"
                     font.family: Theme.textFontFamily
                     font.pixelSize: 14
                     color: Theme.subtleTextColor

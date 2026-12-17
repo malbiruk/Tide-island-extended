@@ -574,7 +574,7 @@ PagePanel {
                     anchors.right: parent.right
                     anchors.rightMargin: 18
                     title: "Enable Synced Lyrics"
-                    description: "Sends title, artist, album and length of each track to lrclib.net and lrc.cx. If they have no synced lyrics, title and artist go to NetEase, QQ Music and Kugou."
+                    description: "Sends title, artist, album and length of each track to lrclib.net and lrc.cx. If they have no synced lyrics within 1.8 seconds, title and artist also go to NetEase, QQ Music and Kugou."
                     keyName: "lyricsEnabled"
                     fallbackValue: false
                 }

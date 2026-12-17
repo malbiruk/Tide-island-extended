@@ -225,7 +225,7 @@ Compared with [Bimbok/Tide-island-extended](https://github.com/Bimbok/Tide-islan
 - Microphone control & mute toggle
 - Battery health & charge limit (conservation mode)
 - Timer (click the clock in the Control Center header)
-- Synced lyrics in the resting island (off until you switch them on)
+- Synced lyrics in the resting island (off until you switch them on). With `MUSIXMATCH_API_KEY` set in the island's environment, Musixmatch also gets each track's title and artist, with the key.
 - File shelf
 - Clipboard history manager
 - Weather & Forecast (off until you switch it on)
