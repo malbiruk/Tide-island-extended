@@ -1,7 +1,6 @@
 import QtQuick
 import FlotsamSettings 1.0
 
-// Around the control that the keyboard works on.
 Rectangle {
     property bool shown: false
 

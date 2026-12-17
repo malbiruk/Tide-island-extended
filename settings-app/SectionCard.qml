@@ -1,7 +1,6 @@
 import QtQuick
 import FlotsamSettings 1.0
 
-// A headline over a card with the rows of its settings.
 Column {
     id: section
 

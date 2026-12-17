@@ -404,8 +404,7 @@ private slots:
         QVERIFY(coverWatch.available());
     }
 
-    // A screen that driftwm's state doesn't have yet, such as one just plugged in: the first answer
-    // waits for a state that has it, and is taken at once.
+    // Such as a screen just plugged in. Its first answer is taken at once, without the delay.
     void anOutputNotKnownYetWaitsForItsFirstAnswer()
     {
         FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kFree)});
@@ -423,7 +422,6 @@ private slots:
         QVERIFY(!coverWatch.covered());
     }
 
-    // Once answered, a screen missing from the state is free.
     void anOutputGoneFromTheStateIsFree()
     {
         const QJsonArray both{output("DP-1"), output("DP-2")};

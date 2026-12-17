@@ -578,7 +578,7 @@ for case in ubuntu:network-manager fedora:NetworkManager arch:networkmanager; do
   grep -Fq -- "connection manager (Optional, package: ${case#*:})" <<< "$check_output"
 done
 
-# It suggests only what the package manager has: another name would fail the whole command.
+# It suggests only what the package manager has.
 fake rpm 'exit 1'
 fake dnf 'case "$*" in *gtklock*) exit 1 ;; esac'
 check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" PATH="$(path_without cliphist gtklock)" "$ROOT/install.sh" --check-deps)"

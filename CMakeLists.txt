@@ -343,7 +343,6 @@ if(BUILD_TESTING)
     add_test(NAME online_features COMMAND online_features_tests)
     set_tests_properties(online_features PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-    # The settings app's pages with the island's reader of userconfig.json.
     add_executable(settings_pages_tests tests/settings_pages_tests.cpp backend/UserConfigBackend.h backend/UserConfigBackend.cpp
         settings-app/backend.hpp settings-app/backend.cpp)
     target_include_directories(settings_pages_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)

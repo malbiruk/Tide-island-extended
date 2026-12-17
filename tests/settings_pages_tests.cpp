@@ -143,7 +143,6 @@ struct App {
     }
 };
 
-// The settings app as it starts, at its first page.
 struct MainWindow {
     Backend backend;
     QQmlEngine engine;

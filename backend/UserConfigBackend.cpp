@@ -350,7 +350,7 @@ QStringList UserConfigBackend::idleInhibitCommand() const
     return m_idleInhibitCommand;
 }
 
-// Screen locker run by the power menu's Lock; empty uses gtklock, swaylock or loginctl.
+// Screen locker run by the power menu's Lock; empty picks an installed one.
 QStringList UserConfigBackend::lockCommand() const
 {
     return m_lockCommand;

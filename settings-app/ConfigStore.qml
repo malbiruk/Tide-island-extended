@@ -48,7 +48,6 @@ QtObject {
         save();
     }
 
-    // An emptied text goes back to the default.
     function writeText(key, text) {
         if (text.trim() === "")
             remove(key);

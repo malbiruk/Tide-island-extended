@@ -913,8 +913,7 @@ quickshell_is_packaged() {
   esac >/dev/null 2>&1
 }
 
-# There is no Quickshell, or the one built here is not the pinned version or is for another Qt (which
-# is not known before its development packages are installed).
+# Before Qt's development packages are installed its version is not known, and doesn't count.
 quickshell_needs_build() {
   case "$QUICKSHELL_MODE" in
     skip) return 1 ;;

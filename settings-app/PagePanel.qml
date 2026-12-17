@@ -1,7 +1,6 @@
 import QtQuick
 import FlotsamSettings 1.0
 
-// A page: its title over the cards, scrolled by the wheel. Changing pages fades.
 Flickable {
     id: page
 
