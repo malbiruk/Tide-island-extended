@@ -21,6 +21,21 @@ refute() {
   fi
 }
 
+# A PATH with the commands of this one, but not the named one.
+path_without() {
+  local dir="$TMP_DIR/without-$1" entries entry tool
+  mkdir -p "$dir"
+  IFS=: read -ra entries <<< "$PATH"
+  for entry in "${entries[@]}"; do
+    for tool in "$entry"/*; do
+      if [[ -x "$tool" && "${tool##*/}" != "$1" && ! -e "$dir/${tool##*/}" ]]; then
+        ln -s "$tool" "$dir/"
+      fi
+    done
+  done
+  printf '%s\n' "$dir"
+}
+
 write_os_release() {
   local name="$1"
   local id="$2"
@@ -89,6 +104,16 @@ run_case ubuntu "apt-get install" " dbus "
 run_case fedora "sudo dnf install" " dbus-daemon " " cli11-devel "
 run_case opensuse "sudo zypper --non-interactive install" " dbus-1 "
 run_case arch "sudo pacman -S --needed" " wireplumber " " cli11 "
+# Arch installs the distribution's quickshell, but not over one that is there.
+arch_install_command() {
+  PATH="$1" TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/arch" TIDE_INSTALLER_QT_VERSION="6.8.0" \
+    "$ROOT/install.sh" --dry-run --no-service --force --yes | grep -F -- "+ sudo pacman -S"
+}
+grep -Eq " quickshell( |$)" <<< "$(arch_install_command "$(path_without quickshell)")"
+fake quickshell
+refute " quickshell" "$(arch_install_command "$FAKE_BIN:$PATH")"
+rm "$FAKE_BIN/quickshell"
+
 run_failure_case unknown "6.8.0" "unsupported distribution 'void'" --force
 run_failure_case ubuntu "6.4.2" "Qt 6.4.2 is too old" --skip-deps --force
 

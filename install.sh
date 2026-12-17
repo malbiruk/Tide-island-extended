@@ -407,6 +407,10 @@ pacman_install_dependencies() {
     polkit zenity networkmanager wl-clipboard cliphist
     psmisc cava
   )
+  # Not over a Quickshell that is there already (an own build or AUR's quickshell-git makes pacman abort).
+  if [[ "$QUICKSHELL_MODE" != "force" ]] && ! command -v quickshell >/dev/null 2>&1; then
+    runtime_packages+=(quickshell)
+  fi
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
 
   log "Installing Arch Linux build and runtime dependencies"
