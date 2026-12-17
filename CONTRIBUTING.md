@@ -12,7 +12,7 @@ ctest --test-dir build
 
 It needs CMake, Ninja, pkg-config, a C++17 compiler, Qt 6.6 or newer (Declarative, with its private headers), wayland-client, wayland-scanner, wayland-protocols and
 libudev. The tests also need `dbus-run-session`. `install.sh` has the package names for each distribution. At run time it needs Quickshell 0.3 or newer. The installer builds that
-if there is none.
+if there is none, which needs more packages, such as Qt Wayland, Qt Shader Tools, jemalloc and CLI11. They are in the same lists.
 
 For packagers: the private headers mean a rebuild for each Qt version. `DESTDIR`, `CMAKE_INSTALL_LIBDIR` and `CMAKE_INSTALL_LIBEXECDIR` work, but the service and the desktop files
 expect the prefix `/usr`. The build uses no network.

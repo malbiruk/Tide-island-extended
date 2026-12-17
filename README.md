@@ -57,12 +57,12 @@ service. Keep the folder for updates and for removing it.
 | Debian 13 | Like Fedora, but Quickshell needs a newer `wayland-protocols` from [backports](https://backports.debian.org/Instructions/). The installer says what to do. |
 | Debian 12, Ubuntu 24.04 and what is based on them, such as Linux Mint 22 | Not supported. Their Qt is older than 6.6. |
 | Silverblue, Bazzite and other systems with a read-only `/usr` | Not supported. |
-| Others | Install Qt 6.6 or newer and the [build tools](CONTRIBUTING.md#build-and-test) yourself, then run `./install.sh --skip-deps`. |
+| Others | Install Quickshell 0.3 or newer, Qt 6.6 or newer and the [build tools](CONTRIBUTING.md#build-and-test) yourself, then run `./install.sh --skip-deps`. |
 
 `./install.sh --check-deps` shows what is there and what is missing, `--dry-run` what an install would do, `--help` the other options.
 
 **It doesn't start?** See `journalctl --user -u flotsam -b`. The service needs a session that gives `WAYLAND_DISPLAY` to systemd and then starts `graphical-session.target`. If yours
-doesn't, put `flotsam` into your compositor's autostart.
+doesn't, put `flotsam` into your compositor's autostart. Its messages are then not in the journal. Run `flotsam` in a terminal to see them.
 
 ### Update
 
@@ -75,8 +75,8 @@ git pull
 
 Run the installer. It replaces a Tide Island that was installed from source. A Tide Island package you have to remove yourself.
 
-At the first start Flotsam copies your settings to `~/.config/flotsam`. The old folder stays, without the sudo password that Tide Island could store there. Lyrics, weather and
-hiding stay as they were, so lyrics and weather are on unless you had turned them off.
+At the first start Flotsam copies your settings to `~/.config/flotsam`. The old folder stays, without the sudo password that Tide Island could store there. The island hides
+as before. Weather stays on unless you had turned it off. Lyrics are on, for every track. You can turn them off in the settings.
 
 What you have to change:
 
@@ -85,7 +85,7 @@ What you have to change:
 | `quickshell ipc -p /usr/share/tide-island call tide toggleControlCenter` | `flotsam toggleControlCenter` |
 | `tide-island` in an autostart | `flotsam` |
 | `~/.config/tide-island/colors.json`, if a program writes it | `~/.config/flotsam/colors.json` |
-| Shortcuts made in Tide Island's settings | Remove their `include` line and bind the [commands](#use) yourself. |
+| Shortcuts made in Tide Island's settings | Remove the line in your compositor's config that loads them (`source = ...` in Hyprland, `include ...` in niri) and bind the [commands](#use) yourself. |
 
 The installer prints the lines in `~/.config` that still have the old names.
 
@@ -95,8 +95,10 @@ The installer prints the lines in `~/.config` that still have the old names.
 ./install.sh --uninstall
 ```
 
-It lists the packages it had installed and leaves them, since other programs may use them by now. `--uninstall --remove-deps` removes them, apart from those that something else needs,
-and prints the command for the libraries that came with them. Your settings stay in `~/.config/flotsam`.
+It asks whether to remove the Quickshell it built and the packages that were only needed for building. It lists the other packages it had installed and leaves them, since other programs
+may use them by now. `--uninstall --remove-deps` removes them all, apart from those that something else needs, and prints the command for the libraries that came with them.
+
+Your settings stay in `~/.config/flotsam`, and the clipboard history in `~/.cache/cliphist`.
 
 ## Use
 
@@ -104,7 +106,7 @@ and prints the command for the libraries that came with them. Your settings stay
 - Left click on the track, the bell or the battery opens what belongs to it.
 - Drag the island away from its edge for the glance.
 - Drag files onto it for the file shelf.
-- In the control center, click the time for the timer and the date for the calendar. In the calendar, click a day to write a note.
+- In the control center, click the time for the timer, the date for the calendar and the battery for the battery panel. In the calendar, click a day to write a note.
 - `Escape` or a click outside closes a panel. The file shelf stays until `Escape` or a click on its background.
 
 Flotsam binds no keys. Bind these in your compositor, for example in Sway with `bindsym $mod+c exec flotsam toggleControlCenter`:
@@ -127,10 +129,10 @@ Flotsam binds no keys. Bind these in your compositor, for example in Sway with `
 
 - **When covered** (default): it slides away while a window lies over the spot where it sits, and comes back when the spot is free. Only driftwm tells Flotsam where its windows are.
   On other compositors the island stays visible and keeps its space free.
-- **Always**: it hides until the pointer reaches the screen edge there. It stays while it shows music or the battery, unless you turn that off.
+- **Always**: it hides until you move the pointer to the screen edge where it sits. It stays while it shows music or the battery, unless you turn that off.
 - **Never**: it stays visible and keeps its space free.
 
-A hidden island comes out for notifications, for volume and brightness, and when you open a panel.
+A hidden island comes out when you move the pointer to the screen edge where it sits, for notifications, for volume and brightness, and when you open a panel.
 
 ## What goes online
 
@@ -174,8 +176,8 @@ it through polkit. The person logged in at the machine needs no password for tha
 | `ext-data-control-v1` or `wlr-data-control` | clipboard history |
 | `xdg-activation-v1` | a notification can raise its window |
 
-The installer adds `cliphist`, `wl-clipboard` and `cava` (the bars next to the track) where your distribution has them. Install `wf-recorder` for the screen recorder, and a locker:
-unless you set a command, Lock tries `gtklock`, `loginctl lock-session` and `swaylock`. If you dictate with `voxtype`, the island shows it.
+The installer adds `cliphist`, `wl-clipboard` and `cava` (the bars next to the track) where your distribution has them. Install `wf-recorder` for the screen recorder, and
+`gtklock` or `swaylock` for Lock in the power menu. For another locker, set its command in the settings. If you dictate with `voxtype`, the island shows it.
 
 A panel opened by a command shows on the first screen that has an island, because Wayland doesn't say which screen has the focus.
 
