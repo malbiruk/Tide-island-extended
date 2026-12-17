@@ -167,9 +167,12 @@ private slots:
                                     newDir() + QStringLiteral("/updated.json")})
             QVERIFY2(!readFile(file).contains("hunter2"), qPrintable(file));
 
-        // Read until the shell has shown it, then removed.
+        // Read until the shell has shown it, then removed; once the password notice was shown, it
+        // says no more about the password.
         QCOMPARE(ConfigDir::readUpdateRecord(), record(true, QStringLiteral("deleted")).toVariantMap());
         QCOMPARE(ConfigDir::readUpdateRecord(), record(true, QStringLiteral("deleted")).toVariantMap());
+        ConfigDir::markPasswordNoticeShown();
+        QCOMPARE(ConfigDir::readUpdateRecord(), record(true, QStringLiteral("none")).toVariantMap());
         ConfigDir::removeUpdateRecord();
         QCOMPARE(ConfigDir::readUpdateRecord(), QVariantMap());
     }

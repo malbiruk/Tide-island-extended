@@ -465,7 +465,8 @@ Scope {
     // Once after the move from Tide Island's settings (common/ConfigDir.h). One notice at a time,
     // when the island is at rest: a new pop-up replaces the one on screen. During Do Not Disturb
     // only the urgent one, as the others would only reach the history. The record goes only after
-    // the last one is shown, so a crash before shows them again at the next start.
+    // the last one is shown, so a crash before shows them again at the next start; the password
+    // notice comes once.
     Timer {
         property var notices: null
         running: panelVariants.instances.length > 0
@@ -476,8 +477,12 @@ Scope {
                 notices = shellRoot.updateNotices(UserConfig.readUpdateRecord());
             let resting = true;
             shellRoot.forFocusedWindow((window) => resting = window.autoHideRestingState);
-            if (resting && notices.length > 0 && (notices[0][3] || !shellRoot.focusEnabled))
-                shellRoot.showInternalNotice("Flotsam", ...notices.shift());
+            if (resting && notices.length > 0 && (notices[0][3] || !shellRoot.focusEnabled)) {
+                const notice = notices.shift();
+                shellRoot.showInternalNotice("Flotsam", ...notice);
+                if (notice[3])
+                    UserConfig.markPasswordNoticeShown();
+            }
             if (notices.length === 0) {
                 UserConfig.removeUpdateRecord();
                 stop();

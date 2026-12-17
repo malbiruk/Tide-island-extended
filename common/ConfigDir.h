@@ -190,6 +190,15 @@ inline QVariantMap readUpdateRecord()
     return QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
 }
 
+// Once the password notice was shown, only the rest is left to show.
+inline void markPasswordNoticeShown()
+{
+    const QVariantMap record = readUpdateRecord();
+    if (!record.isEmpty())
+        Detail::writeFile(path() + QStringLiteral("/updated.json"),
+                          Detail::updateRecord(record.value(QStringLiteral("linked")).toBool(), QStringLiteral("none")));
+}
+
 inline void removeUpdateRecord()
 {
     QFile::remove(path() + QStringLiteral("/updated.json"));

@@ -138,6 +138,7 @@ public:
     Q_INVOKABLE void reload();
     // What the move from Tide Island's settings did (see ConfigDir::readUpdateRecord).
     Q_INVOKABLE QVariantMap readUpdateRecord();
+    Q_INVOKABLE void markPasswordNoticeShown();
     Q_INVOKABLE void removeUpdateRecord();
 
 signals:

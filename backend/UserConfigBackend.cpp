@@ -196,6 +196,11 @@ QVariantMap UserConfigBackend::readUpdateRecord()
     return ConfigDir::readUpdateRecord();
 }
 
+void UserConfigBackend::markPasswordNoticeShown()
+{
+    ConfigDir::markPasswordNoticeShown();
+}
+
 void UserConfigBackend::removeUpdateRecord()
 {
     ConfigDir::removeUpdateRecord();
