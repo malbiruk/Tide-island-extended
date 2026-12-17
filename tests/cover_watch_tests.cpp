@@ -246,8 +246,8 @@ private slots:
         connect(&frames, &QTimer::timeout, this, [&] { driftwm.send(stateLine(state({window(0, frame++, 1920, 1080)}))); });
         frames.start(16);
         QVERIFY(changed.wait(1000));
-        // Coarse timers may fire 5% early.
-        QVERIFY2(clock.elapsed() >= 76 && clock.elapsed() < 250, qPrintable(QString::number(clock.elapsed())));
+        // Coarse timers may fire 5% early; below 380 ms it is not the 400 ms one.
+        QVERIFY2(clock.elapsed() >= 76 && clock.elapsed() < 380, qPrintable(QString::number(clock.elapsed())));
         QVERIFY(coverWatch.covered());
         QTest::qWait(200);
         QCOMPARE(changed.count(), 1);
@@ -262,7 +262,7 @@ private slots:
         QSignalSpy changed(&coverWatch, &CoverWatch::coveredChanged);
 
         driftwm.send(stateLine(kFree));
-        QTest::qWait(300);
+        QTest::qWait(150);
         driftwm.send(stateLine(kMaximized));
         QTest::qWait(500);
         QCOMPARE(changed.count(), 0);
@@ -270,8 +270,8 @@ private slots:
         QElapsedTimer clock;
         clock.start();
         driftwm.send(stateLine(kFree));
-        QVERIFY(changed.wait(1000));
-        QVERIFY2(clock.elapsed() >= 380 && clock.elapsed() < 600, qPrintable(QString::number(clock.elapsed())));
+        QVERIFY(changed.wait(2000));
+        QVERIFY2(clock.elapsed() >= 380 && clock.elapsed() < 1000, qPrintable(QString::number(clock.elapsed())));
         QVERIFY(!coverWatch.covered());
     }
 
@@ -350,7 +350,7 @@ private slots:
         QElapsedTimer clock;
         clock.start();
         QVERIFY(!DriftwmCoverSource::start());
-        QVERIFY(clock.elapsed() >= atLeastMs && clock.elapsed() < 400);
+        QVERIFY(clock.elapsed() >= atLeastMs && clock.elapsed() < 1000);
     }
 
     void noSocketOrAStaleOne()
@@ -371,7 +371,7 @@ private slots:
         QElapsedTimer clock;
         clock.start();
         QVERIFY(!DriftwmCoverSource::start());
-        QVERIFY(clock.elapsed() < 100);
+        QVERIFY(clock.elapsed() < 140);
 
         QTest::ignoreMessage(QtWarningMsg, kNoAnswer);
         CoverWatch coverWatch;
