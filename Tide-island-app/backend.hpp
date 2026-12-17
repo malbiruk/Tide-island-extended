@@ -24,6 +24,9 @@ class Backend final : public QObject {
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorStringChanged)
     Q_PROPERTY(QVariantMap userConfig READ userConfig NOTIFY userConfigChanged)
     Q_PROPERTY(QString colorScheme READ colorScheme WRITE setColorScheme NOTIFY colorSchemeChanged)
+    // power-profiles-daemon or tuned-ppd runs or can be started on the system bus. Looked up
+    // once; the change signal comes when the lookup is done.
+    Q_PROPERTY(bool hasPowerProfiles READ hasPowerProfiles NOTIFY hasPowerProfilesChanged)
 
 public:
     explicit Backend(QObject *parent = nullptr);
@@ -39,7 +42,7 @@ public:
     Q_INVOKABLE void reload();
     Q_INVOKABLE void setColorScheme(const QString &colorScheme);
     Q_INVOKABLE bool copyToClipboard(const QString &text);
-    Q_INVOKABLE bool hasPowerProfilesCtl() const;
+    bool hasPowerProfiles() const;
     Q_INVOKABLE bool hasTlp() const;
     Q_INVOKABLE QString detectedPowerProfileDriver() const;
 
@@ -47,8 +50,10 @@ signals:
     void errorStringChanged();
     void colorSchemeChanged();
     void userConfigChanged();
+    void hasPowerProfilesChanged();
 
 private:
+    void findPowerProfiles(const QString &busMethod);
     void load();
     bool readUserConfigObject(QJsonObject &object);
     void setErrorString(const QString &errorString);
@@ -61,4 +66,5 @@ private:
     UserConfigMap m_userConfig;
     QFileSystemWatcher m_watcher;
     QTimer m_reloadTimer;
+    bool m_hasPowerProfiles = false;
 };

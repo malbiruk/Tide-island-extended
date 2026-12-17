@@ -186,11 +186,16 @@ grep -Fq -- "Feature-Specific Dependencies" <<< "$check_output"
 check_output="$(PATH="$(path_without cliphist)" "$ROOT/install.sh" --check-deps)"
 grep -Fq -- "cliphist               - Clipboard history (Optional, package: cliphist)" <<< "$check_output"
 
-# tuned-ppd provides power profiles; power-profiles-daemon would conflict with it.
-fake tuned-ppd
-check_output="$(PATH="$FAKE_BIN:$PATH" "$ROOT/install.sh" --check-deps)"
+# A power profiles service the system bus can start (tuned-ppd, found without its command)
+# counts; power-profiles-daemon would conflict with it.
+fake dbus-send 'case "$*" in *ListActivatableNames*) echo "      string \"net.hadess.PowerProfiles\"";; esac'
+check_output="$(PATH="$FAKE_BIN:$(path_without tuned-ppd)" "$ROOT/install.sh" --check-deps)"
 refute "power-profiles-daemon" "$check_output"
-rm "$FAKE_BIN/tuned-ppd"
+# Without a service or TLP it names both.
+fake dbus-send
+check_output="$(PATH="$FAKE_BIN:$(path_without tlp)" "$ROOT/install.sh" --check-deps)"
+grep -Fq -- "(Optional, package: power-profiles-daemon or tuned-ppd)" <<< "$check_output"
+rm "$FAKE_BIN/dbus-send"
 
 # Verify dry-run uninstall executes cleanly
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall)"

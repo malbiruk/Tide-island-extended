@@ -1,0 +1,218 @@
+#include "SystemServices.h"
+
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusVariant>
+#include <QDBusVirtualObject>
+#include <QDir>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+namespace {
+const QString kService = QStringLiteral("org.freedesktop.UPower.PowerProfiles");
+const QString kPath = QStringLiteral("/org/freedesktop/UPower/PowerProfiles");
+const QStringList kAllProfiles = {QStringLiteral("power-saver"), QStringLiteral("balanced"), QStringLiteral("performance")};
+
+// Answers like power-profiles-daemon and tuned-ppd. It is served from the test's own thread,
+// so a blocking call from SystemServices would time out instead of passing.
+class FakePowerProfiles : public QDBusVirtualObject {
+public:
+    QStringList profiles;
+    QString active;
+    QString refusalName;
+    QString refusalMessage;
+
+    QString introspect(const QString &) const override { return {}; }
+
+    bool handleMessage(const QDBusMessage &message, const QDBusConnection &bus) override {
+        if (message.member() == QLatin1String("GetAll")) {
+            QList<QVariantMap> offered;
+            for (const QString &profile : profiles)
+                offered.append({{QStringLiteral("Profile"), profile}, {QStringLiteral("Driver"), QStringLiteral("fake")}});
+            bus.send(message.createReply(QVariantMap{{QStringLiteral("ActiveProfile"), active},
+                                                     {QStringLiteral("Profiles"), QVariant::fromValue(offered)}}));
+        } else if (message.member() == QLatin1String("Set") && !refusalName.isEmpty()) {
+            bus.send(message.createErrorReply(refusalName, refusalMessage));
+        } else if (message.member() == QLatin1String("Set")) {
+            active = qvariant_cast<QDBusVariant>(message.arguments().value(2)).variant().toString();
+            bus.send(message.createReply());
+        } else {
+            return false;
+        }
+        return true;
+    }
+};
+}
+
+class PowerProfilesTests : public QObject {
+    Q_OBJECT
+
+    QTemporaryDir m_bin;
+    QTemporaryDir m_config;
+    QDBusConnection m_daemonBus{QString()};
+    FakePowerProfiles m_daemon;
+    QString m_daemonService;
+    QString m_daemonPath;
+
+    void startDaemon(const QString &service, const QString &path, const QStringList &profiles) {
+        m_daemon.profiles = profiles;
+        m_daemon.active = QStringLiteral("balanced");
+        m_daemon.refusalName.clear();
+        m_daemonService = service;
+        m_daemonPath = path;
+        QVERIFY(m_daemonBus.registerService(service));
+        QVERIFY(m_daemonBus.registerVirtualObject(path, &m_daemon));
+    }
+
+    // tlpStateReady's arguments: available, active profile, output, error.
+    static QVariantList state(SystemServices &services, const QString &driver = QStringLiteral("auto")) {
+        QSignalSpy ready(&services, &SystemServices::tlpStateReady);
+        services.requestPowerProfileState(driver);
+        return QTest::qWaitFor([&ready] { return !ready.isEmpty(); }, 5000) ? ready.first() : QVariantList();
+    }
+
+    void writeScript(const QString &name, const QByteArray &body) {
+        QFile file(m_bin.filePath(name));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("#!/bin/sh\n" + body + "\n");
+        file.close();
+        QVERIFY(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    }
+
+    void writeConfig(const QByteArray &contents) {
+        QVERIFY(QDir().mkpath(m_config.filePath(QStringLiteral("tide-island"))));
+        QFile file(m_config.filePath(QStringLiteral("tide-island/userconfig.json")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(contents);
+    }
+
+    void installTlp() {
+        writeScript(QStringLiteral("tlp"), "exit 0");
+        writeScript(QStringLiteral("tlp-stat"), "echo 'TLP profile = power-saver'");
+    }
+
+private slots:
+    void initTestCase() {
+        QVERIFY2(!qEnvironmentVariableIsEmpty("DBUS_SESSION_BUS_ADDRESS"), "Run this test through CTest (dbus-run-session).");
+        // The private bus stands in for the system bus.
+        qputenv("DBUS_SYSTEM_BUS_ADDRESS", qgetenv("DBUS_SESSION_BUS_ADDRESS"));
+        // No monitors and no TLP: nothing SystemServices looks for is on PATH.
+        QVERIFY(m_bin.isValid());
+        qputenv("PATH", m_bin.path().toUtf8());
+        QVERIFY(m_config.isValid());
+        qputenv("XDG_CONFIG_HOME", m_config.path().toUtf8());
+        qDBusRegisterMetaType<QList<QVariantMap>>();
+        m_daemonBus = QDBusConnection::connectToBus(qEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"), QStringLiteral("daemon"));
+        QVERIFY(m_daemonBus.isConnected());
+    }
+
+    void cleanup() {
+        QFile::remove(m_bin.filePath(QStringLiteral("tlp")));
+        QFile::remove(m_bin.filePath(QStringLiteral("tlp-stat")));
+        if (m_daemonService.isEmpty())
+            return;
+        m_daemonBus.unregisterObject(m_daemonPath);
+        QVERIFY(m_daemonBus.unregisterService(m_daemonService));
+        m_daemonService.clear();
+    }
+
+    void showsOfferedAndActiveProfiles_data() {
+        QTest::addColumn<QString>("service");
+        QTest::addColumn<QString>("path");
+        QTest::addColumn<QStringList>("profiles");
+        QTest::newRow("power-profiles-daemon or tuned-ppd") << kService << kPath << kAllProfiles;
+        QTest::newRow("older daemon with only the net.hadess name")
+            << QStringLiteral("net.hadess.PowerProfiles") << QStringLiteral("/net/hadess/PowerProfiles") << kAllProfiles;
+        QTest::newRow("no performance profile")
+            << kService << kPath << QStringList{QStringLiteral("power-saver"), QStringLiteral("balanced")};
+    }
+
+    void showsOfferedAndActiveProfiles() {
+        QFETCH(QString, service);
+        QFETCH(QString, path);
+        QFETCH(QStringList, profiles);
+        startDaemon(service, path, profiles);
+
+        SystemServices services;
+        const QVariantList ready = state(services);
+        QCOMPARE(ready.value(0).toBool(), true);
+        QCOMPARE(ready.value(1).toString(), QStringLiteral("balanced"));
+        QCOMPARE(services.powerProfiles(), profiles);
+    }
+
+    void settingAProfileReachesTheService() {
+        startDaemon(kService, kPath, kAllProfiles);
+
+        SystemServices services;
+        QSignalSpy finished(&services, &SystemServices::tlpSetFinished);
+        // The driver name older configs have.
+        services.setPowerProfileMode(QStringLiteral("powerprofilesctl"), QStringLiteral("performance"));
+        QTRY_VERIFY(!finished.isEmpty());
+        QCOMPARE(finished.first().value(0).toBool(), true);
+        QCOMPARE(m_daemon.active, QStringLiteral("performance"));
+        QCOMPARE(state(services, QStringLiteral("powerprofilesctl")).value(1).toString(), QStringLiteral("performance"));
+    }
+
+    void refusalGivesAReadableError_data() {
+        QTest::addColumn<QString>("errorName");
+        QTest::addColumn<QString>("errorMessage");
+        QTest::newRow("tuned-ppd") << QStringLiteral("org.freedesktop.DBus.Python.dbus.exceptions.DBusException")
+                                   << QStringLiteral("Unauthorized");
+        QTest::newRow("power-profiles-daemon") << QStringLiteral("org.freedesktop.DBus.Error.AccessDenied")
+                                               << QStringLiteral("Not Authorized");
+    }
+
+    void refusalGivesAReadableError() {
+        QFETCH(QString, errorName);
+        QFETCH(QString, errorMessage);
+        startDaemon(kService, kPath, kAllProfiles);
+        m_daemon.refusalName = errorName;
+        m_daemon.refusalMessage = errorMessage;
+
+        SystemServices services;
+        QSignalSpy finished(&services, &SystemServices::tlpSetFinished);
+        services.setPowerProfileMode(QStringLiteral("auto"), QStringLiteral("performance"));
+        QTRY_VERIFY(!finished.isEmpty());
+        QCOMPARE(finished.first().value(0).toBool(), false);
+        QCOMPARE(finished.first().value(3).toString(), QStringLiteral("Not allowed to switch power profiles."));
+        QCOMPARE(m_daemon.active, QStringLiteral("balanced"));
+    }
+
+    void withoutAServiceSaysWhatToInstall() {
+        SystemServices services;
+        const QVariantList ready = state(services);
+        QCOMPARE(ready.value(0).toBool(), false);
+        QCOMPARE(ready.value(3).toString(),
+                 QStringLiteral("No power profile service found (install power-profiles-daemon, tuned-ppd or tlp)."));
+        QVERIFY(services.powerProfiles().isEmpty());
+    }
+
+    void autoUsesTlpWithoutAService() {
+        installTlp();
+        writeConfig(R"({"tlpPermissionMode": "ask"})");
+
+        SystemServices services;
+        const QVariantList ready = state(services);
+        QCOMPARE(ready.value(0).toBool(), true);
+        QCOMPARE(ready.value(1).toString(), QStringLiteral("power-saver"));
+        QCOMPARE(services.powerProfiles(), kAllProfiles);
+    }
+
+    void autoOffersNoTlpModesWhenTheyAreDisabled() {
+        installTlp();
+        writeConfig(R"({"tlpPermissionMode": "skip"})");
+
+        SystemServices services;
+        const QVariantList ready = state(services);
+        QCOMPARE(ready.value(0).toBool(), false);
+        QCOMPARE(ready.value(3).toString(), QStringLiteral("TLP power modes are off in settings."));
+        QVERIFY(services.powerProfiles().isEmpty());
+    }
+};
+
+QTEST_GUILESS_MAIN(PowerProfilesTests)
+
+#include "power_profiles_tests.moc"

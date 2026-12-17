@@ -1029,15 +1029,19 @@ check_feature() {
   fi
 }
 
+# Like the island: power-profiles-daemon or tuned-ppd running or startable on the system bus, else TLP.
 check_power_profile() {
-  if command -v powerprofilesctl >/dev/null 2>&1; then
-    printf '  [✓] %-22s - %s\n' "powerprofilesctl" "Power profile management & battery conservation"
-  elif command -v tuned-ppd >/dev/null 2>&1; then
-    printf '  [✓] %-22s - %s\n' "tuned-ppd" "Power profile management & battery conservation"
+  local names
+  names="$(for method in ListNames ListActivatableNames; do
+    dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+      "org.freedesktop.DBus.$method" 2>/dev/null || true
+  done)"
+  if grep -Eq '"(org\.freedesktop\.UPower|net\.hadess)\.PowerProfiles"' <<< "$names"; then
+    printf '  [✓] %-22s - %s\n' "power profiles" "Power profile management & battery conservation"
   elif command -v tlp >/dev/null 2>&1; then
     printf '  [✓] %-22s - %s\n' "tlp" "Power profile management & battery conservation"
   else
-    printf '  [ ] %-22s - %s (Optional, package: power-profiles-daemon)\n' "powerprofilesctl" "Power profile management"
+    printf '  [ ] %-22s - %s (Optional, package: power-profiles-daemon or tuned-ppd)\n' "power profiles" "Power profile management"
     missing_optional+=("power-profiles-daemon")
   fi
 }

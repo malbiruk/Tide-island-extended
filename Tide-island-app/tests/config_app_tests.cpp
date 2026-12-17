@@ -1,11 +1,14 @@
 #include "backend.hpp"
 
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -40,6 +43,7 @@ class ConfigAppTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase();
     void configAppColorSchemePersists();
     void powerProfileDetectionResolvesCorrectly();
     void saveWritesOnlyChangedKeysOverCurrentFile();
@@ -47,6 +51,13 @@ private slots:
     void followsChangesToTheFile();
     void saveKeepsAnOwnerOnlyFileOwnerOnly();
 };
+
+void ConfigAppTests::initTestCase()
+{
+    QVERIFY2(!qEnvironmentVariableIsEmpty("DBUS_SESSION_BUS_ADDRESS"), "Run this test through CTest (dbus-run-session).");
+    // The private bus stands in for the system bus.
+    qputenv("DBUS_SYSTEM_BUS_ADDRESS", qgetenv("DBUS_SESSION_BUS_ADDRESS"));
+}
 
 void ConfigAppTests::configAppColorSchemePersists()
 {
@@ -73,33 +84,37 @@ void ConfigAppTests::powerProfileDetectionResolvesCorrectly()
     const QByteArray originalPath = qgetenv("PATH");
     qputenv("PATH", fakeBin.path().toLocal8Bit());
 
-    {
+    const auto detected = [] {
         Backend backend;
-        QVERIFY(!backend.hasPowerProfilesCtl());
-        QVERIFY(!backend.hasTlp());
-        QCOMPARE(backend.detectedPowerProfileDriver(), QStringLiteral("none"));
-    }
+        QSignalSpy lookedUp(&backend, &Backend::hasPowerProfilesChanged);
+        if (!lookedUp.wait(5000))
+            return QStringLiteral("no answer");
+        return backend.detectedPowerProfileDriver();
+    };
+    QCOMPARE(detected(), QStringLiteral("none"));
 
-    const QString fakePpc = fakeBin.path() + QStringLiteral("/powerprofilesctl");
-    QVERIFY(writeTextFile(fakePpc, "#!/bin/sh\nexit 0\n", QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    // power-profiles-daemon or tuned-ppd running.
+    QDBusConnection bus = QDBusConnection::systemBus();
+    QVERIFY(bus.registerService(QStringLiteral("org.freedesktop.UPower.PowerProfiles")));
+    QCOMPARE(detected(), QStringLiteral("powerprofilesctl"));
+    QVERIFY(bus.unregisterService(QStringLiteral("org.freedesktop.UPower.PowerProfiles")));
 
-    {
-        Backend backend;
-        QVERIFY(backend.hasPowerProfilesCtl());
-        QCOMPARE(backend.detectedPowerProfileDriver(), QStringLiteral("powerprofilesctl"));
-    }
-
-    QFile::remove(fakePpc);
+    // Not running, but the bus can start it (here an older daemon's name).
+    const QString serviceFile = qEnvironmentVariable("XDG_DATA_HOME") + QStringLiteral("/dbus-1/services/net.hadess.PowerProfiles.service");
+    const auto reloadBus = [&bus] {
+        return bus.call(QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
+                                                       QStringLiteral("org.freedesktop.DBus"), QStringLiteral("ReloadConfig")))
+                   .type() == QDBusMessage::ReplyMessage;
+    };
+    QVERIFY(writeTextFile(serviceFile, "[D-BUS Service]\nName=net.hadess.PowerProfiles\nExec=/bin/false\n"));
+    QVERIFY(reloadBus());
+    QCOMPARE(detected(), QStringLiteral("powerprofilesctl"));
+    QVERIFY(QFile::remove(serviceFile));
+    QVERIFY(reloadBus());
 
     const QString fakeTlp = fakeBin.path() + QStringLiteral("/tlp");
     QVERIFY(writeTextFile(fakeTlp, "#!/bin/sh\nexit 0\n", QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
-
-    {
-        Backend backend;
-        QVERIFY(!backend.hasPowerProfilesCtl());
-        QVERIFY(backend.hasTlp());
-        QCOMPARE(backend.detectedPowerProfileDriver(), QStringLiteral("tlp"));
-    }
+    QCOMPARE(detected(), QStringLiteral("tlp"));
 
     qputenv("PATH", originalPath);
 }

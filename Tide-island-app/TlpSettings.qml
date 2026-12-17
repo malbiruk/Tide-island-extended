@@ -8,7 +8,7 @@ Rectangle {
     property int revision: 0
     readonly property var backendOptions: [
         { "label": "Auto", "value": "auto" },
-        { "label": "powerprofilesctl", "value": "powerprofilesctl" },
+        { "label": "PPD / tuned-ppd", "value": "powerprofilesctl" },
         { "label": "TLP", "value": "tlp" },
         { "label": "Disabled", "value": "disabled" }
     ]
@@ -44,14 +44,14 @@ Rectangle {
     function isPowerProfilesCtlActive() {
         const d = powerProfileDriver()
         if (d === "powerprofilesctl") return true
-        if (d === "auto" && backend.hasPowerProfilesCtl()) return true
+        if (d === "auto" && backend.hasPowerProfiles) return true
         return false
     }
 
     function isTlpActive() {
         const d = powerProfileDriver()
         if (d === "tlp") return true
-        if (d === "auto" && !backend.hasPowerProfilesCtl()) return true
+        if (d === "auto" && !backend.hasPowerProfiles) return true
         return false
     }
 
@@ -120,15 +120,15 @@ Rectangle {
                 width: statusBadgeText.implicitWidth + 12
                 height: 20
                 radius: 5
-                color: backend.hasPowerProfilesCtl() ? Theme.componentBgColor : Theme.cardBgColor
+                color: backend.hasPowerProfiles ? Theme.componentBgColor : Theme.cardBgColor
                 border.width: 1
-                border.color: backend.hasPowerProfilesCtl() ? Theme.selectedColor : Theme.inputBorderColor
+                border.color: backend.hasPowerProfiles ? Theme.selectedColor : Theme.inputBorderColor
 
                 Text {
                     id: statusBadgeText
                     anchors.centerIn: parent
-                    text: backend.hasPowerProfilesCtl() ? "Active" : "Not Found"
-                    color: backend.hasPowerProfilesCtl() ? Theme.textColor : Theme.subtleTextColor
+                    text: backend.hasPowerProfiles ? "Active" : "Not Found"
+                    color: backend.hasPowerProfiles ? Theme.textColor : Theme.subtleTextColor
                     font.family: Theme.textFontFamily
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -140,15 +140,15 @@ Rectangle {
             text: {
                 const mode = root.powerProfileDriver();
                 if (mode === "powerprofilesctl")
-                    return backend.hasPowerProfilesCtl()
-                        ? "Using power-profiles-daemon via powerprofilesctl (no password required)"
-                        : "powerprofilesctl was not found on your system";
+                    return backend.hasPowerProfiles
+                        ? "Using power-profiles-daemon or tuned-ppd (no password required)"
+                        : "Neither power-profiles-daemon nor tuned-ppd was found";
                 if (mode === "tlp")
                     return "Use TLP power management daemon (asks for your password)";
                 if (mode === "disabled")
                     return "Hide power profile controls from the Control Center";
-                return backend.hasPowerProfilesCtl()
-                    ? "Automatic: using powerprofilesctl (no root password needed)"
+                return backend.hasPowerProfiles
+                    ? "Automatic: using power-profiles-daemon or tuned-ppd (no root password needed)"
                     : backend.hasTlp()
                         ? "Automatic: using TLP (asks for your password)"
                         : "Automatic: no supported power service found";

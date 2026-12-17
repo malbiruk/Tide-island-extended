@@ -2,6 +2,8 @@
 #include "../common/JsonComments.h"
 
 #include <QClipboard>
+#include <QDBusConnection>
+#include <QDBusPendingReply>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -69,6 +71,7 @@ Backend::Backend(QObject *parent)
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, &m_reloadTimer, qOverload<>(&QTimer::start));
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_reloadTimer, qOverload<>(&QTimer::start));
     reload();
+    findPowerProfiles(QStringLiteral("ListNames"));
 }
 
 void Backend::reload(){
@@ -236,9 +239,27 @@ void Backend::setUserConfig(const QVariantMap &userConfig){
     emit userConfigChanged();
 }
 
-bool Backend::hasPowerProfilesCtl() const
+bool Backend::hasPowerProfiles() const
 {
-    return !QStandardPaths::findExecutable(QStringLiteral("powerprofilesctl")).isEmpty();
+    return m_hasPowerProfiles;
+}
+
+// Asks the bus for the running names, then for the ones it can start.
+void Backend::findPowerProfiles(const QString &busMethod)
+{
+    const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"),
+        QStringLiteral("/org/freedesktop/DBus"), QStringLiteral("org.freedesktop.DBus"), busMethod);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, busMethod](QDBusPendingCallWatcher *reply) {
+        reply->deleteLater();
+        const QStringList names = QDBusPendingReply<QStringList>(*reply).value();
+        m_hasPowerProfiles = names.contains(QStringLiteral("org.freedesktop.UPower.PowerProfiles"))
+            || names.contains(QStringLiteral("net.hadess.PowerProfiles"));
+        if (!m_hasPowerProfiles && busMethod == QLatin1String("ListNames"))
+            findPowerProfiles(QStringLiteral("ListActivatableNames"));
+        else
+            emit hasPowerProfilesChanged();
+    });
 }
 
 bool Backend::hasTlp() const
@@ -248,7 +269,7 @@ bool Backend::hasTlp() const
 
 QString Backend::detectedPowerProfileDriver() const
 {
-    if (hasPowerProfilesCtl())
+    if (m_hasPowerProfiles)
         return QStringLiteral("powerprofilesctl");
     if (hasTlp())
         return QStringLiteral("tlp");

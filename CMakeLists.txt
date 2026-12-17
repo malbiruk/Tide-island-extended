@@ -162,6 +162,11 @@ if(BUILD_TESTING)
 
     add_test(NAME system_services_notification COMMAND system_services_notification_tests)
 
+    add_executable(power_profiles_tests tests/power_profiles_tests.cpp)
+    target_include_directories(power_profiles_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
+    target_link_libraries(power_profiles_tests PRIVATE IslandBackend Qt6::Core Qt6::DBus Qt6::Test)
+    add_test(NAME power_profiles COMMAND "${DBUS_RUN_SESSION_EXECUTABLE}" -- "$<TARGET_FILE:power_profiles_tests>")
+
     add_executable(screen_recorder_tests
         tests/screen_recorder_tests.cpp
         backend/ScreenRecorderController.h
@@ -220,6 +225,7 @@ if(BUILD_TESTING)
 
         target_link_libraries(user_config_backend_tests PRIVATE
             Qt6::Core
+            Qt6::DBus
             Qt6::Gui
             Qt6::Qml
             Qt6::Test

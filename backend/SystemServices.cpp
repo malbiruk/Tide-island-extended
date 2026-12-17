@@ -21,6 +21,9 @@
 #include <QDBusConnectionInterface>
 #include <QDBusReply>
 #include <QDBusMessage>
+#include <QDBusArgument>
+#include <QDBusPendingCallWatcher>
+#include <QDBusVariant>
 #include <QClipboard>
 #include <QGuiApplication>
 
@@ -45,6 +48,22 @@ QString trimCommandOutput(const QByteArray &stdoutData, const QByteArray &stderr
         output += stderrOutput;
     }
     return output;
+}
+
+// Daemons older than power-profiles-daemon 0.20 only have the net.hadess name.
+const QStringList kPowerProfilesServices = {QStringLiteral("org.freedesktop.UPower.PowerProfiles"),
+                                            QStringLiteral("net.hadess.PowerProfiles")};
+constexpr auto kServiceUnknown = "org.freedesktop.DBus.Error.ServiceUnknown";
+
+QString powerProfilesErrorText(const QDBusMessage &reply) {
+    if (reply.type() != QDBusMessage::ErrorMessage)
+        return QString();
+    if (reply.errorName() == QLatin1String(kServiceUnknown))
+        return QStringLiteral("No power profile service found (install power-profiles-daemon, tuned-ppd or tlp).");
+    // power-profiles-daemon answers "Not Authorized", tuned-ppd "Unauthorized".
+    if ((reply.errorName() + QLatin1Char(' ') + reply.errorMessage()).contains(QLatin1String("authoriz"), Qt::CaseInsensitive))
+        return QStringLiteral("Not allowed to switch power profiles.");
+    return QStringLiteral("Power profile service error: %1").arg(reply.errorMessage());
 }
 
 static SystemServices *s_systemServicesInstance = nullptr;
@@ -1453,41 +1472,58 @@ QString SystemServices::resolvePowerProfileDriver(const QString &requestedDriver
     if (driver == QLatin1String("tlp"))
         return QStringLiteral("tlp");
 
-    // Auto-detect
-    if (!findExecutable(QStringLiteral("powerprofilesctl")).isEmpty())
-        return QStringLiteral("powerprofilesctl");
-    if (!findExecutable(QStringLiteral("tlp")).isEmpty())
-        return QStringLiteral("tlp");
+    // Auto: the power profiles service, or TLP when there is none.
+    return QStringLiteral("auto");
+}
 
-    return QString();
+void SystemServices::callPowerProfiles(const QString &method, const QVariantList &arguments, int timeoutMs,
+                                       const std::function<void(const QDBusMessage &)> &callback, int serviceIndex) {
+    const QString &service = kPowerProfilesServices.at(serviceIndex);
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        service, QLatin1Char('/') + QString(service).replace(QLatin1Char('.'), QLatin1Char('/')),
+        QStringLiteral("org.freedesktop.DBus.Properties"), method);
+    message.setArguments(QVariantList{service} + arguments);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(message, timeoutMs), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, method, arguments, timeoutMs, callback, serviceIndex](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (call->reply().errorName() == QLatin1String(kServiceUnknown) && serviceIndex + 1 < kPowerProfilesServices.size())
+            callPowerProfiles(method, arguments, timeoutMs, callback, serviceIndex + 1);
+        else
+            callback(call->reply());
+    });
 }
 
 void SystemServices::requestPowerProfileState(const QString &driver) {
     const QString resolved = resolvePowerProfileDriver(driver);
-    if (resolved.isEmpty()) {
-        setPowerProfiles({});
-        emit tlpStateReady(false, QString(), QString(), QStringLiteral("No power profile service found (install power-profiles-daemon or tlp)."));
-        return;
-    }
-
     if (resolved == QLatin1String("disabled")) {
         setPowerProfiles({});
         emit tlpStateReady(false, QString(), QString(), QStringLiteral("Power profile controls are disabled."));
         return;
     }
 
-    if (resolved == QLatin1String("powerprofilesctl")) {
-        // `list` gives both the active profile and the ones this platform offers.
-        startCommand(QStringLiteral("powerprofilesctl"), {QStringLiteral("list")}, 2000,
-            [this](const CommandResult &result) {
-                const QString output = trimCommandOutput(result.stdoutData, result.stderrData).trimmed();
-                const QString errorText = commandErrorText(QStringLiteral("powerprofilesctl"), result);
-                QString active;
-                const QStringList profiles = BatteryStatusUtils::parsePowerProfilesList(output, &active);
-                const bool ok = errorText.isEmpty() && (result.exitCode == 0) && !active.isEmpty();
-                setPowerProfiles(ok ? profiles : QStringList());
-                emit tlpStateReady(ok, active, output, errorText);
-            });
+    if (resolved != QLatin1String("tlp")) {
+        callPowerProfiles(QStringLiteral("GetAll"), {}, 2000, [this, resolved](const QDBusMessage &reply) {
+            if (resolved == QLatin1String("auto") && reply.errorName() == QLatin1String(kServiceUnknown)
+                && !findExecutable(QStringLiteral("tlp")).isEmpty()) {
+                if (UserConfigBackend().tlpPermissionMode().trimmed() == QLatin1String("skip")) {
+                    setPowerProfiles({});
+                    emit tlpStateReady(false, QString(), QString(), QStringLiteral("TLP power modes are off in settings."));
+                    return;
+                }
+                requestPowerProfileState(QStringLiteral("tlp"));
+                return;
+            }
+            const QVariantMap properties = qdbus_cast<QVariantMap>(reply.arguments().value(0));
+            QStringList profiles;
+            for (const QVariantMap &profile : qdbus_cast<QList<QVariantMap>>(properties.value(QStringLiteral("Profiles"))))
+                profiles.append(profile.value(QStringLiteral("Profile")).toString());
+            const QString active = properties.value(QStringLiteral("ActiveProfile")).toString();
+            const QString errorText = powerProfilesErrorText(reply);
+            const bool ok = errorText.isEmpty() && !active.isEmpty();
+            setPowerProfiles(ok ? profiles : QStringList());
+            emit tlpStateReady(ok, active, QString(), errorText);
+        });
         return;
     }
 
@@ -1539,11 +1575,6 @@ void SystemServices::setPowerProfileMode(const QString &driver, const QString &m
     }
 
     const QString resolved = resolvePowerProfileDriver(driver);
-    if (resolved.isEmpty()) {
-        emit tlpSetFinished(false, 127, QString(), QStringLiteral("No power profile service found."));
-        return;
-    }
-
     if (resolved == QLatin1String("disabled")) {
         emit tlpSetFinished(false, 125, QString(), QStringLiteral("Power profile controls are disabled."));
         return;
@@ -1555,22 +1586,21 @@ void SystemServices::setPowerProfileMode(const QString &driver, const QString &m
         m_tlpSetter = nullptr;
     }
 
-    if (resolved == QLatin1String("powerprofilesctl")) {
+    if (resolved != QLatin1String("tlp")) {
         const int commandGeneration = ++m_tlpCommandGeneration;
-        m_tlpSetter = startCommand(
-            QStringLiteral("powerprofilesctl"),
-            {QStringLiteral("set"), normalizedMode},
-            5000,
-            [this, commandGeneration, driver](const CommandResult &result) {
+        callPowerProfiles(QStringLiteral("Set"),
+                          {QStringLiteral("ActiveProfile"), QVariant::fromValue(QDBusVariant(normalizedMode))}, 5000,
+            [this, commandGeneration, resolved, driver, normalizedMode](const QDBusMessage &reply) {
                 if (commandGeneration != m_tlpCommandGeneration)
                     return;
-
-                m_tlpSetter = nullptr;
-                const QString output = trimCommandOutput(result.stdoutData, result.stderrData);
-                const QString errorText = commandErrorText(QStringLiteral("powerprofilesctl"), result);
-                bool success = errorText.isEmpty() && (result.exitCode == 0);
-                emit tlpSetFinished(success, result.exitCode, output, errorText);
-                if (success)
+                if (resolved == QLatin1String("auto") && reply.errorName() == QLatin1String(kServiceUnknown)
+                    && !findExecutable(QStringLiteral("tlp")).isEmpty()) {
+                    setPowerProfileMode(QStringLiteral("tlp"), normalizedMode);
+                    return;
+                }
+                const QString errorText = powerProfilesErrorText(reply);
+                emit tlpSetFinished(errorText.isEmpty(), errorText.isEmpty() ? 0 : 1, QString(), errorText);
+                if (errorText.isEmpty())
                     requestPowerProfileState(driver);
             });
         return;

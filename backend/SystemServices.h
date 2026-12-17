@@ -14,6 +14,8 @@
 
 #include <functional>
 
+class QDBusMessage;
+
 class SystemServices final : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -170,6 +172,10 @@ private:
     QString findExecutable(const QString &program) const;
     QString commandErrorText(const QString &program, const CommandResult &result) const;
     QString resolvePowerProfileDriver(const QString &requestedDriver) const;
+    // org.freedesktop.DBus.Properties `method` on the power profiles service (power-profiles-daemon
+    // or tuned-ppd), under its older net.hadess name when the newer one is not there.
+    void callPowerProfiles(const QString &method, const QVariantList &arguments, int timeoutMs,
+                           const std::function<void(const QDBusMessage &)> &callback, int serviceIndex = 0);
 
     void detectBatteryThresholdSupport();
     void updateBatteryMetrics();

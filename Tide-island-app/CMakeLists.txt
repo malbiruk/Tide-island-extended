@@ -11,6 +11,7 @@ set(CMAKE_AUTOUIC ON)
 include(GNUInstallDirs)
 
 find_package(Qt6 REQUIRED COMPONENTS
+    DBus
     Gui
     Qml
     Quick
@@ -26,6 +27,7 @@ qt_add_executable(tide-island-config-app
 )
 
 target_link_libraries(tide-island-config-app PRIVATE
+    Qt6::DBus
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
@@ -48,11 +50,18 @@ if(BUILD_TESTING)
         )
 
         target_link_libraries(tide_island_config_app_tests PRIVATE
+            Qt6::DBus
             Qt6::Gui
             Qt6::Test
         )
 
-        add_test(NAME tide_island_config_app COMMAND tide_island_config_app_tests)
+        # A private bus stands in for the system bus; the test adds activatable services to
+        # XDG_DATA_HOME/dbus-1/services.
+        find_program(DBUS_RUN_SESSION_EXECUTABLE NAMES dbus-run-session REQUIRED)
+        add_test(NAME tide_island_config_app
+            COMMAND "${CMAKE_COMMAND}" -E env "XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/config-app-test-data"
+                "${DBUS_RUN_SESSION_EXECUTABLE}" -- "$<TARGET_FILE:tide_island_config_app_tests>"
+        )
     endif()
 endif()
 

@@ -335,8 +335,9 @@ Item {
     function classifyBatteryModeFailure(exitCode) {
         const details = trimString(batteryModeLastCommandOutput).toLowerCase();
 
-        if (details.indexOf("powerprofilesctl") >= 0)
-            return "powerprofilesctl failed to set profile.";
+        // SystemServices words power profile service errors itself.
+        if (details.indexOf("power profile") >= 0)
+            return batteryModeLastCommandOutput;
         if (details.indexOf("pkexec is not installed") >= 0)
             return "Install polkit (pkexec) to switch TLP modes.";
         if (details.indexOf("authentication agent") >= 0)
@@ -350,8 +351,6 @@ Item {
         if (details.indexOf("command not found") >= 0 || details.indexOf("not found") >= 0) {
             if (details.indexOf("tlp") >= 0)
                 return "TLP is not installed.";
-            if (details.indexOf("powerprofilesctl") >= 0)
-                return "powerprofilesctl is not installed.";
         }
 
         if (exitCode === 127)
