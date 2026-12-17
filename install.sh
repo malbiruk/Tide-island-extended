@@ -37,7 +37,8 @@ SERVICE_WAS_ACTIVE=0
 PREVIOUS_INSTALL=0
 FROM_OLD=0
 OLD_SERVICE_ENABLED=0
-OLD_ISLAND_KILLED=0
+# The name of an island that was stopped and that the service did not start: Tide Island or Flotsam.
+STOPPED_ISLAND=""
 OLD_PACKAGE=""
 FLOTSAM_STARTED=0
 NEW_BUILD_PACKAGES=()
@@ -47,13 +48,19 @@ restore_service_after_error() {
   trap - ERR
   if ((SERVICE_WAS_ACTIVE)) && command -v systemctl >/dev/null 2>&1; then
     systemctl --user start flotsam.service >/dev/null 2>&1 || true
-  elif ((OLD_ISLAND_KILLED && !FLOTSAM_STARTED && !UNINSTALL)); then
-    printf 'Tide Island was stopped. Start Flotsam with: flotsam\n' >&2
+  else
+    print_start_hint >&2
   fi
   exit "$status"
 }
 
 trap restore_service_after_error ERR
+
+print_start_hint() {
+  if [[ -n "$STOPPED_ISLAND" ]] && ((!FLOTSAM_STARTED && !UNINSTALL)); then
+    printf '\n%s was stopped. Start Flotsam with: flotsam\n' "$STOPPED_ISLAND"
+  fi
+}
 
 log() {
   printf '\n==> %s\n' "$*"
@@ -1029,6 +1036,7 @@ build_flotsam() {
     SERVICE_WAS_ACTIVE=1
     run systemctl --user stop flotsam.service
   fi
+  stop_started_island flotsam Flotsam
 
   local previous_manifest="$cache_dir/previous-install-manifest.txt"
   if [[ -r "$INSTALL_MANIFEST" ]]; then
@@ -1081,6 +1089,15 @@ adopt_old_state() {
   done
 }
 
+# stop_started_island <folder> <name>: stops an island that the service did not start.
+stop_started_island() {
+  if ((DRY_RUN)); then
+    print_command quickshell kill --any-display -p "$PREFIX/share/$1"
+  elif quickshell kill --any-display -p "$PREFIX/share/$1" >/dev/null 2>&1; then
+    STOPPED_ISLAND="$2"
+  fi
+}
+
 # Only once the new files are installed, and Flotsam's service is enabled before Tide Island's is
 # disabled, so a failure before leaves the old island as it was. configure_service starts it.
 stop_old_island() {
@@ -1103,12 +1120,7 @@ stop_old_island() {
     ((!active || UNINSTALL)) || SERVICE_WAS_ACTIVE=1
     run systemctl --user daemon-reload
   fi
-  # A shell that the service did not start.
-  if ((DRY_RUN)); then
-    print_command quickshell kill -p "$PREFIX/share/tide-island"
-  elif quickshell kill -p "$PREFIX/share/tide-island" >/dev/null 2>&1; then
-    OLD_ISLAND_KILLED=1
-  fi
+  stop_started_island tide-island "Tide Island"
 }
 
 remove_old_install() {
@@ -1142,8 +1154,7 @@ print_old_name_hints() {
   config="${config%/}"
   [[ -z "$OLD_PACKAGE" ]] \
     || warn "the $OLD_PACKAGE package is still installed: its island runs next to Flotsam's; remove it, or its autostart"
-  if ((OLD_ISLAND_KILLED && !FLOTSAM_STARTED)); then
-    printf '\nTide Island was stopped. Start Flotsam with: flotsam\n'
+  if [[ "$STOPPED_ISLAND" == "Tide Island" ]] && ((!FLOTSAM_STARTED)); then
     printf 'The line in your autostart that starts tide-island must change to flotsam (see below).\n'
   fi
   printf '\nTide Island is now Flotsam. Change these by hand:\n'
@@ -1353,6 +1364,7 @@ uninstall_flotsam() {
     log "Stopping and disabling Flotsam user service"
     run systemctl --user disable --now flotsam.service || true
   fi
+  stop_started_island flotsam Flotsam
   remove_manifest_files
   remove_empty_directories "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/share/licenses/flotsam" \
     "$PREFIX/libexec/flotsam" "$PREFIX"/lib{*,/*}/flotsam
@@ -1475,6 +1487,7 @@ main() {
   printf '  Config app: /usr/bin/flotsam-settings\n'
   printf '  Logs:       journalctl --user -u flotsam -f\n'
   printf '  Uninstall:  ./%s --uninstall\n' "$SCRIPT_NAME"
+  print_start_hint
   print_old_name_hints
 }
 

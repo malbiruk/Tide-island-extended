@@ -197,15 +197,24 @@ if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev
   exit 1
 fi
 
-# What is installed is for every user, also when the one who installs it has a strict umask.
+# An update stops an island that the service did not start before it replaces the files. What it
+# installs is for every user, also when the one who installs it has a strict umask.
 # shellcheck disable=SC2016
 fake sudo '[ "$1" != cmake ] || "$@"'
-fake cmake "[ \"\$1\" != --install ] || mkdir '$TMP_DIR/installed'"
+fake cmake "echo \"cmake \$1\" >> '$TMP_DIR/calls'; [ \"\$1\" != --install ] || mkdir -p '$TMP_DIR/installed'"
+fake quickshell "echo \"quickshell \$*\" >> '$TMP_DIR/calls'"
 fake systemctl 'exit 1'
 # shellcheck disable=SC2016
 bash -c 'umask 077; source "$1"; build_flotsam' _ "$ROOT/install.sh" > /dev/null
 [[ "$(stat -c %a "$TMP_DIR/installed")" == 755 ]]
-rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$FAKE_BIN/systemctl" "$TMP_DIR/installed"
+[[ "$(tail -n 2 "$TMP_DIR/calls")" == $'quickshell kill --any-display -p /usr/share/flotsam\ncmake --install' ]]
+# Where nothing starts it again, it says how to.
+# shellcheck disable=SC2016
+start_hint() { bash -c 'source "$1"; build_flotsam; FLOTSAM_STARTED=$2; print_start_hint' _ "$ROOT/install.sh" "$1"; }
+grep -Fq -- "Flotsam was stopped. Start Flotsam with: flotsam" <<< "$(start_hint 0)"
+refute "Flotsam was stopped" "$(start_hint 1)"
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$FAKE_BIN/systemctl" "$TMP_DIR/calls" "$TMP_DIR/installed"
+fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
 # An update leaves a disabled service disabled (it may never have been enabled) and says how to enable it.
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
@@ -247,7 +256,7 @@ fake systemctl
 update_output="$(update)"
 in_order "$update_output" "sudo cmake --install $ROOT/build-release-installer" \
   "systemctl --user enable flotsam.service" "systemctl --user disable --now tide-island.service" \
-  "quickshell kill -p /usr/share/tide-island" "systemctl --user start flotsam.service" \
+  "quickshell kill --any-display -p /usr/share/tide-island" "systemctl --user start flotsam.service" \
   "sudo rm -f -- /usr/bin/tide-island" "sudo rm -f -- /usr/share/tide-island/shell.qml" "sudo rm -rf -- $old_state"
 grep -Fq -- "$TMP_DIR/config/sway/config:1:bindsym Mod4+c exec quickshell ipc -p /usr/share/tide-island" <<< "$update_output"
 # A disabled, stopped Tide Island leaves Flotsam's service disabled and stopped.
@@ -317,7 +326,7 @@ switch() {
   : > "$TMP_DIR/calls"
   # shellcheck disable=SC2016
   XDG_CONFIG_HOME="$TMP_DIR/config/" bash -c 'source "$1"; FROM_OLD=1
-    stop_old_island; configure_service; remove_old_install; print_old_name_hints' _ "$ROOT/install.sh" 2>&1
+    stop_old_island; configure_service; remove_old_install; print_start_hint; print_old_name_hints' _ "$ROOT/install.sh" 2>&1
 }
 calls() { cat "$TMP_DIR/calls"; }
 old_install() {
@@ -479,6 +488,7 @@ rm "$FAKE_BIN/dbus-send"
 
 # Verify dry-run uninstall executes cleanly
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall)"
+grep -Fxq -- "  + quickshell kill --any-display -p /usr/share/flotsam" <<< "$uninstall_output"
 grep -Fq -- "Flotsam uninstallation complete" <<< "$uninstall_output"
 grep -Fq -- "preserved" <<< "$uninstall_output"
 
