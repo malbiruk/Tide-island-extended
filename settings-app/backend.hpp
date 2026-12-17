@@ -56,12 +56,13 @@ private:
     void findPowerProfiles(const QString &busMethod);
     void load();
     bool readUserConfigObject(QJsonObject &object);
-    void setErrorString(const QString &errorString);
+    void setErrorString(const QString &errorString, bool writeFailed = false);
     QVariantMap toVariantMap() const;
     void setUserConfig(const QVariantMap &userConfig);
 
     QString m_userConfigPath;
     QString m_errorString;
+    bool m_writeFailed = false;
     QString m_colorScheme;
     UserConfigMap m_userConfig;
     QFileSystemWatcher m_watcher;

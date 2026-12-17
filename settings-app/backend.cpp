@@ -130,20 +130,20 @@ bool Backend::save(const QVariantMap &changes, const QStringList &removedKeys){
     const QFileInfo configInfo(m_userConfigPath);
     QDir directory(configInfo.absolutePath());
     if (!directory.exists() && !QDir().mkpath(configInfo.absolutePath())) {
-        setErrorString(QStringLiteral("Could not create %1").arg(configInfo.absolutePath()));
+        setErrorString(QStringLiteral("Could not create %1").arg(configInfo.absolutePath()), true);
         return false;
     }
 
     const QJsonDocument document(merged);
     QSaveFile file(m_userConfigPath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        setErrorString(QStringLiteral("Could not write %1: %2").arg(m_userConfigPath, file.errorString()));
+        setErrorString(QStringLiteral("Could not write %1: %2").arg(m_userConfigPath, file.errorString()), true);
         return false;
     }
 
     file.write(document.toJson(QJsonDocument::Indented));
     if (!file.commit()) {
-        setErrorString(QStringLiteral("Could not save %1: %2").arg(m_userConfigPath, file.errorString()));
+        setErrorString(QStringLiteral("Could not save %1: %2").arg(m_userConfigPath, file.errorString()), true);
         return false;
     }
 
@@ -172,7 +172,8 @@ void Backend::load(){
     }
 
     setUserConfig(object.toVariantMap());
-    setErrorString(QString());
+    if (!m_writeFailed) // Reading well doesn't mean that writing would.
+        setErrorString(QString());
 }
 
 // A missing or empty file reads as an empty object; an unreadable or invalid one
@@ -211,7 +212,8 @@ bool Backend::readUserConfigObject(QJsonObject &object){
     return true;
 }
 
-void Backend::setErrorString(const QString &errorString){
+void Backend::setErrorString(const QString &errorString, bool writeFailed){
+    m_writeFailed = writeFailed;
     if (m_errorString == errorString)
         return;
 

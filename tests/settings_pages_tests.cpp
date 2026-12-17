@@ -407,14 +407,20 @@ private slots:
 
     void retrySavesTheChange()
     {
-        QVERIFY(writeConfig("{ broken"));
+        QFile inTheWay(m_config->path() + QStringLiteral("/flotsam")); // Of the folder.
+        QVERIFY(inTheWay.open(QIODevice::WriteOnly));
         App app;
         QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
         app.showPageOf(app.row(QStringLiteral("weatherEnabled")));
         app.click(App::controls(app.row(QStringLiteral("weatherEnabled"))).first());
+        const QString error = app.backend.errorString();
+        QVERIFY(!error.isEmpty());
 
-        QVERIFY(writeConfig("{}"));
+        app.backend.reload(); // As when the window is focused again.
+        QCOMPARE(app.backend.errorString(), error);
+        QVERIFY(inTheWay.remove());
         QVERIFY(QMetaObject::invokeMethod(app.engine.singletonInstance<QObject *>("FlotsamSettings", "ConfigStore"), "save"));
+        QVERIFY(app.backend.errorString().isEmpty());
         QCOMPARE(QJsonDocument::fromJson(config()).object(), (QJsonObject{{QStringLiteral("weatherEnabled"), true}}));
     }
 
