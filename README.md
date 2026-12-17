@@ -277,11 +277,14 @@ panel opened by IPC always appears on the first island.
 #### Another compositor
 
 For When covered on another compositor, add a pair of files like `backend/DriftwmCoverSource.{h,cpp}` with a subclass of `CoverSource`
-(`backend/CoverWatch.h`), list them in `CMakeLists.txt` next to the driftwm pair, and add the line that picks it to `startSource()` in
-`backend/CoverWatch.cpp`. Its start function runs on the GUI thread while the island is made, so it must give up fast and return nullptr when the
-compositor doesn't answer (driftwm's waits at most 150 ms). `covered(output, area)` says whether a window covers that rectangle on that output (in
-the output's logical pixels), and `changed()` is emitted when the answer may have changed. The 80 ms and 400 ms delays before hiding and showing
-are added for every source.
+(`backend/CoverWatch.h`), list them in `CMakeLists.txt` in both places the driftwm pair is listed (the `IslandBackend` module and
+`cover_watch_tests`), and add the line that picks it to `startSource()` in `backend/CoverWatch.cpp`. Its start function runs on the GUI thread
+while the island is made, so it must give up fast and return nullptr when the compositor doesn't answer (driftwm's waits at most 150 ms). Let an
+environment variable point it at another socket, as `DRIFTWM_SOCKET` does, so that tests talk to a fake compositor and never to the one you work
+in. `covered(output, area)` says whether a window covers that rectangle on that output (in the output's logical pixels), or `std::nullopt` while
+the compositor doesn't know that output yet, and `changed()` is emitted when the answer may have changed. The 80 ms and 400 ms delays before
+hiding and showing are added for every source. Then name your compositor next to driftwm in the two sentences that say only driftwm answers:
+the start of [Compositor support](#compositor-support) and the auto-hide entry in [Configuration](#configuration).
 
 <br>
 
