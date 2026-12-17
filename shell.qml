@@ -462,6 +462,49 @@ Scope {
         });
     }
 
+    // Once after the move from Tide Island's settings (common/ConfigDir.h). One notice at a time,
+    // when the island is at rest: a new pop-up replaces the one on screen.
+    Timer {
+        property var notices: null
+        running: panelVariants.instances.length > 0
+        interval: 1500
+        repeat: true
+        onTriggered: {
+            if (notices === null)
+                notices = shellRoot.updateNotices(UserConfig.takeUpdateRecord());
+            let resting = true;
+            shellRoot.forFocusedWindow((window) => resting = window.autoHideRestingState);
+            if (resting && notices.length > 0)
+                shellRoot.showInternalNotice("Flotsam", ...notices.shift());
+            if (notices.length === 0)
+                stop();
+        }
+    }
+
+    function updateNotices(update) {
+        if (!update.password)
+            return [];
+        const home = Quickshell.env("HOME");
+        const dir = UserConfig.configDir.startsWith(home + "/")
+            ? "~" + UserConfig.configDir.substring(home.length) : UserConfig.configDir;
+        const oldDir = dir.replace(/flotsam$/, "tide-island");
+        const notices = [["Tide Island is now Flotsam",
+            "Your settings were copied to " + dir + ". The old folder is no longer used. "
+            + (update.linked ? "Linked files were copied as plain files. " : "")
+            + "A key binding is now: flotsam toggleControlCenter. Lyrics and weather stay on: song titles go to "
+            + "the lyrics services lrclib.net, lrc.cx, NetEase, QQ Music and Kugou, and weather comes from wttr.in, "
+            + "which sees your town or IP address. Turn them off in the settings app, under Synced Lyrics and Weather."]];
+        if (update.password !== "none") {
+            notices.push(["Your sudo password was saved in plain text",
+                "Tide Island kept it in its settings file. "
+                + (update.password === "deleted" ? "It is deleted now. Copies in backups or dotfiles remain, so "
+                    : "Delete the tlpSudoPassword line from " + oldDir + "/userconfig.json and " + dir
+                      + "/userconfig.json. Copies in backups or dotfiles remain too, so ")
+                + "change the password if others can read them.", null, true]);
+        }
+        return notices;
+    }
+
     // Rings even during Do Not Disturb: the user set the timer themselves.
     Process {
         id: timerAlarmSound

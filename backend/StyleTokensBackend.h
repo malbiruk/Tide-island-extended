@@ -167,7 +167,6 @@ private:
     void loadPalette();
     void scheduleReload();
     void updateWatchedPaths();
-    QString resolveConfigHome() const;
     QString defaultColorsFilePath() const;
     QString effectiveColorsFilePath() const;
 

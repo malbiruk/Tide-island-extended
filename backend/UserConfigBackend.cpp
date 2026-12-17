@@ -1,4 +1,5 @@
 #include "UserConfigBackend.h"
+#include "../common/ConfigDir.h"
 #include "../common/JsonComments.h"
 
 #include <QDir>
@@ -157,7 +158,7 @@ void updateField(Owner *owner, T &field, T nextValue, Signal signal)
 
 UserConfigBackend::UserConfigBackend(QObject *parent)
     : QObject(parent)
-    , m_userConfigPath(configHome() + QStringLiteral("/flotsam/userconfig.json"))
+    , m_userConfigPath(ConfigDir::path() + QStringLiteral("/userconfig.json"))
 {
     m_reloadTimer.setSingleShot(true);
     m_reloadTimer.setInterval(50);
@@ -172,6 +173,16 @@ UserConfigBackend::UserConfigBackend(QObject *parent)
 QString UserConfigBackend::userConfigPath() const
 {
     return m_userConfigPath;
+}
+
+QString UserConfigBackend::configDir() const
+{
+    return QFileInfo(m_userConfigPath).absolutePath();
+}
+
+QVariantMap UserConfigBackend::takeUpdateRecord()
+{
+    return ConfigDir::takeUpdateRecord();
 }
 
 QString UserConfigBackend::configError() const
@@ -689,10 +700,11 @@ void UserConfigBackend::loadConfig()
         }
     }
     if (nextAvatarPath.isEmpty()) {
+        const QString dir = configDir();
         const QStringList candidates = {
-            home + QStringLiteral("/.config/flotsam/avatar.png"),
-            home + QStringLiteral("/.config/flotsam/avatar.jpg"),
-            home + QStringLiteral("/.config/flotsam/avatar.jpeg"),
+            dir + QStringLiteral("/avatar.png"),
+            dir + QStringLiteral("/avatar.jpg"),
+            dir + QStringLiteral("/avatar.jpeg"),
             home + QStringLiteral("/.pfp.png"),
             home + QStringLiteral("/.pfp.jpg"),
             home + QStringLiteral("/.pfp.jpeg"),
@@ -751,14 +763,3 @@ void UserConfigBackend::updateWatchedPaths()
     }
 }
 
-QString UserConfigBackend::configHome() const
-{
-    const QByteArray xdgConfigHome = qgetenv("XDG_CONFIG_HOME");
-    if (!xdgConfigHome.isEmpty())
-        return QString::fromLocal8Bit(xdgConfigHome);
-
-    const QByteArray home = qgetenv("HOME");
-    return home.isEmpty()
-        ? QStringLiteral(".")
-        : QString::fromLocal8Bit(home) + QStringLiteral("/.config");
-}

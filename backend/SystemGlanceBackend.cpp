@@ -1,5 +1,6 @@
 #include "SystemGlanceBackend.h"
 #include "BatteryStatusUtils.h"
+#include "../common/ConfigDir.h"
 #include "../common/JsonComments.h"
 #include "../common/ScopedLaunch.h"
 
@@ -23,10 +24,7 @@
 namespace {
 QString resolveUserConfigDir()
 {
-    const QString xdg = qEnvironmentVariable("XDG_CONFIG_HOME").trimmed();
-    if (!xdg.isEmpty())
-        return xdg + QStringLiteral("/flotsam");
-    return QDir::homePath() + QStringLiteral("/.config/flotsam");
+    return ConfigDir::path();
 }
 
 QString resolveUserConfigPath()

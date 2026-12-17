@@ -4,6 +4,7 @@
 #include <QJsonValue>
 #include <QObject>
 #include <QTimer>
+#include <QVariantMap>
 #include <QtQml/qqml.h>
 
 class UserConfigBackend final : public QObject {
@@ -12,6 +13,7 @@ class UserConfigBackend final : public QObject {
     QML_SINGLETON
 
     Q_PROPERTY(QString userConfigPath READ userConfigPath CONSTANT FINAL)
+    Q_PROPERTY(QString configDir READ configDir CONSTANT FINAL)
     Q_PROPERTY(QString configError READ configError NOTIFY configErrorChanged FINAL)
 
     Q_PROPERTY(QString iconFontFamily READ iconFontFamily NOTIFY iconFontFamilyChanged FINAL)
@@ -75,6 +77,7 @@ public:
     explicit UserConfigBackend(QObject *parent = nullptr);
 
     QString userConfigPath() const;
+    QString configDir() const;
     QString configError() const;
     QString iconFontFamily() const;
     QString textFontFamily() const;
@@ -130,6 +133,8 @@ public:
     Q_INVOKABLE int mouseButton(const QVariant &button) const;
     Q_INVOKABLE int mouseButtonsMask(const QVariant &buttons) const;
     Q_INVOKABLE void reload();
+    // What the move from Tide Island's settings did, once (see ConfigDir::takeUpdateRecord).
+    Q_INVOKABLE QVariantMap takeUpdateRecord();
 
 signals:
     void configErrorChanged();
@@ -187,7 +192,6 @@ private:
     void loadConfig();
     bool writeConfigValue(const QString &key, const QJsonValue &value);
     void updateWatchedPaths();
-    QString configHome() const;
 
     QString m_userConfigPath;
     QString m_configError;

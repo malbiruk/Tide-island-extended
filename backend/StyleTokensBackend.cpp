@@ -1,4 +1,5 @@
 #include "StyleTokensBackend.h"
+#include "../common/ConfigDir.h"
 #include "../common/JsonComments.h"
 
 #include <QDir>
@@ -133,23 +134,14 @@ void StyleTokensBackend::initDefaults()
     m_overviewInnerBorder = hex("#12ffffff");
 }
 
-QString StyleTokensBackend::resolveConfigHome() const
-{
-    const QString xdgConfig = QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME"));
-    if (!xdgConfig.isEmpty())
-        return xdgConfig;
-
-    return QDir::homePath() + QStringLiteral("/.config");
-}
-
 QString StyleTokensBackend::defaultColorsFilePath() const
 {
-    return resolveConfigHome() + QStringLiteral("/flotsam/colors.json");
+    return ConfigDir::path() + QStringLiteral("/colors.json");
 }
 
 QString StyleTokensBackend::effectiveColorsFilePath() const
 {
-    const QString userConfigPath = resolveConfigHome() + QStringLiteral("/flotsam/userconfig.json");
+    const QString userConfigPath = ConfigDir::path() + QStringLiteral("/userconfig.json");
     QFile file(userConfigPath);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         const QByteArray data = JsonComments::strip(file.readAll());
@@ -186,8 +178,7 @@ void StyleTokensBackend::updateWatchedPaths()
     if (!currentDirs.isEmpty())
         m_watcher.removePaths(currentDirs);
 
-    const QString cfgHome = resolveConfigHome();
-    const QString tideDir = cfgHome + QStringLiteral("/flotsam");
+    const QString tideDir = ConfigDir::path();
     if (QDir(tideDir).exists()) {
         m_watcher.addPath(tideDir);
     }
@@ -210,8 +201,7 @@ void StyleTokensBackend::updateWatchedPaths()
 
 void StyleTokensBackend::loadPalette()
 {
-    const QString cfgHome = resolveConfigHome();
-    const QString userConfigPath = cfgHome + QStringLiteral("/flotsam/userconfig.json");
+    const QString userConfigPath = ConfigDir::path() + QStringLiteral("/userconfig.json");
 
     bool paletteEnabledByUser = true;
     QFile userConfigFile(userConfigPath);

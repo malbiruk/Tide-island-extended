@@ -306,6 +306,12 @@ if(BUILD_TESTING)
         set_tests_properties(lyricsmpris_runtime PROPERTIES TIMEOUT 20)
     endif()
 
+    add_executable(config_dir_tests tests/config_dir_tests.cpp)
+    target_link_libraries(config_dir_tests PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME config_dir COMMAND config_dir_tests)
+    # A copy that opened the test's FIFO would hang.
+    set_tests_properties(config_dir PROPERTIES TIMEOUT 30)
+
     add_executable(icon_font_tests tests/icon_font_tests.cpp)
     target_link_libraries(icon_font_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
     target_compile_definitions(icon_font_tests PRIVATE

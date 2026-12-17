@@ -1,4 +1,5 @@
 #include "backend.hpp"
+#include "../common/ConfigDir.h"
 #include "../common/JsonComments.h"
 
 #include <QClipboard>
@@ -19,18 +20,9 @@
 namespace {
 constexpr auto colorSchemeKey = "appearance/colorScheme";
 
-QString configHome()
-{
-    const QByteArray xdgConfigHome = qgetenv("XDG_CONFIG_HOME");
-    if (!xdgConfigHome.isEmpty())
-        return QString::fromLocal8Bit(xdgConfigHome);
-
-    return QDir::homePath() + QStringLiteral("/.config");
-}
-
 QString configAppSettingsPath()
 {
-    return configHome() + QStringLiteral("/flotsam/config-app.ini");
+    return ConfigDir::path() + QStringLiteral("/config-app.ini");
 }
 
 QString normalizedColorScheme(const QString &colorScheme)
@@ -57,7 +49,7 @@ std::size_t QStringHash::operator()(const QString &key) const noexcept{
 
 Backend::Backend(QObject *parent)
     : QObject(parent)
-    , m_userConfigPath(configHome() + QStringLiteral("/flotsam/userconfig.json"))
+    , m_userConfigPath(ConfigDir::path() + QStringLiteral("/userconfig.json"))
 {
     QSettings settings(configAppSettingsPath(), QSettings::IniFormat);
     m_colorScheme = normalizedColorScheme(
@@ -85,6 +77,10 @@ void Backend::reload(){
 
 QString Backend::userConfigPath() const{
     return m_userConfigPath;
+}
+
+QString Backend::configDir() const{
+    return QFileInfo(m_userConfigPath).absolutePath();
 }
 
 QString Backend::homeDirectory() const{

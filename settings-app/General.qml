@@ -954,7 +954,7 @@ PagePanel {
             if (disp && String(disp).trim().length > 0)
                 return resolveAvatarUrl(String(disp));
 
-            return "file://" + cleanHome() + "/.config/flotsam/avatar.png";
+            return "file://" + backend.configDir + "/avatar.png";
         }
 
         DropArea {

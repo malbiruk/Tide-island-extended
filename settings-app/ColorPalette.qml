@@ -80,7 +80,7 @@ Rectangle {
             }
 
             Text {
-                text: "Custom colors.json path (empty for ~/.config/flotsam/colors.json)"
+                text: "Custom colors.json path (empty for " + backend.configDir + "/colors.json)"
                 font.family: Theme.textFontFamily
                 font.pixelSize: 14
                 anchors.top: colorsPathTitle.bottom
@@ -95,7 +95,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 260
                 height: 36
-                placeholderText: "~/.config/flotsam/colors.json"
+                placeholderText: backend.configDir + "/colors.json"
                 savedText: String(ConfigStore.value("colorsFilePath", ""))
 
                 onCommitted: commit()

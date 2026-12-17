@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -164,8 +163,7 @@ FocusScope {
 
     FileView {
         id: notesFile
-        path: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation)
-            + "/flotsam/calendar-notes.json"
+        path: UserConfig.configDir + "/calendar-notes.json"
         preload: true
         atomicWrites: true
         printErrors: false
