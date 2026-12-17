@@ -666,8 +666,8 @@ Item {
             "sh",
             "-c",
             "if command -v gtklock >/dev/null 2>&1; then gtklock -d; "
-                + "elif command -v loginctl >/dev/null 2>&1; then loginctl lock-session; "
                 + "elif command -v swaylock >/dev/null 2>&1; then swaylock; "
+                + "elif command -v loginctl >/dev/null 2>&1; then loginctl lock-session; "
                 + "else exit 127; fi"
         ], "Power", "Lock failed", configured.length > 0 ? "" : "Set a lock command, or install gtklock or swaylock.",
            "lock", true);
