@@ -635,7 +635,8 @@ dnf_install_dependencies() {
   if ((${#available[@]} > 0)); then
     sudo dnf install -y "${available[@]}"
     # Naming them is not enough: dnf keeps those that came in as dependencies marked so, for autoremove.
-    sudo dnf -q -y mark user --skip-unavailable "${runtime_packages[@]}"
+    # dnf4 has no --skip-unavailable here, but marks what it was asked to install as the user's anyway.
+    sudo dnf -q -y mark user --skip-unavailable "${runtime_packages[@]}" || true
     ((${#new_build[@]} > 0)) && record_installed_packages "build" "${new_build[@]}"
     ((${#new_runtime[@]} > 0)) && record_installed_packages "runtime" "${new_runtime[@]}"
   fi

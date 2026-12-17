@@ -173,6 +173,14 @@ fi
 grep -Fq -- "Quickshell 0.2.1" <<< "$output"
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/quickshell" "$FLOTSAM_INSTALLER_STATE_DIR"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
+# dnf4's mark has no --skip-unavailable: the install goes on after the packages are in.
+# shellcheck disable=SC2016
+fake sudo '"$@"'
+fake rpm 'exit 1'
+fake dnf 'case "$*" in *mark*) exit 2 ;; esac'
+# shellcheck disable=SC2016
+bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/rpm" "$FAKE_BIN/dnf" "$FLOTSAM_INSTALLER_STATE_DIR"
 
 if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev/null 2>&1; then
   printf 'Conflicting Quickshell options unexpectedly succeeded.\n' >&2
