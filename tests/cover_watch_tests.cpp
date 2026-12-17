@@ -306,6 +306,17 @@ private slots:
         QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == true);
     }
 
+    void aStateFollowedByAnotherEventInOneRead()
+    {
+        FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kMaximized)});
+        const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
+        QVERIFY(source);
+        QSignalSpy changed(source.get(), &CoverSource::changed);
+        driftwm.send(stateLine(kFree) + "{\"Bindings\":{}}\n");
+        QVERIFY(changed.wait(500));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == false);
+    }
+
     void ackAndStateInOneRead()
     {
         FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kMaximized)});

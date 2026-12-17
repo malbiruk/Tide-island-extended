@@ -119,15 +119,19 @@ std::optional<bool> DriftwmCoverSource::covered(const QString &output, const QRe
     return covered(m_screens, output, area);
 }
 
-// Each event is the whole state, so only the newest complete one counts.
+// Each State is the whole state, so only the newest complete one counts.
 void DriftwmCoverSource::read()
 {
     m_buffer += m_socket->readAll();
     const qsizetype end = m_buffer.lastIndexOf('\n');
     if (end < 0)
         return;
-    m_newest = m_buffer.left(end);
-    m_newest.remove(0, m_newest.lastIndexOf('\n') + 1);
+    const QList<QByteArray> lines = m_buffer.left(end).split('\n');
+    const auto state = std::find_if(lines.crbegin(), lines.crend(), [](const QByteArray &line) {
+        return line.startsWith("{\"State\"");
+    });
+    if (state != lines.crend())
+        m_newest = *state;
     m_buffer.remove(0, end + 1);
     if (!m_throttle.isActive())
         parseNewest();
