@@ -463,8 +463,9 @@ Scope {
     }
 
     // Once after the move from Tide Island's settings (common/ConfigDir.h). One notice at a time,
-    // when the island is at rest: a new pop-up replaces the one on screen. The record goes only
-    // after the last one is shown, so a crash before shows them again at the next start.
+    // when the island is at rest: a new pop-up replaces the one on screen. During Do Not Disturb
+    // only the urgent one, as the others would only reach the history. The record goes only after
+    // the last one is shown, so a crash before shows them again at the next start.
     Timer {
         property var notices: null
         running: panelVariants.instances.length > 0
@@ -475,7 +476,7 @@ Scope {
                 notices = shellRoot.updateNotices(UserConfig.readUpdateRecord());
             let resting = true;
             shellRoot.forFocusedWindow((window) => resting = window.autoHideRestingState);
-            if (resting && notices.length > 0)
+            if (resting && notices.length > 0 && (notices[0][3] || !shellRoot.focusEnabled))
                 shellRoot.showInternalNotice("Flotsam", ...notices.shift());
             if (notices.length === 0) {
                 UserConfig.removeUpdateRecord();
