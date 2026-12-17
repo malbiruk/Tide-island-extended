@@ -91,7 +91,7 @@ PagePanel {
 
         SwitchRow {
             title: "Do Not Disturb"
-            help: "Show no pop-ups. The bell in the notification center switches this too."
+            help: "Show no pop-ups except critical ones. The bell in the notification center switches this too."
             keyName: "doNotDisturb"
         }
 
@@ -242,7 +242,7 @@ PagePanel {
                 x: 68
                 width: parent.width - 68
                 title: "Picture"
-                help: "Your picture in the system overview, which opens when you drag the island away from its edge"
+                help: "Your picture in the Glance, which opens when you drag the island away from its edge"
                 keyName: "avatarPath"
 
                 ConfigTextField {

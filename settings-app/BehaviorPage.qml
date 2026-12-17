@@ -90,7 +90,7 @@ PagePanel {
 
         ChoiceRow {
             title: "Hover"
-            help: "What opens when the pointer is on the island"
+            help: "What opens when the pointer rests on the clock"
             keyName: "hoverExpandAction"
             options: [
                 { label: "None", value: 0 },
