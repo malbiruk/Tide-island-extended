@@ -3,6 +3,10 @@ Description=Flotsam
 PartOf=graphical-session.target
 Conflicts=tide-island.service
 After=graphical-session.target
+# Without a display Quickshell aborts, again at every restart.
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
 Type=simple

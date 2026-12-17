@@ -315,6 +315,7 @@ echo "systemctl \$*" >> "$TMP_DIR/calls"
 command="\$*"
 command="\${command//--user /}"
 command="\${command//--quiet /}"
+[[ "\$command" != show-environment ]] || echo "\${MANAGER_ENVIRONMENT:-}"
 $(for answer in "${answers[@]}"; do printf '[[ "$command" != "%s" ]] || exit %s\n' "${answer%=*}" "${answer#*=}"; done)
 exit 0
 EOF
@@ -387,12 +388,28 @@ refute "hunter2" "$switch_output"
 refute "userconfig.json" "$switch_output"
 grep -Fq -- "$TMP_DIR/config/tide-island-scripts/lock.sh:1:" <<< "$switch_output"
 refute "notes.conf" "$switch_output"
+# Also one that systemd no longer starts, because it crashed too often in the last minute.
+old_install
+ln -s /usr/lib/systemd/user/tide-island.service "$wants/tide-island.service"
+systemctl_answers
+switch_output="$(switch)"
+in_order "$(sed 's/^/  + /' "$TMP_DIR/calls")" "systemctl --user reset-failed flotsam.service" "systemctl --user start flotsam.service"
 # A service that its condition skips (a desktop with its own panel) is said to be skipped.
 old_install
 systemctl_answers "is-active flotsam.service=3"
-switch_output="$(switch)"
+switch_output="$(MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
 grep -Fq -- "flotsam.service did not start" <<< "$switch_output"
 grep -Fq -- "ExecCondition=" <<< "$switch_output"
+# One that a compositor started from a TTY never tells its display needs the compositor's autostart.
+old_install
+switch_output="$(WAYLAND_DISPLAY=wayland-1 switch)"
+grep -Fq -- "your compositor doesn't pass WAYLAND_DISPLAY to systemd" <<< "$switch_output"
+refute "ExecCondition" "$switch_output"
+# Without a desktop session (SSH, a TTY) it has nothing to start in yet.
+old_install
+switch_output="$(WAYLAND_DISPLAY='' switch)"
+grep -Fq -- "Flotsam starts the next time you log in" <<< "$switch_output"
+refute "Warning: flotsam.service" "$switch_output"
 # An island started outside systemd is stopped, and nothing starts Flotsam: say how to.
 old_install
 systemctl_answers "show-environment=1"
