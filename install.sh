@@ -1345,9 +1345,10 @@ clean_installer_directories() {
 uninstall_flotsam() {
   require_regular_user
   sudo_init
-  # Also with only the package records left, which list what an earlier uninstall kept.
-  [[ -f "$INSTALL_MANIFEST" || -f "$INSTALLED_BUILD_DEPS" || -f "$INSTALLED_RUNTIME_DEPS" || $FROM_OLD -eq 1 \
-    || $DRY_RUN -eq 1 ]] || die "no source installation manifest was found at $INSTALL_MANIFEST"
+  # Also with only the records left of what an earlier uninstall kept: packages or a built Quickshell.
+  [[ -f "$INSTALL_MANIFEST" || -f "$INSTALLED_BUILD_DEPS" || -f "$INSTALLED_RUNTIME_DEPS" \
+    || -f "$QUICKSHELL_INSTALL_MANIFEST" || $FROM_OLD -eq 1 || $DRY_RUN -eq 1 ]] \
+    || die "no source installation manifest was found at $INSTALL_MANIFEST"
 
   adopt_old_state
   stop_old_island

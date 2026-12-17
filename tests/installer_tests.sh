@@ -575,8 +575,12 @@ echo cmake > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 real_uninstall 0
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
-rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
-  "$FLOTSAM_INSTALLER_STATE_DIR"/installed-*-deps.txt
+# With only a kept Quickshell build left, it can still be removed.
+rm "$FLOTSAM_INSTALLER_STATE_DIR"/installed-*-deps.txt
+echo /usr/bin/quickshell > "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt"
+real_uninstall 1
+[[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
