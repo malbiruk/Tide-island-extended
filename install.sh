@@ -29,6 +29,7 @@ DRY_RUN=0
 ASSUME_YES=0
 FORCE=0
 SERVICE_WAS_ACTIVE=0
+PREVIOUS_INSTALL=0
 
 restore_service_after_error() {
   local status=$?
@@ -973,8 +974,16 @@ configure_service() {
     return
   fi
 
-  log "Enabling and starting the Tide Island user service"
   run systemctl --user daemon-reload
+  if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet tide-island.service 2>/dev/null; then
+    log "Leaving the Tide Island user service disabled; enable it with: systemctl --user enable --now tide-island.service"
+    if ((SERVICE_WAS_ACTIVE)); then
+      run systemctl --user start tide-island.service
+      SERVICE_WAS_ACTIVE=0
+    fi
+    return
+  fi
+  log "Enabling and starting the Tide Island user service"
   run systemctl --user enable --now tide-island.service
   SERVICE_WAS_ACTIVE=0
 }
@@ -1210,6 +1219,7 @@ main() {
   install_dependencies
   verify_build_tools
   build_quickshell
+  [[ ! -f "$INSTALL_MANIFEST" ]] || PREVIOUS_INSTALL=1
   build_tide_island
   configure_service
   clean_build_dependencies

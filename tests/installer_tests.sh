@@ -165,6 +165,16 @@ if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev
   exit 1
 fi
 
+# An update leaves a disabled service disabled (it may never have been enabled) and says how to enable it.
+mkdir -p "$TIDE_INSTALLER_STATE_DIR"
+: > "$TIDE_INSTALLER_STATE_DIR/install-manifest.txt"
+fake systemctl 'case "$*" in *is-enabled*) exit 1 ;; esac'
+service_output="$(TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" TIDE_INSTALLER_QT_VERSION="6.8.0" \
+  "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell)"
+grep -Fq -- "enable it with: systemctl --user enable --now tide-island.service" <<< "$service_output"
+refute "+ systemctl --user enable" "$service_output"
+rm "$FAKE_BIN/systemctl" "$TIDE_INSTALLER_STATE_DIR/install-manifest.txt"
+
 # Verify --check-deps outputs dependency reporting
 check_output="$("$ROOT/install.sh" --check-deps)"
 grep -Fq -- "Tide Island Dependency Status" <<< "$check_output"
