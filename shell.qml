@@ -554,12 +554,15 @@ Scope {
         return Number.isFinite(value) ? Math.round(value) : -1;
     }
 
-    // Local image paths only when they are regular files; image:// and icon names stay. Anything
-    // else with a scheme (http(s), data, …) is never loaded: no remote fetches for a sender.
+    // Local image paths only when they are regular files; image:// and icon names stay, unless the
+    // theme has no such icon. Anything else with a scheme (http(s), data, …) is never loaded: no
+    // remote fetches for a sender.
     function notificationImageSource(value) {
         const source = value || "";
         if (source.startsWith("/") || source.startsWith("file://"))
             return SystemServices.isRegularFile(source) ? source : "";
+        if (source.startsWith("image://icon/"))
+            return Quickshell.iconPath(source.substring(13), true) !== "" ? source : "";
         if (source.startsWith("image://"))
             return source;
         return /^[a-z][a-z0-9+.-]*:/i.test(source) ? "" : source;
