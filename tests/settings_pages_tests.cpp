@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQmlComponent>
@@ -111,6 +112,8 @@ struct App {
         }
         if (key == QLatin1String("islandAutoHideDelayMs"))
             return island()->islandAutoHideDelayMs() / 1000.0;
+        if (key == QLatin1String("islandOutputs"))
+            return true; // Without a list, each monitor.
         if (rawTexts.contains(key))
             return backend.userConfig().value(key);
         return island()->property(key.toUtf8());
@@ -219,6 +222,8 @@ private slots:
             return false;
         };
         for (QQuickItem *row : std::as_const(app.rows)) {
+            if (row->property("keyName") == QLatin1String("islandOutputs"))
+                continue; // Below.
             app.showPageOf(row);
             const QList<QQuickItem *> controls = App::controls(row);
             QVERIFY2(!controls.isEmpty(), qPrintable(row->property("keyName").toString()));
@@ -290,6 +295,61 @@ private slots:
 
         QTest::keyClick(&app.window, Qt::Key_Right);
         QTRY_COMPARE(app.island()->islandWidth(), last + 1);
+    }
+
+    void monitors_data()
+    {
+        QTest::addColumn<QString>("listed");
+        QTest::addColumn<QString>("on");
+        QTest::addColumn<QString>("switched");
+        QTest::addColumn<QString>("after"); // Empty: all, and the key is gone.
+        // DP-1, DP-2 and eDP-1 are connected.
+        QTest::newRow("off, from all") << "" << "DP-1 DP-2 eDP-1" << "DP-1" << "DP-2 eDP-1";
+        QTest::newRow("off, from a list") << "DP-2 eDP-1" << "DP-2 eDP-1" << "eDP-1" << "DP-2";
+        QTest::newRow("the last one stays on") << "DP-2" << "DP-2" << "DP-2" << "DP-2";
+        QTest::newRow("on") << "DP-2" << "DP-2" << "eDP-1" << "DP-2 eDP-1";
+        QTest::newRow("on, then all") << "DP-2 HDMI-1 eDP-1" << "DP-2 eDP-1" << "DP-1" << "";
+        QTest::newRow("one that isn't connected stays listed") << "DP-1 HDMI-1" << "DP-1" << "DP-2" << "DP-1 DP-2 HDMI-1";
+        QTest::newRow("off, with none of the listed connected") << "HDMI-1" << "DP-1 DP-2 eDP-1" << "DP-1" << "DP-2 HDMI-1 eDP-1";
+    }
+
+    void monitors()
+    {
+        QFETCH(QString, listed);
+        QFETCH(QString, on);
+        QFETCH(QString, switched);
+        QFETCH(QString, after);
+        const auto names = [](const QString &list) { return QJsonArray::fromStringList(list.split(' ', Qt::SkipEmptyParts)); };
+        QVERIFY(writeConfig(QJsonDocument(QJsonObject{{QStringLiteral("islandOutputs"), names(listed)}}).toJson()));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+
+        QStringList shown;
+        QQuickItem *row = nullptr;
+        for (QQuickItem *monitor : std::as_const(app.rows)) {
+            if (monitor->property("keyName") != QLatin1String("islandOutputs"))
+                continue;
+            const QString name = monitor->property("title").toString();
+            if (App::shown(monitor).toBool())
+                shown << name;
+            if (name == switched)
+                row = monitor;
+        }
+        shown.sort();
+        QCOMPARE(shown.join(' '), on);
+        QVERIFY(row);
+
+        app.showPageOf(row);
+        QVERIFY(!row->isVisible()); // Only Wayland has the names that the island knows.
+        for (QQuickItem *item = row; item != app.window.contentItem(); item = item->parentItem())
+            item->setVisible(true);
+        app.window.grabWindow();
+        app.click(App::controls(row).first());
+        const QJsonObject written = QJsonDocument::fromJson(config()).object();
+        QStringList now = written[QStringLiteral("islandOutputs")].toVariant().toStringList();
+        now.sort();
+        QCOMPARE(now.join(' '), after);
+        QCOMPARE(written.contains(QStringLiteral("islandOutputs")), !after.isEmpty());
     }
 
     void autoHideModes_data()

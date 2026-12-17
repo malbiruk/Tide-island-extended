@@ -350,7 +350,8 @@ if(BUILD_TESTING)
     target_link_libraries(settings_pages_tests PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
     target_compile_definitions(settings_pages_tests PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME settings_pages COMMAND settings_pages_tests)
-    set_tests_properties(settings_pages PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+    set_tests_properties(settings_pages PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/three_monitors.json;QT_QUICK_BACKEND=software")
 
     add_executable(cover_watch_tests tests/cover_watch_tests.cpp backend/CoverWatch.h backend/CoverWatch.cpp
         backend/DriftwmCoverSource.h backend/DriftwmCoverSource.cpp)

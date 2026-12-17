@@ -13,6 +13,12 @@ PagePanel {
             help: "Sends title, artist, album and length of each track to lrclib.net and lrc.cx. If they have no synced lyrics within 1.8 seconds, title and artist also go to NetEase, QQ Music and Kugou."
             keyName: "lyricsEnabled"
         }
+
+        SwitchRow {
+            title: "Scroll Long Titles"
+            help: "Scroll a song title that is too long for the player. Off cuts it short."
+            keyName: "marqueeTrackTitleEnabled"
+        }
     }
 
     SectionCard {

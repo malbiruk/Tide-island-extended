@@ -178,7 +178,7 @@ Compared with [Bimbok/Tide-island-extended](https://github.com/Bimbok/Tide-islan
   - **Dynamic Active Elevation**: While recording, a recorder banner with a live timer appears in the Control Center.
 - **Dynamic Color Palette**: Live hot-reloads of `colors.json` on disk via `QFileSystemWatcher` without service restarts, with preserved capsule translucency (`islandBackgroundOpacity`).
 - **Dynamic Battery Color Progression**: Battery pill smoothly shifts colors based on charge level (critical, warning, nominal, charging) with palette color matching and an on/off toggle in settings.
-- **Marquee Track Title Scrolling**: Clean, smooth auto-scrolling for long song titles with an initial 1.8s reading pause and seamless looping, in the expanded player; set `marqueeTrackTitleEnabled` to `false` in `userconfig.json` for a static ellipsis (`Title...`) instead.
+- **Marquee Track Title Scrolling**: Clean, smooth auto-scrolling for long song titles with an initial 1.8s reading pause and seamless looping, in the expanded player; switch Scroll Long Titles off in the settings app (`marqueeTrackTitleEnabled`) for a static ellipsis (`Title...`) instead.
 - **Universal Keyboard Navigation & Dismissal**: Universal `Escape` key dismissal and keyboard navigation across all interactive panels (Control Center, Notification Center, File Shelf, Calendar, and Power Menu).
 - **Asynchronous Clipboard & Concurrency Safety**: Fast asynchronous decoding for image clipboard entries and race-condition guards during clip deletions.
 - **Interactive Control Center Sliders & Quick Corner Actions**:
@@ -431,7 +431,7 @@ flotsam-settings
 - **Island edge**: `islandEdge` is `top` (default) or `bottom`.
 - **Auto-hide**: `islandAutoHideEnabled` is `"smart"`, `true` or `false` (When covered, Always and Never in the settings app). `"smart"`, the default, hides the island while a window covers it; only on driftwm for now, elsewhere it stays visible. `true` hides it until the pointer reaches the screen edge, `false` keeps it visible.
 - **Above fullscreen**: `islandAboveFullscreen` (default `false`) keeps the island on the overlay layer, so it stays visible over fullscreen windows ([if the compositor allows it](#compositor-support)).
-- **Outputs**: `islandOutputs` lists the outputs that get an island, by name (e.g. `["eDP-1"]`); its popups, OSD and notifications show there only. Empty (default) means every output, and so does a list none of whose outputs is connected.
+- **Outputs**: `islandOutputs` (Monitors in the settings app) lists the outputs that get an island, by name (e.g. `["eDP-1"]`); its popups, OSD and notifications show there only. Empty (default) means every output, and so does a list none of whose outputs is connected.
 
 Saving from the island (e.g. Do Not Disturb, the avatar) or the settings app rewrites
 `userconfig.json` as plain JSON, so comments in it are not kept.

@@ -123,6 +123,51 @@ PagePanel {
         }
     }
 
+    SectionCard {
+        id: monitors
+
+        readonly property list<string> connected: Array.from(Qt.application.screens, screen => screen.name)
+        // As the shell has it: on all of them when none of the listed ones is connected.
+        readonly property list<string> used: {
+            const listed = connected.filter(name => UserConfig.islandOutputs.includes(name))
+            return listed.length > 0 ? listed : connected
+        }
+
+        function use(name, on) {
+            const names = connected.filter(other => other === name ? on : used.includes(other))
+            if (names.length === connected.length)
+                ConfigStore.remove("islandOutputs")
+            else
+                ConfigStore.setValue("islandOutputs", UserConfig.islandOutputs.filter(other => !connected.includes(other)).concat(names))
+            ConfigStore.save()
+        }
+
+        title: "Monitors"
+        // Elsewhere Qt doesn't have the names that the island knows.
+        visible: Qt.platform.pluginName.startsWith("wayland")
+
+        Repeater {
+            model: Qt.application.screens
+
+            SettingRow {
+                id: monitor
+
+                required property var modelData
+                readonly property bool used: monitors.used.includes(modelData.name)
+
+                title: [modelData.name, [modelData.manufacturer, modelData.model].join(" ").trim()].filter(Boolean).join(" · ")
+                help: enabled ? "Show the island, its pop-ups and notifications on this monitor" : "The island needs at least one monitor"
+                keyName: "islandOutputs"
+                enabled: !used || monitors.used.length > 1
+
+                ToggleSwitch {
+                    checked: monitor.used
+                    onToggled: checked => monitors.use(monitor.modelData.name, checked)
+                }
+            }
+        }
+    }
+
     component ClickRow: ChoiceRow {
         property int button
 
