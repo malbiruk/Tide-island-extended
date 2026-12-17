@@ -672,13 +672,14 @@ fake dpkg-query 'exit 1'
 real_uninstall 1
 [[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
 grep -Fxq -- "rm -f -- /usr/bin/quickshell" "$TMP_DIR/calls"
+grep -Fxq -- "rm -f -- /usr/bin/qs" "$TMP_DIR/calls"
 # Not one that a package has replaced since: its files are the package's, and the records go.
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 built_quickshell
 # shellcheck disable=SC2016
 fake dpkg-query '[ "$*" = "-S /usr/bin/quickshell" ]'
 real_uninstall 1
-refute "/usr/bin/quickshell" "$(< "$TMP_DIR/calls")"
+refute "/usr/bin/q" "$(< "$TMP_DIR/calls")"
 [[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
 rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/dpkg-query" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"

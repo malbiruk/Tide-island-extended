@@ -1426,6 +1426,8 @@ uninstall_flotsam() {
         local p="${qs_paths[i]}"
         [[ "$p" == /usr/* ]] && run sudo rm -f -- "$p"
       done
+      # Its short name, a link that CMake doesn't list.
+      run sudo rm -f -- /usr/bin/qs
       run sudo rm -f -- "$QUICKSHELL_INSTALL_MANIFEST" "$QUICKSHELL_BUILD_INFO"
     fi
   fi
