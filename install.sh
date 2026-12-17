@@ -1572,7 +1572,8 @@ main() {
   adopt_old_state
   forget_replaced_quickshell
   install_dependencies
-  verify_build_tools
+  # A dry run doesn't install the packages that bring them.
+  ((DRY_RUN && INSTALL_DEPENDENCIES)) || verify_build_tools
   build_quickshell
   [[ ! -f "$INSTALL_MANIFEST" ]] || PREVIOUS_INSTALL=1
   build_flotsam

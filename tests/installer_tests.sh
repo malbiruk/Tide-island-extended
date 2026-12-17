@@ -122,6 +122,9 @@ write_os_release unknown void ""
 # No package owns a Quickshell that this machine has.
 for manager in rpm pacman dpkg-query; do fake "$manager" 'exit 1'; done
 run_case ubuntu "apt-get install" " dbus " " libjemalloc2 " " libegl-dev "
+# A dry run doesn't need the build tools that the install would bring.
+FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" PATH="$(path_without cmake ninja pkg-config qtpaths6)" \
+  "$ROOT/install.sh" --dry-run --yes --force --no-service > /dev/null
 run_case fedora "sudo dnf install" " dbus-daemon " " cli11-devel " " jemalloc " "dnf -q -y mark user"
 run_case opensuse "sudo zypper --non-interactive install" " dbus-1 " " libjemalloc2 " " pkgconf-pkg-config " \
   " qt6-quick-private-devel " " qt6-waylandclient-private-devel " " libgbm-devel " " Mesa-libEGL-devel " " jemalloc-devel "
