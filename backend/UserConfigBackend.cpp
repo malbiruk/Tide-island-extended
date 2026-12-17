@@ -180,9 +180,14 @@ QString UserConfigBackend::configDir() const
     return QFileInfo(m_userConfigPath).absolutePath();
 }
 
-QVariantMap UserConfigBackend::takeUpdateRecord()
+QVariantMap UserConfigBackend::readUpdateRecord()
 {
-    return ConfigDir::takeUpdateRecord();
+    return ConfigDir::readUpdateRecord();
+}
+
+void UserConfigBackend::removeUpdateRecord()
+{
+    ConfigDir::removeUpdateRecord();
 }
 
 QString UserConfigBackend::configError() const

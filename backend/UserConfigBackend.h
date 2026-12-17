@@ -135,8 +135,9 @@ public:
     Q_INVOKABLE int mouseButton(const QVariant &button) const;
     Q_INVOKABLE int mouseButtonsMask(const QVariant &buttons) const;
     Q_INVOKABLE void reload();
-    // What the move from Tide Island's settings did, once (see ConfigDir::takeUpdateRecord).
-    Q_INVOKABLE QVariantMap takeUpdateRecord();
+    // What the move from Tide Island's settings did (see ConfigDir::readUpdateRecord).
+    Q_INVOKABLE QVariantMap readUpdateRecord();
+    Q_INVOKABLE void removeUpdateRecord();
 
 signals:
     void configErrorChanged();

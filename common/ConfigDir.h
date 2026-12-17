@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMutex>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
 #include <QTemporaryDir>
@@ -45,7 +46,14 @@ inline QByteArray updateRecord(bool linked, const QString &password)
         .toJson(QJsonDocument::Compact);
 }
 
-// Both online features were always on in Tide Island; paths into the old folder move along.
+// An empty one is none.
+inline bool hasPassword(const QJsonObject &config)
+{
+    return !config.value(QStringLiteral("tlpSudoPassword")).toVariant().toString().isEmpty();
+}
+
+// Both online features were always on in Tide Island; paths into the old folder move along, also
+// inside commands.
 inline QJsonObject migratedUserConfig(QJsonObject config, const QString &oldDir, const QString &newDir)
 {
     for (const QString &key : {QStringLiteral("lyricsEnabled"), QStringLiteral("weatherEnabled")}) {
@@ -61,13 +69,14 @@ inline QJsonObject migratedUserConfig(QJsonObject config, const QString &oldDir,
     for (auto it = config.begin(); it != config.end(); ++it) {
         if (!it.value().isString())
             continue;
-        const QString value = it.value().toString();
+        QString value = it.value().toString();
         for (const auto &[from, to] : moves) {
-            if (value == from || value.startsWith(from + QLatin1Char('/'))) {
-                it.value() = to + value.mid(from.size());
-                break;
-            }
+            // Not a longer name such as tide-island-scripts, nor the end of another path.
+            value.replace(QRegularExpression(QStringLiteral("(^|[^\\w.~/-])") + QRegularExpression::escape(from)
+                                             + QStringLiteral("(?=/|$|[^\\w.-])")),
+                          QStringLiteral("\\1") + to);
         }
+        it.value() = value;
     }
     return config;
 }
@@ -91,7 +100,8 @@ inline bool removePassword(const QString &path)
 // what to say about it, once.
 inline void migrate(const QString &oldDir, const QString &newDir)
 {
-    QTemporaryDir staging(newDir + QStringLiteral("-XXXXXX"));
+    QTemporaryDir staging(QFileInfo(newDir).path() + QStringLiteral("/.") + QFileInfo(newDir).fileName()
+                          + QStringLiteral("-XXXXXX"));
     // Quiet when another program has made the copy meanwhile.
     const auto fail = [&](const QString &reason) {
         if (!QFileInfo::exists(newDir))
@@ -126,7 +136,7 @@ inline void migrate(const QString &oldDir, const QString &newDir)
     }
     QJsonObject config;
     const bool valid = readObject(bytes, config);
-    const bool password = valid ? config.contains(QStringLiteral("tlpSudoPassword")) : bytes.contains("tlpSudoPassword");
+    const bool password = valid ? hasPassword(config) : bytes.contains("tlpSudoPassword");
     const QString newConfig = staging.filePath(configName);
     if (!writeFile(newConfig, valid ? QJsonDocument(migratedUserConfig(config, oldDir, newDir)).toJson(QJsonDocument::Indented) : bytes)
             || (QFileInfo(oldConfig).isFile() && !QFile::setPermissions(newConfig, QFile::permissions(oldConfig)))
@@ -146,15 +156,17 @@ inline void migrate(const QString &oldDir, const QString &newDir)
 inline QString path()
 {
     const QString xdgConfigHome = qEnvironmentVariable("XDG_CONFIG_HOME");
-    const QString configHome = xdgConfigHome.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : xdgConfigHome;
+    const QString configHome = xdgConfigHome.isEmpty() ? QDir::homePath() + QStringLiteral("/.config")
+                                                       : QDir::cleanPath(xdgConfigHome);
     const QString dir = configHome + QStringLiteral("/flotsam");
     const QString oldDir = configHome + QStringLiteral("/tide-island");
-    // A copy that failed waits for the next start.
+    // A copy that failed waits for the next start, also when another program makes one meanwhile:
+    // all parts of this one keep the folder they started with.
     static QMutex mutex;
     static QSet<QString> failed;
+    if (const QMutexLocker locker(&mutex); failed.contains(oldDir))
+        return oldDir;
     if (!QFileInfo::exists(dir) && QFileInfo(oldDir).isDir()) {
-        if (const QMutexLocker locker(&mutex); failed.contains(oldDir))
-            return oldDir;
         Detail::migrate(oldDir, dir);
         if (!QFileInfo::exists(dir)) {
             const QMutexLocker locker(&mutex);
@@ -166,15 +178,18 @@ inline QString path()
 }
 
 // What the move from Tide Island did ({"linked": bool, "password": "none"|"deleted"|"remains"}),
-// or nothing; given out once.
-inline QVariantMap takeUpdateRecord()
+// or nothing once removeUpdateRecord() was called.
+inline QVariantMap readUpdateRecord()
 {
     QFile file(path() + QStringLiteral("/updated.json"));
     if (!file.open(QIODevice::ReadOnly))
         return {};
-    const QVariantMap record = QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
-    file.remove();
-    return record;
+    return QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
+}
+
+inline void removeUpdateRecord()
+{
+    QFile::remove(path() + QStringLiteral("/updated.json"));
 }
 
 }

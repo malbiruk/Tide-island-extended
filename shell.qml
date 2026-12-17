@@ -463,7 +463,8 @@ Scope {
     }
 
     // Once after the move from Tide Island's settings (common/ConfigDir.h). One notice at a time,
-    // when the island is at rest: a new pop-up replaces the one on screen.
+    // when the island is at rest: a new pop-up replaces the one on screen. The record goes only
+    // after the last one is shown, so a crash before shows them again at the next start.
     Timer {
         property var notices: null
         running: panelVariants.instances.length > 0
@@ -471,13 +472,15 @@ Scope {
         repeat: true
         onTriggered: {
             if (notices === null)
-                notices = shellRoot.updateNotices(UserConfig.takeUpdateRecord());
+                notices = shellRoot.updateNotices(UserConfig.readUpdateRecord());
             let resting = true;
             shellRoot.forFocusedWindow((window) => resting = window.autoHideRestingState);
             if (resting && notices.length > 0)
                 shellRoot.showInternalNotice("Flotsam", ...notices.shift());
-            if (notices.length === 0)
+            if (notices.length === 0) {
+                UserConfig.removeUpdateRecord();
                 stop();
+            }
         }
     }
 
@@ -488,12 +491,7 @@ Scope {
         const dir = UserConfig.configDir.startsWith(home + "/")
             ? "~" + UserConfig.configDir.substring(home.length) : UserConfig.configDir;
         const oldDir = dir.replace(/flotsam$/, "tide-island");
-        const notices = [["Tide Island is now Flotsam",
-            "Your settings were copied to " + dir + ". The old folder is no longer used. "
-            + (update.linked ? "Linked files were copied as plain files. " : "")
-            + "A key binding is now: flotsam toggleControlCenter. Lyrics and weather stay on: song titles go to "
-            + "the lyrics services lrclib.net, lrc.cx, NetEase, QQ Music and Kugou, and weather comes from wttr.in, "
-            + "which sees your town or IP address. Turn them off in the settings app, under Synced Lyrics and Weather."]];
+        const notices = [];
         if (update.password !== "none") {
             notices.push(["Your sudo password was saved in plain text",
                 "Tide Island kept it in its settings file. "
@@ -502,6 +500,22 @@ Scope {
                       + "/userconfig.json. Copies in backups or dotfiles remain too, so ")
                 + "change the password if others can read them.", null, true]);
         }
+        // Only what is on.
+        const lyrics = UserConfig.lyricsEnabled;
+        const weather = UserConfig.weatherEnabled;
+        const sends = [];
+        if (lyrics)
+            sends.push("song titles go to the lyrics services lrclib.net, lrc.cx, NetEase, QQ Music and Kugou");
+        if (weather)
+            sends.push("weather comes from wttr.in, which sees your town or IP address");
+        const online = !lyrics && !weather ? ""
+            : (lyrics && weather ? "Lyrics and weather stay on: " : lyrics ? "Lyrics stay on: " : "Weather stays on: ")
+              + sends.join(", and ") + ". Turn " + (weather && !lyrics ? "it" : "them") + " off in the settings app, under "
+              + (lyrics && weather ? "Synced Lyrics and Weather." : lyrics ? "Synced Lyrics." : "Weather.");
+        notices.push(["Tide Island is now Flotsam",
+            "Your settings were copied to " + dir + ". The old folder is no longer used. "
+            + (update.linked ? "Linked files were copied as plain files. " : "")
+            + "A key binding is now: flotsam toggleControlCenter." + (online ? " " + online : "")]);
         return notices;
     }
 

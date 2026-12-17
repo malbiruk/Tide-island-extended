@@ -15,7 +15,6 @@
 #include <vector>
 
 #include <sys/stat.h>
-#include <unistd.h>
 
 namespace {
 // Invented, shaped like a long-used config: 44 keys of every kind the settings have.
@@ -168,8 +167,48 @@ private slots:
                                     newDir() + QStringLiteral("/updated.json")})
             QVERIFY2(!readFile(file).contains("hunter2"), qPrintable(file));
 
-        QCOMPARE(ConfigDir::takeUpdateRecord(), record(true, QStringLiteral("deleted")).toVariantMap());
-        QCOMPARE(ConfigDir::takeUpdateRecord(), QVariantMap());
+        // Read until the shell has shown it, then removed.
+        QCOMPARE(ConfigDir::readUpdateRecord(), record(true, QStringLiteral("deleted")).toVariantMap());
+        QCOMPARE(ConfigDir::readUpdateRecord(), record(true, QStringLiteral("deleted")).toVariantMap());
+        ConfigDir::removeUpdateRecord();
+        QCOMPARE(ConfigDir::readUpdateRecord(), QVariantMap());
+    }
+
+    void anOldFolderThatIsALinkStaysOne()
+    {
+        const QString dotfiles = m_home->path() + QStringLiteral("/dotfiles/tide-island");
+        QVERIFY(writeFile(dotfiles + QStringLiteral("/userconfig.json"), kWithPassword));
+        QVERIFY(QFile::link(dotfiles, oldDir()));
+
+        ConfigDir::path();
+
+        QVERIFY(!QFileInfo(newDir()).isSymLink());
+        QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")), kMovedPasswordConfig);
+        QVERIFY(QFileInfo(oldDir()).isSymLink());
+        QCOMPARE(readJson(dotfiles + QStringLiteral("/userconfig.json")), (QJsonObject{{QStringLiteral("islandWidth"), 300}}));
+        QCOMPARE(readJson(newDir() + QStringLiteral("/updated.json")), record(true, QStringLiteral("deleted")));
+    }
+
+    void anEmptyPasswordIsNone()
+    {
+        const QByteArray empty = R"json({ "islandWidth": 300, "tlpSudoPassword": "" })json";
+        QVERIFY(writeFile(oldDir() + QStringLiteral("/userconfig.json"), empty));
+
+        ConfigDir::path();
+
+        QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")), kMovedPasswordConfig);
+        QCOMPARE(readJson(newDir() + QStringLiteral("/updated.json")), record(false, QStringLiteral("none")));
+    }
+
+    void aTrailingSlashInXdgConfigHome()
+    {
+        QVERIFY(writeFile(oldDir() + QStringLiteral("/userconfig.json"), QJsonDocument(QJsonObject{
+            {QStringLiteral("avatarPath"), oldDir() + QStringLiteral("/me.png")}}).toJson()));
+        qputenv("XDG_CONFIG_HOME", (config() + QLatin1Char('/')).toLocal8Bit());
+
+        QCOMPARE(ConfigDir::path(), newDir());
+        QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")).value(QStringLiteral("avatarPath")).toString(),
+                 newDir() + QStringLiteral("/me.png"));
     }
 
     void configsWithoutKeysGetBothOnlineFeatures_data()
@@ -232,6 +271,8 @@ private slots:
             {QStringLiteral("avatarPath"), oldDir() + QStringLiteral("/me.png")},
             {QStringLiteral("colorsFilePath"), QStringLiteral("~/.config/tide-island/colors.json")},
             {QStringLiteral("lockCommand"), QStringLiteral("~/.config/tide-island-scripts/lock")},
+            {QStringLiteral("idleInhibitCommand"), QStringLiteral("bash ~/.config/tide-island/idle.sh --now")},
+            {QStringLiteral("customCommand"), QStringLiteral("sh -c '") + oldDir() + QStringLiteral("/run.sh'")},
         }).toJson()));
 
         ConfigDir::path();
@@ -241,23 +282,24 @@ private slots:
         QVERIFY(QFile::exists(moved.value(QStringLiteral("avatarPath")).toString()));
         QCOMPARE(moved.value(QStringLiteral("colorsFilePath")).toString(), QStringLiteral("~/.config/flotsam/colors.json"));
         QCOMPARE(moved.value(QStringLiteral("lockCommand")).toString(), QStringLiteral("~/.config/tide-island-scripts/lock"));
+        QCOMPARE(moved.value(QStringLiteral("idleInhibitCommand")).toString(), QStringLiteral("bash ~/.config/flotsam/idle.sh --now"));
+        QCOMPARE(moved.value(QStringLiteral("customCommand")).toString(), QStringLiteral("sh -c '") + newDir() + QStringLiteral("/run.sh'"));
     }
 
     void aFailedCopyLeavesNothingAndKeepsTheOldFolderInUse()
     {
-        if (::geteuid() == 0)
-            QSKIP("root reads unreadable files");
-        QVERIFY(writeFile(oldDir() + QStringLiteral("/userconfig.json"), kWithPassword));
-        QVERIFY(writeFile(oldDir() + QStringLiteral("/colors.json"), "{}"));
-        QCOMPARE(::chmod(QFile::encodeName(oldDir() + QStringLiteral("/colors.json")).constData(), 0), 0);
+        // A folder where the settings file belongs: the copy cannot write that file, also as root.
+        QVERIFY(writeFile(oldDir() + QStringLiteral("/userconfig.json/notes.json"), "{}"));
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Could not copy .*trying again at the next start")));
 
         QCOMPARE(ConfigDir::path(), oldDir());
 
         QCOMPARE(entries(config()), QStringList{QStringLiteral("tide-island")});
-        QCOMPARE(readFile(oldDir() + QStringLiteral("/userconfig.json")), kWithPassword);
 
-        // Tried again at the next start, not at the next call: no second warning (init fails the test on one).
+        // Tried again at the next start, not at the next call (no second warning: init fails the test
+        // on one), and the old folder stays in use also once another program has made the copy.
+        QCOMPARE(ConfigDir::path(), oldDir());
+        QVERIFY(QDir().mkpath(newDir()));
         QCOMPARE(ConfigDir::path(), oldDir());
     }
 
@@ -277,7 +319,7 @@ private slots:
     {
         QCOMPARE(ConfigDir::path(), newDir());
         QCOMPARE(entries(config()), QStringList());
-        QCOMPARE(ConfigDir::takeUpdateRecord(), QVariantMap());
+        QCOMPARE(ConfigDir::readUpdateRecord(), QVariantMap());
     }
 
     void programsStartingAtOnceMakeOneCopy()
