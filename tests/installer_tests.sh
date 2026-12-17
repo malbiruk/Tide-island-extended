@@ -481,6 +481,8 @@ for manager in pacman apt-get dnf; do
   fake "$manager" "[ \"\$1\" = -s ] || echo $manager \"\$*\" >> '$TMP_DIR/removed'"
 done
 fake rpm
+# Installed is every package that $TMP_DIR/removed doesn't name.
+fake dpkg-query "grep -Eqs -- \"(^| )\$3( |\$)\" '$TMP_DIR/removed' || echo 'install ok installed'"
 # clean_up <family> <package>...: the clean-up right after an install that installed these;
 # $earlier names one that an earlier run had recorded.
 clean_up() {
@@ -510,6 +512,10 @@ fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRem
 fake apt-mark 'echo git-lfs:amd64'
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 rm "$FAKE_BIN/apt-mark"
+# What could not be removed stays in the record, but not the runtime package that stays on purpose.
+fake apt-get "[ \"\$1\" = -s ] || exit 100"
+[[ -z "$(clean_up apt cmake qt6-wayland)" ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
 fake rpm
 fake apt-get "[ \"\$1\" = -s ] || echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
 printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
@@ -559,7 +565,7 @@ fake apt-get 'case "$*" in
   "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;
   "-s remove psmisc") printf "Remv psmisc-plugins [1.0]\nRemv psmisc [23.7]\n" ;;
   "-s remove"*) ;;
-  *) echo "apt-get $*" > "'"$TMP_DIR"'/removed" ;;
+  *) [ ! -e "'"$TMP_DIR"'/locked" ] || exit 100; echo "apt-get $*" > "'"$TMP_DIR"'/removed" ;;
 esac'
 rm -f "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 real_uninstall() {
@@ -567,11 +573,19 @@ real_uninstall() {
   bash -c 'source "$1"; require_regular_user() { :; }; DISTRO_FAMILY=apt; REMOVE_DEPS=$2; uninstall_flotsam' \
     _ "$ROOT/install.sh" "$1" < /dev/null > /dev/null
 }
+: > "$TMP_DIR/removed"
+touch "$TMP_DIR/locked"
+real_uninstall 1 2> /dev/null
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc\nbrightnessctl' ]]
+rm "$TMP_DIR/locked"
 real_uninstall 1
 [[ "$(< "$TMP_DIR/removed")" == "apt-get remove -y brightnessctl" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
-# Without --remove-deps and nobody to ask, everything stays installed and in the records.
-echo cmake > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+# Without --remove-deps and nobody to ask, everything stays installed and in the records, except
+# what the user removed by hand.
+printf 'cmake\nninja-build\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+printf 'brightnessctl\n' >> "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+echo 'ninja-build brightnessctl' > "$TMP_DIR/removed"
 real_uninstall 0
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
@@ -580,7 +594,7 @@ rm "$FLOTSAM_INSTALLER_STATE_DIR"/installed-*-deps.txt
 echo /usr/bin/quickshell > "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt"
 real_uninstall 1
 [[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" ]]
-rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/dpkg-query" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.

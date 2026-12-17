@@ -394,12 +394,16 @@ packages_nothing_else_needs() {
   ((${#kept[@]} == 0)) || log "Keeping packages that other programs need: ${kept[*]}" >&2
 }
 
-packages_kept() {
-  local removable=" $1 " pkg
-  shift
-  for pkg in "$@"; do
-    [[ "$removable" == *" $pkg "* ]] || printf '%s\n' "$pkg"
-  done
+# still_installed <record> <function>: the packages in the record that are still installed, without
+# those the function lists, which stay on purpose.
+still_installed() {
+  local pkg
+  [[ -r "$1" ]] || return 0
+  while IFS= read -r pkg; do
+    if is_package_installed "$pkg"; then
+      printf '%s\n' "$pkg"
+    fi
+  done < <(grep -vxF -f <("$2") "$1" || true)
 }
 
 remove_distribution_packages() {
@@ -444,9 +448,9 @@ remove_distribution_packages() {
 
 clean_build_dependencies() {
   ((DRY_RUN)) && return 0
-  [[ -r "$INSTALLED_BUILD_DEPS" ]] || return 0
   local build_pkgs=()
-  mapfile -t build_pkgs < "$INSTALLED_BUILD_DEPS"
+  # Some runtime packages are in both lists, and older installers recorded jemalloc as build-only.
+  mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
   ((${#build_pkgs[@]} > 0)) || return 0
 
   log "Build-time dependencies were installed purely for compilation: ${build_pkgs[*]}"
@@ -466,12 +470,13 @@ clean_build_dependencies() {
 
   if ((remove)); then
     log "Uninstalling build-only dependencies"
-    local removable=() kept=()
+    local removable=()
     mapfile -t removable < <(packages_nothing_else_needs "${build_pkgs[@]}")
-    mapfile -t kept < <(packages_kept "${removable[*]}" "${build_pkgs[@]}")
-    remove_build_packages "${removable[@]}"
+    remove_distribution_packages "${removable[@]}"
+    # What other programs need, or what could not be removed, stays in the record.
+    mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
     run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
-    record_installed_packages build "${kept[@]}"
+    record_installed_packages build "${build_pkgs[@]}"
   else
     log "Keeping build-only dependencies (tracked in $INSTALLED_BUILD_DEPS for future cleanup)"
   fi
@@ -534,19 +539,6 @@ distribution_runtime_packages() {
         psmisc cava
       ;;
   esac
-}
-
-# Except runtime packages: some are in both lists, and older installers recorded jemalloc as build-only.
-remove_build_packages() {
-  local -A runtime=()
-  local pkg remove=()
-  while IFS= read -r pkg; do
-    runtime[$pkg]=1
-  done < <(distribution_runtime_packages)
-  for pkg in "$@"; do
-    [[ -n "${runtime[$pkg]:-}" ]] || remove+=("$pkg")
-  done
-  remove_distribution_packages "${remove[@]}"
 }
 
 pacman_install_dependencies() {
@@ -1387,12 +1379,9 @@ uninstall_flotsam() {
     fi
   fi
 
-  # What stays installed stays in the records.
-  local kept_build=() kept_runtime=()
+  local build_pkgs=() runtime_pkgs=()
   if [[ -f "$INSTALLED_BUILD_DEPS" ]]; then
-    local build_pkgs=()
-    mapfile -t build_pkgs < "$INSTALLED_BUILD_DEPS"
-    kept_build=("${build_pkgs[@]}")
+    mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
     if ((${#build_pkgs[@]} > 0)); then
       local remove_b=0
       if ((REMOVE_DEPS || ASSUME_YES)); then
@@ -1407,46 +1396,35 @@ uninstall_flotsam() {
         log "Uninstalling build dependencies"
         local removable=()
         mapfile -t removable < <(packages_nothing_else_needs "${build_pkgs[@]}")
-        mapfile -t kept_build < <(packages_kept "${removable[*]}" "${build_pkgs[@]}")
-        remove_build_packages "${removable[@]}"
-        run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
+        remove_distribution_packages "${removable[@]}"
       fi
     fi
   fi
 
   if [[ -f "$INSTALLED_RUNTIME_DEPS" ]]; then
-    local runtime_pkgs=()
     # Not the libraries (Tide Island recorded them too): programs no package manager knows may need them.
-    mapfile -t runtime_pkgs < <(grep -vxF -f <(distribution_runtime_libraries) "$INSTALLED_RUNTIME_DEPS")
-    kept_runtime=("${runtime_pkgs[@]}")
+    mapfile -t runtime_pkgs < <(still_installed "$INSTALLED_RUNTIME_DEPS" distribution_runtime_libraries)
     if ((${#runtime_pkgs[@]} > 0)); then
       if ((REMOVE_DEPS)); then
         log "Uninstalling core runtime dependencies"
         local removable=()
         mapfile -t removable < <(packages_nothing_else_needs "${runtime_pkgs[@]}")
-        mapfile -t kept_runtime < <(packages_kept "${removable[*]}" "${runtime_pkgs[@]}")
         remove_distribution_packages "${removable[@]}"
-        run sudo rm -f -- "$INSTALLED_RUNTIME_DEPS"
       else
-        local still_installed=() pkg
-        for pkg in "${runtime_pkgs[@]}"; do
-          if is_package_installed "$pkg"; then
-            still_installed+=("$pkg")
-          fi
-        done
-        if ((${#still_installed[@]} > 0)); then
-          log "Left installed, other programs may use them (installed for Flotsam): ${still_installed[*]}"
-        fi
+        log "Left installed, other programs may use them (installed for Flotsam): ${runtime_pkgs[*]}"
       fi
     fi
   fi
 
   clean_installer_directories
 
+  # What is still installed stays in the records, also after a removal that failed.
+  mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
+  mapfile -t runtime_pkgs < <(still_installed "$INSTALLED_RUNTIME_DEPS" distribution_runtime_libraries)
   # Quickshell's records stay with a kept Quickshell build.
   run sudo rm -f -- "$STATE_DIR"/install*.txt 2>/dev/null || true
-  record_installed_packages build "${kept_build[@]}"
-  record_installed_packages runtime "${kept_runtime[@]}"
+  record_installed_packages build "${build_pkgs[@]}"
+  record_installed_packages runtime "${runtime_pkgs[@]}"
   run sudo rmdir --ignore-fail-on-non-empty "$STATE_DIR" 2>/dev/null || true
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
   log "Flotsam uninstallation complete."
