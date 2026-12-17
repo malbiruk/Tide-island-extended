@@ -348,10 +348,15 @@ systemctl_answers "is-enabled tide-island.service=4" "is-active tide-island.serv
   "disable --now tide-island.service=1"
 switch_output="$(switch)"
 [[ ! -e "$old_state" ]]
-# The hints skip Tide Island's own folders and never show the line with the stored password.
+# The hints skip Tide Island's settings and their backup copies, not other folders whose names
+# start the same, and never show the line with the stored password.
 old_install
-mkdir -p "$TMP_DIR/config/tide-island-backup" "$TMP_DIR/config/dotfiles"
-printf 'avatar ~/.config/tide-island/me.png\n' > "$TMP_DIR/config/tide-island-backup/userconfig.json"
+mkdir -p "$TMP_DIR/config/tide-island-backup" "$TMP_DIR/config/dotfiles" "$TMP_DIR/config/tide-island" \
+  "$TMP_DIR/config/tide-island.bak" "$TMP_DIR/config/tide-island-scripts"
+for dir in tide-island tide-island-backup tide-island.bak; do
+  printf 'avatar ~/.config/tide-island/me.png\n' > "$TMP_DIR/config/$dir/userconfig.json"
+done
+printf 'quickshell ipc -p /usr/share/tide-island call tide lock\n' > "$TMP_DIR/config/tide-island-scripts/lock.sh"
 printf '"tlpSudoPassword": "hunter2", "lock": "~/.config/tide-island/lock"\nlock = ~/.config/tide-island/lock\n' \
   > "$TMP_DIR/config/dotfiles/settings"
 printf 'Description=tide-island\n' > "$TMP_DIR/config/systemd/user/notes.conf"
@@ -360,7 +365,8 @@ switch_output="$(switch)"
 grep -Fxq -- "$TMP_DIR/config/dotfiles/settings:2:lock = ~/.config/tide-island/lock" <<< "$switch_output"
 grep -Fq -- "$TMP_DIR/config/sway/config:1:" <<< "$switch_output"
 refute "hunter2" "$switch_output"
-refute "tide-island-backup" "$switch_output"
+refute "userconfig.json" "$switch_output"
+grep -Fq -- "$TMP_DIR/config/tide-island-scripts/lock.sh:1:" <<< "$switch_output"
 refute "notes.conf" "$switch_output"
 # A service that its condition skips (a desktop with its own panel) is said to be skipped.
 old_install
@@ -395,7 +401,7 @@ if switch_output="$(switch)"; then
 fi
 [[ "$(tail -n 1 "$TMP_DIR/calls")" == "systemctl --user start flotsam.service" ]]
 rm "$TMP_DIR/disabled"
-rm -rf "$TMP_DIR/config/tide-island-backup" "$TMP_DIR/config/dotfiles" "$TMP_DIR/config/systemd/user/notes.conf" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
+rm -rf "$TMP_DIR"/config/tide-island* "$TMP_DIR/config/dotfiles" "$TMP_DIR/config/systemd/user/notes.conf" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
   "$FLOTSAM_INSTALLER_STATE_DIR" "$old_state"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 

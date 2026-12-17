@@ -1162,8 +1162,11 @@ print_old_name_hints() {
   printf '\nTide Island is now Flotsam. Change these by hand:\n'
   printf '  quickshell ipc -p /usr/share/tide-island call tide X  is now  flotsam X\n'
   printf '  tide-island  is now  flotsam\n'
+  # Not in Tide Island's settings and their backup copies, but in tide-island-scripts and the like.
   # Never the stored sudo password's line.
-  lines="$(find -L "$config" -maxdepth 3 \( -path "$config/systemd" -o -type d -name 'tide-island*' \) -prune \
+  lines="$(find -L "$config" -maxdepth 3 \( -path "$config/systemd" -o -path "$config/tide-island" \
+    -o -path "$config/tide-island[.~]*" -o -path "$config/tide-island[-_]bak*" -o -path "$config/tide-island[-_]backup*" \
+    -o -path "$config/tide-island[-_]old*" \) -prune \
     -o -type f -size -256k -print0 2>/dev/null | xargs -0 -r grep -nIHF -- tide-island 2>/dev/null \
     | grep -vF tlpSudoPassword)" || true
   [[ -z "$lines" ]] || printf 'Lines that still say tide-island:\n%s\n' "$lines"
