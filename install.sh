@@ -50,7 +50,6 @@ FLOTSAM_STARTED=0
 START_NOTE=""
 SERVICE_NOTE=""
 LOGIN_NOTE=""
-NEW_BUILD_PACKAGES=()
 
 restore_service_after_error() {
   local status=$?
@@ -342,7 +341,6 @@ record_installed_packages() {
   shift
   local packages=("$@")
   ((${#packages[@]} > 0)) || return 0
-  [[ "$type" != "build" ]] || NEW_BUILD_PACKAGES+=("${packages[@]}")
   ((DRY_RUN)) && return 0
 
   local target_file
@@ -379,42 +377,60 @@ record_installed_packages() {
   rm -f "$tmp_file"
 }
 
-# The packages nothing else installed needs: apt-get and dnf remove would take along what needs
-# them. (pacman -Ru keeps those itself.) Not checked for this run's own packages, where what needs
-# them came in with them, except on openSUSE: there that is also Quickshell's Qt.
+# The packages that came in as dependencies. Without an answer every package counts as asked for.
+auto_installed_packages() {
+  case "$DISTRO_FAMILY" in
+    apt) apt-mark showauto | sed 's/:.*//' ;;
+    dnf) dnf -q repoquery --installed --qf '%{name} %{reason}\n' | awk '$2 ~ /^([Dd]ependency|[Ww]eak)/ { print $1 }' ;;
+    zypper) grep -v '^#' /var/lib/zypp/AutoInstalled ;;
+  esac 2>/dev/null || true
+}
+
+# The installed packages that need this one. rpm answers in the user's language unless LC_ALL=C.
+rpm_dependents() {
+  LC_ALL=C rpm -e --test "$1" 2>&1 | sed -n 's/^.* is needed by (installed) //p' | xargs -r rpm -q --qf '%{NAME}\n' || true
+}
+
+# The packages whose removal takes along only packages that came in as dependencies: apt-get, dnf
+# and zypper remove also what needs them, and what needs that. (pacman -Ru keeps those itself.)
 packages_nothing_else_needs() {
-  local -A removable=() dependents=()
-  local pkg dependent changed=1 kept=()
+  if [[ "$DISTRO_FAMILY" != apt && "$DISTRO_FAMILY" != dnf && "$DISTRO_FAMILY" != zypper ]]; then
+    printf '%s\n' "$@"
+    return
+  fi
+  local -A ours=() auto=() dependents=() taken=()
+  local pkg name dependent blocked queue=() kept=()
   for pkg in "$@"; do
-    removable[$pkg]=1
-    [[ "$DISTRO_FAMILY" == zypper || " ${NEW_BUILD_PACKAGES[*]} " != *" $pkg "* ]] || continue
-    case "$DISTRO_FAMILY" in
-      apt)
-        dependents[$pkg]="$(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p')" || true
-        ;;
-      dnf|zypper)
-        dependents[$pkg]="$(LC_ALL=C rpm -e --test "$pkg" 2>&1 | sed -n 's/^.* is needed by (installed) //p' \
-          | xargs -r rpm -q --qf '%{NAME}\n')" || true
-        ;;
-    esac
+    ours[$pkg]=1
   done
-  while ((changed)); do
-    changed=0
-    for pkg in "${!removable[@]}"; do
-      for dependent in ${dependents[$pkg]:-}; do
-        if [[ -z "${removable[$dependent]:-}" ]]; then
-          unset "removable[$pkg]"
-          changed=1
-          break
-        fi
+  while IFS= read -r name; do
+    [[ -z "$name" ]] || auto[$name]=1
+  done < <(auto_installed_packages)
+  for pkg in "$@"; do
+    blocked=0
+    if [[ "$DISTRO_FAMILY" == apt ]]; then
+      for name in $(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p'); do
+        [[ -n "${ours[$name]:-}${auto[$name]:-}" ]] || blocked=1
       done
-    done
-  done
-  for pkg in "$@"; do
-    if [[ -n "${removable[$pkg]:-}" ]]; then
-      printf '%s\n' "$pkg"
     else
+      taken=()
+      queue=("$pkg")
+      while ((${#queue[@]} && !blocked)); do
+        name="${queue[0]}"
+        queue=("${queue[@]:1}")
+        [[ -v "dependents[$name]" ]] || dependents[$name]="$(rpm_dependents "$name")"
+        for dependent in ${dependents[$name]}; do
+          [[ -z "${taken[$dependent]:-}" ]] || continue
+          taken[$dependent]=1
+          queue+=("$dependent")
+          [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
+        done
+      done
+    fi
+    if ((blocked)); then
       kept+=("$pkg")
+    else
+      printf '%s\n' "$pkg"
     fi
   done
   ((${#kept[@]} == 0)) || log "Keeping packages that other programs need: ${kept[*]}" >&2

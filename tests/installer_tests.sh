@@ -659,24 +659,34 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 # --yes alone keeps them, as Enter at the question does.
 [[ -z "$(clean=0 clean_up apt cmake)" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
-# Right after an install the clean-up removes them also when rpm and apt name a package that needs
-# them: one that came in with them.
+# apt-get, dnf and zypper remove also what needs them, and what needs that. That may go if it came
+# in as a dependency, like what came in with them; not if the user installed it.
 # shellcheck disable=SC2016
-fake rpm 'case "$1 $2" in "-e --test") printf "error: Failed dependencies:\n\t%s is needed by (installed) cmake-data-3.31-1.fc43.noarch\n" "$3" >&2; exit 1 ;; "-q --qf") echo cmake-data ;; esac'
-grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
-# But not on openSUSE, where that can be what Quickshell runs on.
-[[ -z "$(clean_up zypper cmake)" ]]
+fake rpm 'case "$1 $2 $3" in
+  "-e --test cmake") needed_by=cmake-data ;;
+  "-e --test cmake-data") needed_by=kdevelop ;;
+  "-q --qf %{NAME}\n") echo "$4" | sed "s/-[0-9].*//"; exit ;;
+  *) exit ;;
+esac
+printf "error: Failed dependencies:\n\t%s is needed by (installed) %s-1-1.fc43.x86_64\n" "$3" "$needed_by" >&2
+exit 1'
+fake dnf "case \"\$*\" in *repoquery*) cat '$TMP_DIR/reasons' ;; *) echo dnf \"\$*\" >> '$TMP_DIR/removed' ;; esac"
+printf 'cmake-data Dependency\nkdevelop Dependency\n' > "$TMP_DIR/reasons"
+grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(earlier=cmake clean_up dnf jemalloc)"
+printf 'cmake-data Dependency\nkdevelop User\n' > "$TMP_DIR/reasons"
+[[ -z "$(clean_up dnf cmake)" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
+# Without the package manager's answer everything counts as installed by the user.
+[[ -z "$(clean_up zypper cmake)" ]]
 fake apt-get "case \"\$*\" in \"-s remove\"*) echo 'Remv cmake-data [3.31]' ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
+[[ -z "$(clean_up apt cmake)" ]]
+fake apt-mark 'echo cmake-data:amd64'
 grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
-# Not one an earlier run recorded that something installed since needs (git-lfs needs git): it
+# Not one an earlier run recorded that the user installed something for since (git-lfs needs git): it
 # stays in the record too.
 fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRemv git [2.47]\n' ;; \"-s remove\"*) ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == git ]]
-# Also when git-lfs came in as a dependency: what only recommends it is not in apt-get's list.
-fake apt-mark 'echo git-lfs:amd64'
-[[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 rm "$FAKE_BIN/apt-mark"
 # What could not be removed stays in the record, but not the runtime package that stays on purpose.
 fake apt-get "[ \"\$1\" = -s ] || exit 100"
@@ -690,7 +700,9 @@ grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 refute "pacman -Ru" "$uninstall_output"
 grep -Fq -- "Left installed (installed to build Flotsam): cli11" <<< "$uninstall_output"
-rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FAKE_BIN/zypper" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+fake dnf
+fake zypper
 
 # --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would
 # remove those programs with them. Here cava is needed by another program, and psmisc by cava.
@@ -721,8 +733,8 @@ fake apt-get 'case "$*" in
 esac'
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" "$ROOT/install.sh" --dry-run --uninstall --remove-deps --force)"
 grep -Fxq -- "  + sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y brightnessctl" <<< "$uninstall_output"
-# For real, not --dry-run: what stays is written back to the record, also a package needed by one
-# that came in as a dependency. It goes on with only the records left.
+# For real, not --dry-run: what stays is written back to the record. It goes on with only the records
+# left.
 cat > "$FAKE_BIN/sudo" <<'EOF'
 #!/bin/sh
 [ "$1" = -v ] && exit 0
@@ -731,7 +743,7 @@ exec "$@"
 EOF
 chmod +x "$FAKE_BIN/sudo"
 fake systemctl
-fake apt-mark 'echo psmisc-plugins'
+fake apt-mark
 fake apt-get 'case "$*" in
   "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;
   "-s remove psmisc") printf "Remv psmisc-plugins [1.0]\nRemv psmisc [23.7]\n" ;;
