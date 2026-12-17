@@ -167,6 +167,10 @@ grep -Fq -- "Tide Island Dependency Status" <<< "$check_output"
 grep -Fq -- "Core Runtime Dependencies" <<< "$check_output"
 grep -Fq -- "Feature-Specific Dependencies" <<< "$check_output"
 
+# Without cliphist only the clipboard history is missing.
+check_output="$(PATH="$(path_without cliphist)" "$ROOT/install.sh" --check-deps)"
+grep -Fq -- "cliphist               - Clipboard history (Optional, package: cliphist)" <<< "$check_output"
+
 # tuned-ppd provides power profiles; power-profiles-daemon would conflict with it.
 fake tuned-ppd
 check_output="$(PATH="$FAKE_BIN:$PATH" "$ROOT/install.sh" --check-deps)"

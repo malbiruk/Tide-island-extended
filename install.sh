@@ -997,9 +997,9 @@ check_dependencies() {
   check_tool "pactl" "libpulse / pulseaudio-utils" "PulseAudio / PipeWire event subscriber & volume mixer" 1
   check_tool "wl-copy" "wl-clipboard" "Wayland clipboard copy command" 1
   check_tool "wl-paste" "wl-clipboard" "Wayland clipboard paste command" 1
-  check_tool "cliphist" "cliphist" "Clipboard history manager daemon" 1
 
   printf '\nFeature-Specific Dependencies (Optional):\n'
+  check_feature "cliphist" "cliphist" "Clipboard history"
   check_feature "cava" "cava" "Audio visualizer bars next to the playing track"
   check_feature "fuser" "psmisc" "Camera & video device privacy tracking (/dev/video*)"
   check_feature "wf-recorder" "wf-recorder" "Screen recorder"
