@@ -472,6 +472,17 @@ old_install
 switch_output="$(XDG_CURRENT_DESKTOP=river WAYLAND_DISPLAY=wayland-1 switch)"
 grep -Fq -- "your compositor doesn't pass WAYLAND_DISPLAY to systemd" <<< "${switch_output#*installation completed}"
 refute "ExecCondition" "$switch_output"
+# Plain sway never starts graphical-session.target, so nothing starts the service at the next login:
+# the compositor's autostart must. Also when the service runs now.
+old_install
+systemctl_answers "is-active graphical-session.target=3"
+switch_output="$(XDG_CURRENT_DESKTOP=sway WAYLAND_DISPLAY=wayland-1 MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
+grep -Fq -- "exec flotsam" <<< "${switch_output#*installation completed}"
+old_install
+systemctl_answers
+switch_output="$(XDG_CURRENT_DESKTOP=sway WAYLAND_DISPLAY=wayland-1 MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
+refute "exec flotsam" "$switch_output"
+systemctl_answers "is-active flotsam.service=3"
 # On GNOME nobody is told to start it by hand.
 old_install
 switch_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-0 switch)"

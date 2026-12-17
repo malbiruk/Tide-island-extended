@@ -49,6 +49,7 @@ FLOTSAM_STARTED=0
 # How Flotsam starts if it doesn't run now, and that its service stays disabled: said at the end.
 START_NOTE=""
 SERVICE_NOTE=""
+LOGIN_NOTE=""
 NEW_BUILD_PACKAGES=()
 
 restore_service_after_error() {
@@ -69,6 +70,7 @@ print_start_hint() {
   ((FLOTSAM_STARTED)) \
     || printf '\n%s%s\n' "${STOPPED_ISLAND:+$STOPPED_ISLAND was stopped. }" "${START_NOTE:-Start Flotsam with: flotsam}"
   [[ -z "$SERVICE_NOTE" ]] || printf '\n%s\n' "$SERVICE_NOTE"
+  [[ -z "$LOGIN_NOTE" ]] || printf '\n%s\n' "$LOGIN_NOTE"
 }
 
 log() {
@@ -1230,6 +1232,8 @@ start_service() {
     START_NOTE="flotsam.service did not start: Flotsam can't run on GNOME"
   elif ((display)); then
     START_NOTE="flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
+  elif [[ -n "$LOGIN_NOTE" ]]; then
+    :
   elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     START_NOTE="flotsam.service can't start here, because your compositor doesn't pass WAYLAND_DISPLAY to systemd. Start flotsam from the compositor's autostart instead"
   else
@@ -1254,6 +1258,11 @@ configure_service() {
   if ! systemctl --user show-environment >/dev/null 2>&1; then
     START_NOTE="Start Flotsam with: flotsam (a systemd user session is not available)"
     return
+  fi
+
+  # Plain sway, for one, never starts graphical-session.target, which starts the service at login.
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]] && ! on_gnome && ! systemctl --user is-active --quiet graphical-session.target; then
+    LOGIN_NOTE="Your compositor doesn't start graphical-session.target, so the service won't start Flotsam when you log in. Start flotsam from the compositor's autostart, in sway's config with the line: exec flotsam"
   fi
 
   run systemctl --user daemon-reload
