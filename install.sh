@@ -46,6 +46,8 @@ OLD_SERVICE_ENABLED=0
 STOPPED_ISLAND=""
 OLD_PACKAGE=""
 FLOTSAM_STARTED=0
+# How Flotsam starts, said at the end.
+START_NOTE=""
 NEW_BUILD_PACKAGES=()
 
 restore_service_after_error() {
@@ -53,7 +55,7 @@ restore_service_after_error() {
   trap - ERR
   if ((SERVICE_WAS_ACTIVE)) && command -v systemctl >/dev/null 2>&1; then
     systemctl --user start flotsam.service >/dev/null 2>&1 || true
-  else
+  elif [[ -n "$STOPPED_ISLAND" ]]; then
     print_start_hint >&2
   fi
   exit "$status"
@@ -62,9 +64,10 @@ restore_service_after_error() {
 trap restore_service_after_error ERR
 
 print_start_hint() {
-  if [[ -n "$STOPPED_ISLAND" ]] && ((!FLOTSAM_STARTED && !UNINSTALL)); then
-    printf '\n%s was stopped. Start Flotsam with: flotsam\n' "$STOPPED_ISLAND"
-  fi
+  ((!UNINSTALL)) || return 0
+  local note="$START_NOTE"
+  ((FLOTSAM_STARTED)) || note="${STOPPED_ISLAND:+$STOPPED_ISLAND was stopped. }${START_NOTE:-Start Flotsam with: flotsam}"
+  [[ -z "$note" ]] || printf '\n%s\n' "$note"
 }
 
 log() {
@@ -1212,8 +1215,8 @@ print_old_name_hints() {
   [[ -z "$lines" ]] || printf 'Lines that still say tide-island:\n%s\n' "$lines"
 }
 
-# Started, or why not: the service's conditions skip it without a display and in desktops that have
-# their own panel.
+# Started, or START_NOTE says why not: the service's conditions skip it without a display and in
+# desktops that have their own panel.
 start_service() {
   # An island that kept crashing until now has used up its StartLimitBurst.
   run systemctl --user reset-failed flotsam.service 2>/dev/null || true
@@ -1221,13 +1224,13 @@ start_service() {
   if ((DRY_RUN)) || systemctl --user is-active --quiet flotsam.service; then
     FLOTSAM_STARTED=1
   elif on_gnome; then
-    warn "flotsam.service did not start: Flotsam can't run on GNOME"
+    START_NOTE="flotsam.service did not start: Flotsam can't run on GNOME"
   elif systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' >/dev/null; then
-    warn "flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
+    START_NOTE="flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
   elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-    warn "flotsam.service can't start here, because your compositor doesn't pass WAYLAND_DISPLAY to systemd. Start flotsam from the compositor's autostart instead"
+    START_NOTE="flotsam.service can't start here, because your compositor doesn't pass WAYLAND_DISPLAY to systemd. Start flotsam from the compositor's autostart instead"
   else
-    log "Flotsam starts the next time you log in to your desktop. If it doesn't, start flotsam from your compositor's autostart"
+    START_NOTE="Flotsam starts the next time you log in to your desktop. If it doesn't, start flotsam from your compositor's autostart"
   fi
 }
 
@@ -1242,11 +1245,11 @@ configure_service() {
   fi
 
   if ! command -v systemctl >/dev/null 2>&1; then
-    warn "systemctl was not found; start Flotsam manually with /usr/bin/flotsam"
+    START_NOTE="Start Flotsam with: flotsam (systemctl was not found)"
     return
   fi
   if ! systemctl --user show-environment >/dev/null 2>&1; then
-    warn "a systemd user session is not available; start Flotsam manually with /usr/bin/flotsam"
+    START_NOTE="Start Flotsam with: flotsam (a systemd user session is not available)"
     return
   fi
 
@@ -1254,7 +1257,7 @@ configure_service() {
   # Already enabled if Tide Island's service was.
   if ((FROM_OLD)); then
     if ((!OLD_SERVICE_ENABLED)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
-      log "Leaving the Flotsam user service disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
+      START_NOTE="The Flotsam user service stays disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
     fi
     if ((SERVICE_WAS_ACTIVE)); then
       start_service start
@@ -1263,7 +1266,7 @@ configure_service() {
     return
   fi
   if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
-    log "Leaving the Flotsam user service disabled; enable it with: systemctl --user enable --now flotsam.service"
+    START_NOTE="The Flotsam user service stays disabled; enable it with: systemctl --user enable --now flotsam.service"
     if ((SERVICE_WAS_ACTIVE)); then
       start_service start
       SERVICE_WAS_ACTIVE=0

@@ -263,8 +263,13 @@ mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 fake systemctl 'case "$*" in *is-enabled*) exit 1 ;; esac'
 service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
   "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell)"
-grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "$service_output"
+grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "${service_output#*installation completed}"
 refute "+ systemctl --user enable" "$service_output"
+# Without the service it says how Flotsam starts.
+fake systemctl 'case "$*" in *is-active*) exit 1 ;; esac'
+service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
+  "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell --no-service)"
+grep -Fxq -- "Start Flotsam with: flotsam" <<< "${service_output#*installation completed}"
 # It starts an enabled one again also from a shell of su or sudo -u, which has no XDG_RUNTIME_DIR.
 # shellcheck disable=SC2016
 fake systemctl '[ -d "$XDG_RUNTIME_DIR" ]'
@@ -311,7 +316,7 @@ grep -Fq -- "$TMP_DIR/config/sway/config:1:bindsym Mod4+c exec quickshell ipc -p
 rm "$wants/tide-island.service"
 fake systemctl 'case "$*" in *is-enabled*|*is-active*) exit 1 ;; esac'
 update_output="$(update)"
-grep -Fq -- "Leaving the Flotsam user service disabled, as Tide Island's was" <<< "$update_output"
+grep -Fq -- "The Flotsam user service stays disabled, as Tide Island's was" <<< "${update_output#*installation completed}"
 refute "+ systemctl --user enable" "$update_output"
 refute "+ systemctl --user start" "$update_output"
 in_order "$update_output" "systemctl --user disable --now tide-island.service" "sudo rm -rf -- $old_state"
@@ -375,7 +380,7 @@ switch() {
   : > "$TMP_DIR/calls"
   # shellcheck disable=SC2016
   XDG_CONFIG_HOME="$TMP_DIR/config/" bash -c 'source "$1"; FROM_OLD=1
-    stop_old_island; configure_service; remove_old_install; print_start_hint; print_old_name_hints' _ "$ROOT/install.sh" 2>&1
+    stop_old_island; configure_service; remove_old_install; echo "installation completed"; print_start_hint; print_old_name_hints' _ "$ROOT/install.sh" 2>&1
 }
 calls() { cat "$TMP_DIR/calls"; }
 old_install() {
@@ -446,23 +451,23 @@ in_order "$(sed 's/^/  + /' "$TMP_DIR/calls")" "systemctl --user reset-failed fl
 old_install
 systemctl_answers "is-active flotsam.service=3"
 switch_output="$(XDG_CURRENT_DESKTOP=KDE MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
-grep -Fq -- "flotsam.service did not start" <<< "$switch_output"
-grep -Fq -- "ExecCondition=" <<< "$switch_output"
+grep -Fq -- "flotsam.service did not start" <<< "${switch_output#*installation completed}"
+grep -Fq -- "ExecCondition=" <<< "${switch_output#*installation completed}"
 # One that a compositor started from a TTY never tells its display needs the compositor's autostart.
 old_install
 switch_output="$(XDG_CURRENT_DESKTOP=river WAYLAND_DISPLAY=wayland-1 switch)"
-grep -Fq -- "your compositor doesn't pass WAYLAND_DISPLAY to systemd" <<< "$switch_output"
+grep -Fq -- "your compositor doesn't pass WAYLAND_DISPLAY to systemd" <<< "${switch_output#*installation completed}"
 refute "ExecCondition" "$switch_output"
 # On GNOME nobody is told to start it by hand.
 old_install
 switch_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-0 switch)"
-grep -Fq -- "flotsam.service did not start: Flotsam can't run on GNOME" <<< "$switch_output"
+grep -Fq -- "flotsam.service did not start: Flotsam can't run on GNOME" <<< "${switch_output#*installation completed}"
 refute "ExecCondition" "$switch_output"
 # Without a desktop session (SSH, a TTY) it has nothing to start in yet.
 old_install
 switch_output="$(XDG_CURRENT_DESKTOP='' WAYLAND_DISPLAY='' switch)"
-grep -Fq -- "Flotsam starts the next time you log in" <<< "$switch_output"
-refute "Warning: flotsam.service" "$switch_output"
+grep -Fq -- "Flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
+refute "flotsam.service" "$switch_output"
 # An island started outside systemd is stopped, and nothing starts Flotsam: say how to.
 old_install
 systemctl_answers "show-environment=1"
