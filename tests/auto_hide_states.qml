@@ -53,9 +53,13 @@ ShellRoot {
             [500, () => { check(shown(), "covered with the pointer on it: stays"); watch().pointerInside = false; }],
             [100, () => check(shown(), "pointer gone: waits for the delay")],
             [350, () => { check(!shown(), "pointer gone: hides after the delay"); cover(false); }],
-            [50, () => { check(shown(), "uncovered: back"); cover(true); }],
+            [50, () => {
+                check(shown() && island.autoHideProgress > 0.5, "uncovered: back, fast at first");
+                cover(true);
+            }],
             [50, () => {
                 check(!shown(), "covered: hides at once, not after the delay");
+                check(island.autoHideProgress > 0.5, "covered: slides away slowly at first");
                 check(island.autoHideRevealHeight === (island.outputBeyondEdge ? 10 : 2), "covered: a 2 px reveal strip, 10 with a screen beyond the edge");
             }],
             [250, () => { check(island.autoHideProgress === 0, "covered: slid out"); cover(false); }],
