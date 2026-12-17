@@ -293,6 +293,19 @@ private slots:
         QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
     }
 
+    // Another kind of event would not mean that nothing is covered.
+    void aLineWithoutStateIsSkipped()
+    {
+        FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kMaximized)});
+        const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
+        QVERIFY(source);
+        QSignalSpy changed(source.get(), &CoverSource::changed);
+        driftwm.send("{\"Bindings\":{}}\n");
+        QTest::qWait(100);
+        QCOMPARE(changed.count(), 0);
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
+    }
+
     void ackAndStateInOneRead()
     {
         FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kMaximized)});

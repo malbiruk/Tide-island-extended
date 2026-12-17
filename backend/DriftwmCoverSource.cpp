@@ -138,6 +138,8 @@ void DriftwmCoverSource::parseNewest()
         return;
     const QJsonObject event = QJsonDocument::fromJson(std::exchange(m_newest, {})).object();
     m_throttle.start();
+    if (!event.contains(QLatin1String("State")))
+        return;
     const Screens next = screens(event.value(QLatin1String("State")).toObject());
     if (next == m_screens)
         return;
