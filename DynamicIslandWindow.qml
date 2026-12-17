@@ -2540,7 +2540,9 @@ PanelWindow {
                 iconFontFamily: root.iconFontFamily
                 textPixelSize: root.bodyFontSize
                 minimumCenterWidth: userConfig.islandWidth
-                roomLeftOfClock: (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100 - 16
+                // The screen's width only until the window has its own, narrower beside a side bar.
+                roomLeftOfClock: (root.screen && !root.backingWindowVisible ? root.screen.width : root.width)
+                    * userConfig.islandPositionX / 100 - 16
                 centerShift: mainCapsule.centerShift
                 musicVisible: islandContainer.restingMusicVisible
                 musicText: mediaController.restingText
