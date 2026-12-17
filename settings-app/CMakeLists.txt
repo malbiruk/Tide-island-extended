@@ -94,11 +94,6 @@ install(TARGETS flotsam-settings
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/FlotsamSettings
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/qt6/qml
-    PATTERN "*.qrc" EXCLUDE
-)
-
 install(FILES flotsam-settings.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )

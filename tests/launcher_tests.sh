@@ -64,6 +64,18 @@ env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 "$TOOLS/bash" -c 'SYSTEMD_EXEC_PID=$$ exec
 [[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $FLOTSAM_QML_PATH call island show" ]] \
   || fail "the service started a second island: $(cat "$QUICKSHELL_LOG")"
 
+# Quickshell finds IslandBackend in flotsam's own lib folder of the prefix the launcher is in.
+PREFIX="$TMP_DIR/prefix"
+mkdir -p "$PREFIX/bin" "$TMP_DIR/import-fake"
+cp "$LAUNCHER" "$PREFIX/bin/flotsam"
+# shellcheck disable=SC2016 # The fake expands its own variable.
+printf '#!/bin/bash\n[[ "$1" != ipc ]] || exit 1\necho "$QML_IMPORT_PATH" > "%s"\n' "$TMP_DIR/import-path" \
+  > "$TMP_DIR/import-fake/quickshell"
+chmod +x "$TMP_DIR/import-fake/quickshell"
+env -u QML_IMPORT_PATH PATH="$TMP_DIR/import-fake:$TOOLS" "$TOOLS/bash" "$PREFIX/bin/flotsam"
+[[ "$(cat "$TMP_DIR/import-path")" =~ ^$PREFIX/lib[^:]*/flotsam/qml$ ]] \
+  || fail "unexpected QML_IMPORT_PATH: $(cat "$TMP_DIR/import-path")"
+
 status=0
 error="$(launch "$TOOLS" 2>&1)" || status=$?
 ((status == 127)) || fail "exit code $status without quickshell, expected 127"

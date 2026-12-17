@@ -23,16 +23,7 @@ fi
 LAUNCHER_PATH="$(readlink -f "$0")"
 INSTALL_PREFIX="$(dirname "$(dirname "$LAUNCHER_PATH")")"
 QML_PATH="${FLOTSAM_QML_PATH:-$INSTALL_PREFIX/share/flotsam}"
-QML_MODULE_PATH="$INSTALL_PREFIX/@CMAKE_INSTALL_LIBDIR@/qt6/qml"
-if [[ "$QML_MODULE_PATH" == *"@CMAKE_INSTALL_LIBDIR@"* ]]; then
-  if [[ -d "$INSTALL_PREFIX/lib/qt6/qml" ]]; then
-    QML_MODULE_PATH="$INSTALL_PREFIX/lib/qt6/qml"
-  elif [[ -d "$INSTALL_PREFIX/lib64/qt6/qml" ]]; then
-    QML_MODULE_PATH="$INSTALL_PREFIX/lib64/qt6/qml"
-  else
-    QML_MODULE_PATH="${FLOTSAM_QML_MODULE_PATH:-}"
-  fi
-fi
+QML_MODULE_PATH="$INSTALL_PREFIX/@CMAKE_INSTALL_LIBDIR@/flotsam/qml"
 
 # Programs the shell starts for you get your own values of these back (see ScopedLaunch.h).
 export FLOTSAM_LAUNCHER=1

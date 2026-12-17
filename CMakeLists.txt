@@ -356,11 +356,11 @@ qt_add_qml_module(IslandBackend
         "${XDG_ACTIVATION_CODE}"
 )
 
-# The QML plugin is installed below lib/qt6/qml/IslandBackend while its backing
-# library lives directly in lib. Keep installed packages independent of the
-# build tree and make the relationship relocatable.
+# The QML plugin is installed below lib/flotsam/qml/IslandBackend while its backing
+# library lives in lib/flotsam, out of the shared Qt directories. Keep installed packages
+# independent of the build tree and make the relationship relocatable.
 set_target_properties(IslandBackendplugin PROPERTIES
-    INSTALL_RPATH "\$ORIGIN/../../.."
+    INSTALL_RPATH "\$ORIGIN/../.."
 )
 
 target_include_directories(IslandBackend PRIVATE
@@ -396,14 +396,14 @@ install(DIRECTORY qml
         PATTERN "*.js"
 )
 
-# Install IslandBackend backing library to /usr/lib
+# Install IslandBackend backing library to /usr/lib/flotsam
 install(TARGETS IslandBackend
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/flotsam
 )
 
-# Install IslandBackend plugin to Qt6 QML directory
+# Install IslandBackend plugin to flotsam's QML directory, which the launcher imports
 install(TARGETS IslandBackendplugin
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/qt6/qml/IslandBackend
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/flotsam/qml/IslandBackend
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
@@ -411,7 +411,7 @@ install(TARGETS IslandBackendplugin
 install(FILES 
     ${CMAKE_CURRENT_BINARY_DIR}/IslandBackend/qmldir
     ${CMAKE_CURRENT_BINARY_DIR}/IslandBackend/IslandBackend.qmltypes
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/qt6/qml/IslandBackend
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/flotsam/qml/IslandBackend
 )
 
 

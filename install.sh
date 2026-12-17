@@ -894,7 +894,7 @@ remove_manifest_files() {
 remove_empty_directories() {
   local dir
   for dir in "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/libexec/flotsam" \
-      "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/FlotsamSettings; do
+      "$PREFIX"/lib{*,/*}/flotsam; do
     if [[ -d "$dir" ]]; then
       run sudo find "$dir" -depth -type d -empty -delete
     fi
