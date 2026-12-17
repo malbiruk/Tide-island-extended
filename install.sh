@@ -212,6 +212,20 @@ confirm() {
   [[ "$answer" == "y" || "$answer" == "Y" ]] || die "installation canceled"
 }
 
+# Systems the installer can't serve, refused before anything is installed.
+check_supported_system() {
+  [[ ! -e "${TIDE_INSTALLER_OSTREE_MARKER:-/run/ostree-booted}" ]] \
+    || die "/usr is read-only here (Silverblue, Bazzite, ...): not supported"
+  if [[ "$DISTRO_FAMILY" == "apt" ]] && ((INSTALL_DEPENDENCIES)); then
+    local qt
+    qt="$(LC_ALL=C apt-cache policy qt6-base-dev 2>/dev/null | sed -n 's/^  Candidate: //p')" || true
+    qt="${qt#*:}"
+    qt="${qt%%[-+~]*}"
+    [[ ! "$qt" =~ ^[0-9] ]] || version_at_least "$qt" "6.6.0" \
+      || die "Qt $qt is too old: Debian 12, Ubuntu 24.04 and older: not supported"
+  fi
+}
+
 require_regular_user() {
   if ((EUID == 0 && !DRY_RUN)); then
     die "run this installer as your regular desktop user, not as root"
@@ -1141,6 +1155,7 @@ main() {
     return
   fi
 
+  check_supported_system
   require_regular_user
   package_install_conflict
   check_packaged_quickshell

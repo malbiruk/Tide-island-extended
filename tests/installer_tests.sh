@@ -6,6 +6,7 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 FAKE_BIN="$TMP_DIR/bin"
 mkdir "$FAKE_BIN"
+export TIDE_INSTALLER_OSTREE_MARKER="$TMP_DIR/ostree-booted"
 
 # fake <command> [script]: a command in FAKE_BIN that runs the script (default: succeed).
 fake() {
@@ -17,6 +18,7 @@ fake() {
 export TIDE_INSTALLER_STATE_DIR="$TMP_DIR/state"
 export PATH="$FAKE_BIN:$PATH"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
+fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
 
 # The output must not contain the text.
 refute() {
@@ -94,6 +96,7 @@ run_failure_case() {
     exit 1
   fi
   grep -Fq -- "$expected" <<< "$output"
+  refute "  + " "$output"
 }
 
 bash -n "$ROOT/install.sh"
@@ -119,6 +122,18 @@ refute " quickshell" "$(arch_install_command "$PATH")"
 
 run_failure_case unknown "6.8.0" "unsupported distribution 'void'" --force
 run_failure_case ubuntu "6.4.2" "Qt 6.4.2 is too old" --skip-deps --force
+# apt-cache answers in the user's language unless LC_ALL=C.
+# shellcheck disable=SC2016
+fake apt-cache 'if [ "${LC_ALL:-}" = C ]; then
+  printf "qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.4.2+dfsg-21.1build5\n"
+else
+  printf "qt6-base-dev:\n  Installiert:           (keine)\n  Installationskandidat: 6.4.2+dfsg-21.1build5\n"
+fi'
+LANG=de_DE.UTF-8 run_failure_case ubuntu "6.8.0" "Ubuntu 24.04 and older: not supported" --force
+fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
+touch "$TIDE_INSTALLER_OSTREE_MARKER"
+run_failure_case fedora "6.8.0" "/usr is read-only here" --force
+rm "$TIDE_INSTALLER_OSTREE_MARKER"
 # A packaged Quickshell older than 0.3.0 (Fedora 45 has 0.2.1) is refused; an own build would be rebuilt instead.
 fake quickshell 'echo "quickshell 0.2.1, revision dacfa9d, distributed by: Fedora"'
 run_failure_case fedora "6.8.0" "Quickshell 0.2.1 ($FAKE_BIN/quickshell) is older than 0.3.0" --force
