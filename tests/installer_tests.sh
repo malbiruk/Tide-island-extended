@@ -452,7 +452,7 @@ refute "hunter2" "$switch_output"
 refute "userconfig.json" "$switch_output"
 grep -Fq -- "$TMP_DIR/config/tide-island-scripts/lock.sh:1:" <<< "$switch_output"
 refute "notes.conf" "$switch_output"
-# Also one that systemd no longer starts, because it crashed too often in the last minute.
+# Also one that systemd no longer starts, because it crashed too often just before.
 old_install
 ln -s /usr/lib/systemd/user/tide-island.service "$wants/tide-island.service"
 systemctl_answers
