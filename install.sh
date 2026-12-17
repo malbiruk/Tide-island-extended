@@ -253,7 +253,7 @@ package_install_conflict() {
     die "the pacman/AUR flotsam package is installed; remove it first (e.g. sudo pacman -R flotsam) or use --force"
   fi
   if command -v dpkg-query >/dev/null 2>&1 \
-      && dpkg-query -W -f='${Status}' flotsam 2>/dev/null | grep -q 'install ok installed'; then
+      && dpkg-query -W -f='${Status}' flotsam 2>/dev/null | grep 'install ok installed' >/dev/null; then
     die "a dpkg-managed flotsam package is installed; remove it first (or use --force)"
   fi
   if command -v rpm >/dev/null 2>&1 && rpm -q flotsam >/dev/null 2>&1; then
@@ -268,7 +268,7 @@ is_package_installed() {
       pacman -Q "$package" >/dev/null 2>&1
       ;;
     apt)
-      dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'
+      dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep 'install ok installed' >/dev/null
       ;;
     dnf|zypper)
       rpm -q "$package" >/dev/null 2>&1
@@ -294,9 +294,10 @@ is_package_available() {
       rpm -q "$package" >/dev/null 2>&1 || dnf -q list "$package" >/dev/null 2>&1
       ;;
     zypper)
+      # Not grep -q, which stops reading: see apt.
       rpm -q "$package" >/dev/null 2>&1 \
         || zypper --xmlout --non-interactive search --match-exact --type package "$package" 2>/dev/null \
-          | grep -Fq "name=\"$package\""
+          | grep -F "name=\"$package\"" >/dev/null
       ;;
     *)
       return 0

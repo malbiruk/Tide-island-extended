@@ -151,6 +151,12 @@ esac'
 LC_ALL='' LANG=de_DE.UTF-8 bash -c 'source "$1"; DISTRO_FAMILY=apt; is_package_available libqt6svg6 && ! is_package_available polkit-1' \
   _ "$ROOT/install.sh"
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
+# Like apt-cache, zypper goes on writing after the match.
+fake rpm 'exit 1'
+fake zypper 'printf "<solvable name=\"cava\"/>\n"; sleep 0.2; printf "</solvable-list>\n"'
+# shellcheck disable=SC2016
+bash -c 'source "$1"; DISTRO_FAMILY=zypper; is_package_available cava' _ "$ROOT/install.sh"
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/zypper"
 touch "$FLOTSAM_INSTALLER_OSTREE_MARKER"
 run_failure_case fedora "6.8.0" "/usr is read-only here" --force
 rm "$FLOTSAM_INSTALLER_OSTREE_MARKER"
