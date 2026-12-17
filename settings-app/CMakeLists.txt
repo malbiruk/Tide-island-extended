@@ -95,12 +95,10 @@ qt_add_qml_module(flotsam-settings
         ToggleSwitch.qml
         ChoiceButtons.qml
         PushButton.qml
-        General.qml
-        WallpaperSettings.qml
-        TlpSettings.qml
-        WeatherSettings.qml
-        FontSettings.qml
-        Interaction.qml
+        LookPage.qml
+        BehaviorPage.qml
+        WhatItShowsPage.qml
+        SystemPage.qml
 )
 
 install(TARGETS flotsam-settings

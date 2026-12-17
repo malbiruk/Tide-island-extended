@@ -7,7 +7,6 @@ Row {
     // { label, value } each.
     property var options: []
     property var selected
-    property int buttonWidth: 74
 
     signal chosen(var value)
 
@@ -22,7 +21,7 @@ Row {
             required property var modelData
             readonly property bool selected: group.selected === modelData.value
 
-            width: Math.max(group.buttonWidth, label.implicitWidth + 24)
+            width: Math.max(74, label.implicitWidth + 24)
             height: 36
             radius: 7
             color: selected ? Theme.cardBgColor

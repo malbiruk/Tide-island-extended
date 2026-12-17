@@ -1,0 +1,145 @@
+import QtQuick
+import FlotsamSettings 1.0
+
+PagePanel {
+    title: "Look"
+
+    SectionCard {
+        title: "Island"
+
+        ChoiceRow {
+            title: "Screen Edge"
+            help: "Where the island sits"
+            keyName: "islandEdge"
+            options: [
+                { label: "Top", value: "top" },
+                { label: "Bottom", value: "bottom" }
+            ]
+        }
+
+        NumberRow {
+            title: "Width"
+            help: "Width while it shows only the clock"
+            keyName: "islandWidth"
+            unit: "px"
+        }
+
+        NumberRow {
+            title: "Height"
+            help: "Height while nothing is open"
+            keyName: "islandHeight"
+            unit: "px"
+        }
+
+        NumberRow {
+            title: "Horizontal Position"
+            help: "Where the island's center sits, left (0 %) to right (100 %)"
+            keyName: "islandPositionX"
+            minimum: 0
+            maximum: 100
+            unit: "%"
+        }
+
+        NumberRow {
+            title: "Gap to Edge"
+            help: "Space between the island and the screen edge"
+            keyName: "islandTopMargin"
+            minimum: 0
+            unit: "px"
+        }
+
+        NumberRow {
+            title: "Background Opacity"
+            help: "0 % is see-through, 100 % is solid"
+            keyName: "islandBackgroundOpacity"
+            minimum: 0
+            maximum: 100
+            unit: "%"
+        }
+
+        SwitchRow {
+            title: "Background Blur"
+            help: "Blur what is behind the island and its panels. No effect at 0 or 100 % opacity."
+            keyName: "islandBlurEnabled"
+        }
+    }
+
+    SectionCard {
+        title: "Clock"
+
+        ChoiceRow {
+            title: "Format"
+            help: "How the island writes the time"
+            keyName: "clockFormat"
+            options: [
+                { label: "12 hour", value: "12" },
+                { label: "24 hour", value: "24" }
+            ]
+        }
+    }
+
+    SectionCard {
+        title: "Colors"
+
+        SwitchRow {
+            title: "Use a Palette File"
+            help: "Take the island's colors from a file, for example one that a wallpaper tool writes"
+            keyName: "colorPaletteEnabled"
+        }
+
+        TextRow {
+            title: "Palette File"
+            help: "A JSON file with colors. Empty means colors.json in the settings folder."
+            keyName: "colorsFilePath"
+            placeholder: backend.configDir + "/colors.json"
+        }
+    }
+
+    SectionCard {
+        title: "Fonts"
+
+        TextRow {
+            title: "Text"
+            help: "Font of most text"
+            keyName: "textFontFamily"
+            placeholder: "Sans Serif"
+        }
+
+        TextRow {
+            title: "Headings"
+            help: "Font of titles"
+            keyName: "heroFontFamily"
+            placeholder: "Sans Serif"
+        }
+
+        TextRow {
+            title: "Clock"
+            help: "Font of the time on the island"
+            keyName: "timeFontFamily"
+            placeholder: "Sans Serif"
+        }
+
+        TextRow {
+            title: "Icons"
+            help: "Font of the icons. It has to be a Nerd Font, which contains them."
+            keyName: "iconFontFamily"
+            placeholder: "JetBrainsMono Nerd Font"
+        }
+
+        NumberRow {
+            title: "Text Size"
+            help: "Size of the time, song titles and other text on the island"
+            keyName: "bodyFontSize"
+            maximum: 200
+            unit: "px"
+        }
+
+        NumberRow {
+            title: "Icon Size"
+            help: "Size of larger icons, such as the one shown when the volume changes"
+            keyName: "iconFontSize"
+            maximum: 200
+            unit: "px"
+        }
+    }
+}

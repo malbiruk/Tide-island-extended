@@ -16,8 +16,8 @@
 #include <memory>
 
 namespace {
-const QStringList pageFiles{QStringLiteral("General"), QStringLiteral("WallpaperSettings"), QStringLiteral("FontSettings"),
-                            QStringLiteral("Interaction")};
+const QStringList pageFiles{QStringLiteral("LookPage"), QStringLiteral("BehaviorPage"), QStringLiteral("WhatItShowsPage"),
+                            QStringLiteral("SystemPage")};
 // The island turns these into something else; the app shows the text in the file.
 const QStringList rawTexts{QStringLiteral("idleInhibitCommand"), QStringLiteral("lockCommand"), QStringLiteral("avatarPath")};
 
@@ -141,6 +141,7 @@ private slots:
 
     void init()
     {
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("Binding loop")));
         m_config = std::make_unique<QTemporaryDir>();
         QVERIFY(m_config->isValid());
         qputenv("XDG_CONFIG_HOME", m_config->path().toUtf8());
@@ -185,7 +186,7 @@ private slots:
     void controlsWriteWhatTheIslandReads()
     {
         // Every row usable.
-        const QByteArray config = R"({"islandAutoHideEnabled": true, "powerProfileDriver": "tlp"})";
+        const QByteArray config = R"({"islandAutoHideEnabled": true, "powerProfileDriver": "tlp", "avatarPath": "/a.png"})";
         QVERIFY(writeConfig(config));
         App app;
         QVERIFY2(app.error.isEmpty(), qPrintable(app.error));

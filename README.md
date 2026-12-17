@@ -285,7 +285,7 @@ in. `covered(output, area)` says whether a window covers that rectangle on that 
 the compositor doesn't know that output yet, and `changed()` is emitted when the answer may have changed. The 80 ms and 400 ms delays before
 hiding and showing are added for every source. Last, name your compositor in the three texts that name driftwm: the start of
 [Compositor support](#compositor-support), the auto-hide entry in [Configuration](#configuration) and the mode's description in
-`settings-app/Interaction.qml`.
+`settings-app/BehaviorPage.qml`.
 
 <br>
 
@@ -406,7 +406,7 @@ Search `Flotsam Settings` in any application launcher, or run:
 flotsam-settings
 ```
 
-- **Interaction**: Left, middle and right click actions for the clock area of the island (e.g. Control Center, Clipboard History, or None). The bell, battery and music sections always open the notification center, the battery popup and the player.
+- **Mouse** (the Behavior page): Left, middle and right click actions for the clock area of the island (e.g. Control Center, Clipboard History, or None). The bell, battery and music sections always open the notification center, the battery popup and the player.
 - **Weather**: Configure auto-detection or custom city name, temperature units (°C or °F), and refresh interval.
 - **Calendar**: Quick month view with week numbers and relative date indicators. Click the date in the Control Center or use `quickshell ipc -p /usr/share/flotsam call tide toggleCalendar`; the scroll wheel / arrow keys browse months, `Home` returns to today and `Esc` closes.
 - **Screen Recorder**:

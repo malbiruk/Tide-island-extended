@@ -7,6 +7,8 @@ ApplicationWindow {
     visible: true
     width: 1000
     height: 600
+    minimumWidth: 800
+    minimumHeight: 500
     title: "Flotsam Settings"
     color: Theme.totalBgColor
     palette.window: Theme.totalBgColor
@@ -20,7 +22,7 @@ ApplicationWindow {
     palette.highlightedText: Theme.buttonTextColor
     palette.placeholderText: Theme.subtleTextColor
 
-    property int currentPage: 1
+    property int currentPage: 0
 
     onActiveChanged: {
         if (active)
@@ -104,106 +106,34 @@ ApplicationWindow {
             }
         }
 
-        Text{
-            id: islandButton
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 210
-            color: currentPage === 1 ? Theme.selectedColor : Theme.textColor
-            text: islandButtonText.width > mainSplitLine.x ? "G" : "General"
-            font.family: Theme.titleFontFamily
-            font.pixelSize: 23
+        Repeater {
+            model: pages.children
 
-            TextMetrics {
-                id: islandButtonText
-                font: islandButton.font
-                text: "General"
-            }
+            Text {
+                id: pageButton
 
-            Behavior on color {ColorAnimation{ duration:Theme.animationDuration}}
+                required property int index
+                required property Item modelData
 
-            MouseArea{
-                anchors.fill:parent
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 210 + 55 * index
+                color: window.currentPage === index ? Theme.selectedColor : Theme.textColor
+                text: pageTitle.width > mainSplitLine.x ? pageTitle.text.charAt(0) : pageTitle.text
+                textFormat: Text.PlainText
+                font.family: Theme.titleFontFamily
+                font.pixelSize: 23
 
-                onClicked: {
-                    currentPage = 1
+                TextMetrics {
+                    id: pageTitle
+                    font: pageButton.font
+                    text: pageButton.modelData.title
                 }
-            }
-        }
 
-        Text{
-            id: wallpaperButton
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 265
-            color: currentPage === 2 ? Theme.selectedColor : Theme.textColor
-            text: wallpaperButtonText.width > mainSplitLine.x ? "C" : "Colors"
-            font.family: Theme.titleFontFamily
-            font.pixelSize: 23
+                Behavior on color { ColorAnimation { duration: Theme.animationDuration } }
 
-            TextMetrics {
-                id: wallpaperButtonText
-                font: wallpaperButton.font
-                text: "Colors"
-            }
-
-            Behavior on color {ColorAnimation{ duration:Theme.animationDuration}}
-
-            MouseArea{
-                anchors.fill:parent
-
-                onClicked: {
-                    currentPage = 2
-                }
-            }
-        }
-
-        Text{
-            id: fontButton
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 320
-            color: currentPage === 3 ? Theme.selectedColor : Theme.textColor
-            text: fontButtonText.width > mainSplitLine.x ? "F" : "Font"
-            font.family: Theme.titleFontFamily
-            font.pixelSize: 23
-
-            TextMetrics {
-                id: fontButtonText
-                font: fontButton.font
-                text: "Font"
-            }
-
-            Behavior on color {ColorAnimation{ duration:Theme.animationDuration}}
-
-            MouseArea{
-                anchors.fill:parent
-
-                onClicked: {
-                    currentPage = 3
-                }
-            }
-        }
-
-        Text{
-            id: interactionButton
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 375
-            color: currentPage === 5 ? Theme.selectedColor : Theme.textColor
-            text: interactionButtonText.width > mainSplitLine.x ? "I" : "Interaction"
-            font.family: Theme.titleFontFamily
-            font.pixelSize: 23
-
-            TextMetrics {
-                id: interactionButtonText
-                font:interactionButton.font
-                text: "Interaction"
-            }
-
-            Behavior on color {ColorAnimation{ duration:Theme.animationDuration}}
-
-            MouseArea{
-                anchors.fill:parent
-
-                onClicked: {
-                    currentPage = 5
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: window.currentPage = pageButton.index
                 }
             }
         }
@@ -239,26 +169,26 @@ ApplicationWindow {
 
 
     Item{
-        id: page
+        id: pages
         anchors.left: mainSplitLine.right
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
-        General {
+        LookPage {
+            shown: window.currentPage === 0
+        }
+
+        BehaviorPage {
             shown: window.currentPage === 1
         }
 
-        WallpaperSettings {
+        WhatItShowsPage {
             shown: window.currentPage === 2
         }
 
-        FontSettings {
+        SystemPage {
             shown: window.currentPage === 3
-        }
-
-        Interaction {
-            shown: window.currentPage === 5
         }
     }
 

@@ -7,7 +7,6 @@ Flickable {
 
     property string title: ""
     property bool shown: true
-    property int titleGap: 40
     default property alias cards: column.data
 
     anchors.fill: parent
@@ -51,7 +50,7 @@ Flickable {
         id: column
 
         x: 30
-        y: heading.y + heading.height + page.titleGap
+        y: heading.y + heading.height + 40
         width: page.width - 70
         spacing: 34
     }

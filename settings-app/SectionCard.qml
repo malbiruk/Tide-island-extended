@@ -6,8 +6,6 @@ Column {
     id: section
 
     property string title: ""
-    property int padding: 18
-    property int gap: 16
     default property alias rows: rowColumn.data
 
     width: parent ? parent.width : 0
@@ -24,7 +22,7 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: rowColumn.height + 2 * section.padding
+        height: rowColumn.height + 36
         radius: 16
         color: Theme.cardBgColor
         border.width: 1
@@ -34,9 +32,9 @@ Column {
             id: rowColumn
 
             x: 18
-            y: section.padding
+            y: 18
             width: parent.width - 36
-            spacing: section.gap
+            spacing: 33 // The rows draw a line in the middle.
         }
     }
 }

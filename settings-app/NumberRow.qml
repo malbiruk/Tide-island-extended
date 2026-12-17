@@ -8,7 +8,7 @@ SettingRow {
     property int maximum: 1000
 
     ConfigTextField {
-        width: 100
+        width: 72
         savedText: String(UserConfig[row.keyName])
         inputMethodHints: Qt.ImhDigitsOnly
         validator: RegularExpressionValidator { regularExpression: /\d{1,4}/ }
