@@ -55,18 +55,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Theme.animationDuration } }
     Behavior on border.color { ColorAnimation { duration: Theme.animationDuration } }
 
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -3
-        z: -1
-        radius: control.radius + 3
-        color: "transparent"
-        border.width: 3
-        border.color: Theme.focusRingColor
-        opacity: field.activeFocus ? 1 : 0
-
-        Behavior on opacity { NumberAnimation { duration: Theme.animationDuration } }
-    }
+    FocusRing { shown: field.activeFocus }
 
     HoverHandler {
         id: hoverHandler

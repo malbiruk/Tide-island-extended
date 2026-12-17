@@ -5,6 +5,7 @@ SettingRow {
     id: row
 
     ToggleSwitch {
+        Accessible.name: row.title
         checked: UserConfig[row.keyName] === true
         onToggled: checked => ConfigStore.write(row.keyName, checked)
     }

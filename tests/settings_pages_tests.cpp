@@ -1,6 +1,7 @@
 #include "UserConfigBackend.h"
 #include "backend.hpp"
 
+#include <QAccessible>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -514,6 +515,24 @@ private slots:
         QCOMPARE(island->islandHeight(), 70);
         window->setProperty("currentPage", 1);
         QCOMPARE(island->islandHeight(), 55);
+    }
+
+    void switchWithTheKeyboard()
+    {
+        QVERIFY(writeConfig("{}"));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        QQuickItem *row = app.row(QStringLiteral("lyricsEnabled"));
+        app.showPageOf(row);
+        QTest::keyClick(&app.window, Qt::Key_Tab);
+        QTest::keyClick(&app.window, Qt::Key_Space);
+        QVERIFY(app.island()->lyricsEnabled());
+
+        const QAccessibleInterface *access = QAccessible::queryAccessibleInterface(App::controls(row).first());
+        QVERIFY(access);
+        QCOMPARE(access->role(), QAccessible::CheckBox);
+        QCOMPARE(access->text(QAccessible::Name), QStringLiteral("Synced Lyrics"));
+        QVERIFY(access->state().checked);
     }
 
     void autoHideModes_data()

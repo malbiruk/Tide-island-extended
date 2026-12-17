@@ -40,15 +40,7 @@ NumberRow {
                 color: Theme.accentColor
             }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -3
-                radius: 15
-                color: "transparent"
-                border.width: 3
-                border.color: Theme.focusRingColor
-                visible: slider.visualFocus
-            }
+            FocusRing { shown: slider.visualFocus }
         }
 
         handle: Rectangle {

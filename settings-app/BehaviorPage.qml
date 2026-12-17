@@ -158,6 +158,7 @@ PagePanel {
                 enabled: !used || monitors.used.length > 1
 
                 ToggleSwitch {
+                    Accessible.name: monitor.title
                     checked: monitor.used
                     onToggled: checked => monitors.use(monitor.modelData.name, checked)
                 }

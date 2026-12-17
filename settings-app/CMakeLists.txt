@@ -85,6 +85,7 @@ qt_add_qml_module(flotsam-settings
         ConfigStore.qml
         PagePanel.qml
         ConfigTextField.qml
+        FocusRing.qml
         HiddenPathDialog.qml
         SectionCard.qml
         SettingRow.qml

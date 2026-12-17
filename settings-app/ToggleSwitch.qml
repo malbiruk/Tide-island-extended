@@ -11,6 +11,15 @@ Item {
 
     width: 48
     height: 26
+    activeFocusOnTab: true
+    Keys.onSpacePressed: event => {
+        if (!event.isAutoRepeat)
+            toggled(!checked)
+    }
+    Accessible.role: Accessible.CheckBox
+    Accessible.checkable: true
+    Accessible.checked: checked
+    Accessible.onToggleAction: toggled(!checked)
 
     Rectangle {
         anchors.centerIn: parent
@@ -19,11 +28,14 @@ Item {
         radius: 12
         color: control.checked ? Theme.accentColor : Theme.componentBgColor
         border.width: 1
-        border.color: control.checked ? Theme.accentColor : Theme.inputBorderColor
+        border.color: control.activeFocus ? Theme.focusBorderColor
+                                          : control.checked ? Theme.accentColor : Theme.inputBorderColor
 
         Behavior on color {
             ColorAnimation { duration: 180; easing.type: Easing.InOutQuad }
         }
+
+        FocusRing { shown: control.activeFocus }
     }
 
     Rectangle {
