@@ -402,7 +402,7 @@ PanelWindow {
     readonly property bool smartAutoHide: coverWatch.active && coverWatch.available
     readonly property bool autoHideEnabled: autoHideRuntimeEnabled
         && (userConfig.islandAutoHideMode === "always" || smartAutoHide && coverWatch.covered)
-    // Another mode forgets a hide by IPC, which it might give no edge strip to undo.
+    // A mode change drops an IPC hide: the new mode may give no edge strip to undo it.
     readonly property string autoHideMode: userConfig.islandAutoHideMode
     onAutoHideModeChanged: autoHideForcedHidden = false
     readonly property bool autoHideRestingState: islandContainer.islandState === "normal"

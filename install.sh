@@ -394,7 +394,6 @@ packages_nothing_else_needs() {
   ((${#kept[@]} == 0)) || log "Keeping packages that other programs need: ${kept[*]}" >&2
 }
 
-# Those of the packages that are not among the removable ones (the first argument).
 packages_kept() {
   local removable=" $1 " pkg
   shift
@@ -1110,7 +1109,7 @@ stop_old_island() {
     ((!active || UNINSTALL)) || SERVICE_WAS_ACTIVE=1
     run systemctl --user daemon-reload
   fi
-  # One started another way.
+  # A shell that the service did not start.
   if ((DRY_RUN)); then
     print_command quickshell kill -p "$PREFIX/share/tide-island"
   elif quickshell kill -p "$PREFIX/share/tide-island" >/dev/null 2>&1; then
@@ -1196,7 +1195,7 @@ configure_service() {
   fi
 
   run systemctl --user daemon-reload
-  # Enabled already (stop_old_island) if Tide Island's service was.
+  # Already enabled if Tide Island's service was.
   if ((FROM_OLD)); then
     if ((!OLD_SERVICE_ENABLED)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
       log "Leaving the Flotsam user service disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"

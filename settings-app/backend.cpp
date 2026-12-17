@@ -240,7 +240,6 @@ bool Backend::hasPowerProfiles() const
     return m_hasPowerProfiles;
 }
 
-// Asks the bus for the running names, then for the ones it can start.
 void Backend::findPowerProfiles(const QString &busMethod)
 {
     const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"),

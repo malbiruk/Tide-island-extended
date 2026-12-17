@@ -10,7 +10,7 @@ constexpr int kFreeMs = 400;
 CoverSource *s_source = nullptr;
 int s_watches = 0;
 
-// The running compositor's source, or none. One line per compositor.
+// One line per compositor.
 CoverSource *startSource()
 {
     if (CoverSource *source = DriftwmCoverSource::start())
@@ -129,7 +129,6 @@ void CoverWatch::detach()
         emit availableChanged();
 }
 
-// The settle timer runs while the source's answer differs from the committed one.
 void CoverWatch::update()
 {
     if (!available() || !m_complete)
