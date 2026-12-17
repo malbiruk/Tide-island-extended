@@ -171,6 +171,33 @@ private slots:
         qputenv("XDG_CONFIG_HOME", m_config->path().toUtf8());
     }
 
+    void everySettingHasARow()
+    {
+        const QStringList noSettings{QStringLiteral("userConfigPath"), QStringLiteral("configDir"), QStringLiteral("configError")};
+        // Left out on purpose: two that change nothing in the island, and the buttons, which the click rows write.
+        const QStringList leftOut{QStringLiteral("titleFontSize"), QStringLiteral("dynamicBatteryColorEnabled"),
+                                  QStringLiteral("dynamicIslandPrimaryButton"), QStringLiteral("dynamicIslandSecondaryButton"),
+                                  QStringLiteral("dynamicIslandMiddleButton")};
+        QStringList read;
+        const QMetaObject &island = UserConfigBackend::staticMetaObject;
+        for (int i = island.propertyOffset(); i < island.propertyCount(); ++i)
+            read << QLatin1String(island.property(i).name());
+        for (const QString &name : noSettings)
+            QVERIFY2(read.removeOne(name), qPrintable(name));
+        read.replaceInStrings(QStringLiteral("islandAutoHideMode"), QStringLiteral("islandAutoHideEnabled"));
+        QVERIFY2(read.size() >= 45, qPrintable(QString::number(read.size())));
+
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        QStringList accounted = leftOut;
+        for (QQuickItem *row : std::as_const(app.rows))
+            accounted << row->property("keyName").toString();
+        accounted.removeDuplicates();
+        for (const QString &key : std::as_const(read))
+            QVERIFY2(accounted.removeOne(key), qPrintable(key + QStringLiteral(" has no row")));
+        QVERIFY2(accounted.isEmpty(), qPrintable(QStringLiteral("The island doesn't read ") + accounted.join(QStringLiteral(", "))));
+    }
+
     void rowsShowWhatTheIslandUses_data()
     {
         QTest::addColumn<bool>("wrongTypes");
