@@ -734,11 +734,12 @@ dnf_install_dependencies() {
 
 zypper_install_dependencies() {
   local build_packages=(
-    git gcc-c++ cmake ninja pkg-config
-    qt6-base-devel qt6-gui-private-devel qt6-declarative-devel qt6-wayland-devel
+    git gcc-c++ cmake ninja pkgconf-pkg-config
+    qt6-base-devel qt6-declarative-devel qt6-wayland-devel
+    qt6-quick-private-devel qt6-waylandclient-private-devel
     qt6-shadertools-devel qt6-svg-devel
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
-    Mesa-libgbm-devel vulkan-headers libjemalloc-devel cli11-devel spirv-tools-devel
+    libgbm-devel Mesa-libEGL-devel vulkan-headers jemalloc-devel cli11-devel spirv-tools-devel
   )
   local runtime_packages=()
   mapfile -t runtime_packages < <(distribution_runtime_packages)
