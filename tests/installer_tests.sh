@@ -536,7 +536,7 @@ esac'
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" "$ROOT/install.sh" --dry-run --uninstall --remove-deps --force)"
 grep -Fxq -- "  + sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y brightnessctl" <<< "$uninstall_output"
 # For real, not --dry-run: what stays is written back to the record, also a package needed by one
-# that came in as a dependency.
+# that came in as a dependency. It goes on with only the records left.
 cat > "$FAKE_BIN/sudo" <<'EOF'
 #!/bin/sh
 [ "$1" = -v ] && exit 0
@@ -552,7 +552,7 @@ fake apt-get 'case "$*" in
   "-s remove"*) ;;
   *) echo "apt-get $*" > "'"$TMP_DIR"'/removed" ;;
 esac'
-: > "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
+rm -f "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 # shellcheck disable=SC2016
 bash -c 'source "$1"; require_regular_user() { :; }; DISTRO_FAMILY=apt; REMOVE_DEPS=1; uninstall_flotsam' \
   _ "$ROOT/install.sh" > /dev/null
