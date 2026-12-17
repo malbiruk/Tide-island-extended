@@ -374,14 +374,14 @@ record_installed_packages() {
 }
 
 # The packages nothing else installed needs: apt-get and dnf remove would take along what needs
-# them. (pacman -Ru keeps those itself.) Not checked for this run's own packages: what needs them
-# came in with them.
+# them. (pacman -Ru keeps those itself.) Not checked for this run's own packages, where what needs
+# them came in with them, except on openSUSE: there that is also Quickshell's Qt.
 packages_nothing_else_needs() {
   local -A removable=() dependents=()
   local pkg dependent changed=1 kept=()
   for pkg in "$@"; do
     removable[$pkg]=1
-    [[ " ${NEW_BUILD_PACKAGES[*]} " != *" $pkg "* ]] || continue
+    [[ "$DISTRO_FAMILY" == zypper || " ${NEW_BUILD_PACKAGES[*]} " != *" $pkg "* ]] || continue
     case "$DISTRO_FAMILY" in
       apt)
         dependents[$pkg]="$(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p')" || true

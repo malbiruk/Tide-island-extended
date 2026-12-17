@@ -577,7 +577,7 @@ grep -Fq -- "preserved" <<< "$uninstall_output"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 # shellcheck disable=SC2016
 fake sudo '"$@"'
-for manager in pacman apt-get dnf; do
+for manager in pacman apt-get dnf zypper; do
   fake "$manager" "[ \"\$1\" = -s ] || echo $manager \"\$*\" >> '$TMP_DIR/removed'"
 done
 fake rpm
@@ -604,6 +604,9 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 # shellcheck disable=SC2016
 fake rpm 'case "$1 $2" in "-e --test") printf "error: Failed dependencies:\n\t%s is needed by (installed) cmake-data-3.31-1.fc43.noarch\n" "$3" >&2; exit 1 ;; "-q --qf") echo cmake-data ;; esac'
 grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
+# But not on openSUSE, where that can be what Quickshell runs on.
+[[ -z "$(clean_up zypper cmake)" ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
 fake apt-get "case \"\$*\" in \"-s remove\"*) echo 'Remv cmake-data [3.31]' ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
 # Not one an earlier run recorded that something installed since needs (git-lfs needs git): it
@@ -627,7 +630,7 @@ grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 refute "pacman -Ru" "$uninstall_output"
 grep -Fq -- "Left installed (installed to build Flotsam): cli11" <<< "$uninstall_output"
-rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FAKE_BIN/zypper" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 
 # --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would
 # remove those programs with them. Here cava is needed by another program, and psmisc by cava.
