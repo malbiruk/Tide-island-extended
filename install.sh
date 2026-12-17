@@ -45,6 +45,8 @@ restore_service_after_error() {
   trap - ERR
   if ((SERVICE_WAS_ACTIVE)) && command -v systemctl >/dev/null 2>&1; then
     systemctl --user start flotsam.service >/dev/null 2>&1 || true
+  elif ((OLD_ISLAND_KILLED && !FLOTSAM_STARTED && !UNINSTALL)); then
+    printf 'Tide Island was stopped. Start Flotsam with: flotsam\n' >&2
   fi
   exit "$status"
 }
@@ -1111,8 +1113,8 @@ stop_old_island() {
     fi
     # Fails for a unit systemd does not know, which it still removes the links of.
     run systemctl --user disable --now tide-island.service || true
-    run systemctl --user daemon-reload
     ((!active)) || SERVICE_WAS_ACTIVE=1
+    run systemctl --user daemon-reload
   fi
   # One started another way.
   if ((DRY_RUN)); then

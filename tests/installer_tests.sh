@@ -373,6 +373,28 @@ old_install
 systemctl_answers "show-environment=1"
 switch_output="$(KILL_STATUS=0 switch)"
 grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+# Also when a later step fails.
+mv "$FAKE_BIN/sudo" "$TMP_DIR/sudo"
+fake sudo 'exit 1'
+if switch_output="$(KILL_STATUS=0 switch)"; then
+  printf 'A switch whose sudo failed succeeded.\n' >&2
+  exit 1
+fi
+grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+mv "$TMP_DIR/sudo" "$FAKE_BIN/sudo"
+# A running service that was stopped is started again when a step right after fails.
+old_install
+fake systemctl 'echo "systemctl $*" >> "'"$TMP_DIR"'/calls"
+case "$*" in
+  *"disable --now tide-island.service") touch "'"$TMP_DIR"'/disabled" ;;
+  *daemon-reload) [ ! -e "'"$TMP_DIR"'/disabled" ] ;;
+esac'
+if switch_output="$(switch)"; then
+  printf 'A switch whose daemon-reload failed succeeded.\n' >&2
+  exit 1
+fi
+[[ "$(tail -n 1 "$TMP_DIR/calls")" == "systemctl --user start flotsam.service" ]]
+rm "$TMP_DIR/disabled"
 rm -rf "$TMP_DIR/config/tide-island-backup" "$TMP_DIR/config/dotfiles" "$TMP_DIR/config/systemd/user/notes.conf" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
   "$FLOTSAM_INSTALLER_STATE_DIR" "$old_state"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
