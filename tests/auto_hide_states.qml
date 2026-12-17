@@ -1,5 +1,7 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import IslandBackend
 import "auto_hide_states.js" as Registry
 
 // Run by auto_hide_states_tests.py with islandAutoHideDelayMs 300.
@@ -122,7 +124,13 @@ ShellRoot {
                 check(shown(), "always: music keeps the island with keep-activities");
                 watch().container.restingMusicVisible = false;
             }],
-            [500, () => check(!shown(), "always: hides after the music")],
+            [500, () => { check(!shown(), "always: hides after the music"); island.hideIslandWindow(); }],
+            [50, () => {
+                check(!shown(), "always: hidden by IPC");
+                config.setText('{"islandAutoHideEnabled":false}');
+                UserConfig.reload();
+            }],
+            [50, () => check(shown(), "a change of the mode forgets the hide by IPC")],
         ],
         "never": [
             [300, () => {
@@ -131,6 +139,12 @@ ShellRoot {
             }],
         ],
     })
+
+    FileView {
+        id: config
+        path: UserConfig.userConfigPath
+        blockWrites: true
+    }
 
     DynamicIslandWindow {
         id: island

@@ -402,6 +402,9 @@ PanelWindow {
     readonly property bool smartAutoHide: coverWatch.active && coverWatch.available
     readonly property bool autoHideEnabled: autoHideRuntimeEnabled
         && (userConfig.islandAutoHideMode === "always" || smartAutoHide && coverWatch.covered)
+    // Another mode forgets a hide by IPC, which it might give no edge strip to undo.
+    readonly property string autoHideMode: userConfig.islandAutoHideMode
+    onAutoHideModeChanged: autoHideForcedHidden = false
     readonly property bool autoHideRestingState: islandContainer.islandState === "normal"
     // With islandAutoHideKeepActivities, the music or battery section keeps the island revealed.
     readonly property bool activitiesKeepIsland: userConfig.islandAutoHideMode === "always"
