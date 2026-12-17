@@ -477,8 +477,14 @@ old_install
 switch_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-0 switch)"
 grep -Fq -- "flotsam.service did not start: Flotsam can't run on GNOME" <<< "${switch_output#*installation completed}"
 refute "ExecCondition" "$switch_output"
-# Without a desktop session (SSH, a TTY) it has nothing to start in yet.
+# Without a desktop session (SSH, a TTY) it has nothing to start in yet: without a display the
+# launcher fails, also when systemd hasn't noticed yet.
 old_install
+systemctl_answers
+switch_output="$(XDG_CURRENT_DESKTOP='' WAYLAND_DISPLAY='' switch)"
+grep -Fq -- "Flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
+old_install
+systemctl_answers "is-active flotsam.service=3"
 switch_output="$(XDG_CURRENT_DESKTOP='' WAYLAND_DISPLAY='' switch)"
 grep -Fq -- "Flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
 refute "flotsam.service" "$switch_output"

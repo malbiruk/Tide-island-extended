@@ -58,6 +58,13 @@ if (($#)) && [[ "$1" != -* ]]; then
   exec quickshell ipc -p "$QML_PATH" call "$@"
 fi
 
+# Quickshell would abort without a display. The service tries again 3 s later: some compositors
+# start graphical-session.target before they pass WAYLAND_DISPLAY to systemd.
+if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+  echo "flotsam: WAYLAND_DISPLAY is not set; Flotsam runs in a Wayland session" >&2
+  exit 1
+fi
+
 # Already running on this display: show it instead of starting a second one.
 if quickshell ipc -p "$QML_PATH" call island show >/dev/null 2>&1; then
   exit 0

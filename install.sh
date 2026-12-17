@@ -1215,17 +1215,20 @@ print_old_name_hints() {
   [[ -z "$lines" ]] || printf 'Lines that still say tide-island:\n%s\n' "$lines"
 }
 
-# Started, or START_NOTE says why not: the service's conditions skip it without a display and in
-# desktops that have their own panel.
+# Started, or START_NOTE says why not: without a display in systemd the launcher fails, and desktops
+# that have their own panel skip the service.
 start_service() {
   # An island that kept crashing until now has used up its StartLimitBurst.
   run systemctl --user reset-failed flotsam.service 2>/dev/null || true
   run systemctl --user "$@" flotsam.service
-  if ((DRY_RUN)) || systemctl --user is-active --quiet flotsam.service; then
+  local display=0
+  ! systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' >/dev/null || display=1
+  # Without a display it may not have failed yet.
+  if ((DRY_RUN)) || { ((display)) && systemctl --user is-active --quiet flotsam.service; }; then
     FLOTSAM_STARTED=1
   elif on_gnome; then
     START_NOTE="flotsam.service did not start: Flotsam can't run on GNOME"
-  elif systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' >/dev/null; then
+  elif ((display)); then
     START_NOTE="flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
   elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     START_NOTE="flotsam.service can't start here, because your compositor doesn't pass WAYLAND_DISPLAY to systemd. Start flotsam from the compositor's autostart instead"

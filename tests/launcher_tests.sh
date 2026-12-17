@@ -42,6 +42,7 @@ FAKE_QUICKSHELL
 chmod +x "$FAKE/quickshell"
 export QUICKSHELL_LOG="$TMP_DIR/quickshell.log"
 export FLOTSAM_QML_PATH="$TMP_DIR/share/flotsam"
+export WAYLAND_DISPLAY=wayland-1
 
 launch() {
   : > "$QUICKSHELL_LOG"
@@ -98,6 +99,13 @@ printf '#!/bin/bash\n[[ "$1" != ipc ]] || exit 1\necho "$QT_QPA_PLATFORM $FLOTSA
   > "$TMP_DIR/import-fake/quickshell"
 env QT_QPA_PLATFORM=wayland-egl PATH="$TMP_DIR/import-fake:$TOOLS" "$TOOLS/bash" "$LAUNCHER"
 [[ "$(cat "$TMP_DIR/qpa")" == "wayland wayland-egl" ]] || fail "unexpected QT_QPA_PLATFORM: $(cat "$TMP_DIR/qpa")"
+
+# Without a display it fails at once, before Quickshell would abort; the service tries again.
+status=0
+error="$(launch "$FAKE:$TOOLS" WAYLAND_DISPLAY= 2>&1)" || status=$?
+((status == 1)) && [[ ! -s "$QUICKSHELL_LOG" ]] || fail "exit code $status and calls \"$(cat "$QUICKSHELL_LOG")\" without a display"
+grep -Fq "WAYLAND_DISPLAY is not set" <<< "$error" || fail "no message without a display: $error"
+env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 WAYLAND_DISPLAY= "$TOOLS/bash" "$LAUNCHER" toggleControlCenter || fail "a call failed without a display"
 
 status=0
 error="$(launch "$TOOLS" 2>&1)" || status=$?
