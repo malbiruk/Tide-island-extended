@@ -485,7 +485,7 @@ Tide Island runs from `/usr/share/flotsam`, so IPC calls need `-p /usr/share/flo
 | `quickshell ipc -p /usr/share/flotsam call privacy close` | Close Privacy & Media Activity HUD |
 | `quickshell ipc -p /usr/share/flotsam call island toggle` | Toggle dynamic island capsules |
 | `quickshell ipc -p /usr/share/flotsam call island show` | Show dynamic island capsules |
-| `quickshell ipc -p /usr/share/flotsam call island hide` | Hide dynamic island capsules until `island show` (with auto-hide, the screen edge also brings them back) |
+| `quickshell ipc -p /usr/share/flotsam call island hide` | Hide dynamic island capsules until `island show` (with Always, or with When covered while a window covers the island, the screen edge also brings them back) |
 | `quickshell ipc -p /usr/share/flotsam call recorder toggle` | Start or stop screen recording |
 | `quickshell ipc -p /usr/share/flotsam call recorder start` | Start screen recording |
 | `quickshell ipc -p /usr/share/flotsam call recorder stop` | Stop screen recording |
