@@ -429,7 +429,7 @@ distribution_runtime_packages() {
         qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtcore \
         qt6-wayland libqt6svg6 libqt6concurrent6 libqt6widgets6 libjemalloc2 \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez \
-        policykit-1 network-manager wl-clipboard cliphist \
+        pkexec polkitd network-manager wl-clipboard cliphist \
         psmisc cava
       ;;
     dnf)
@@ -443,7 +443,7 @@ distribution_runtime_packages() {
       printf '%s\n' \
         qt6-qt5compat-imports libjemalloc2 \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez \
-        polkit NetworkManager wl-clipboard cliphist \
+        polkit pkexec NetworkManager wl-clipboard cliphist \
         psmisc cava
       ;;
   esac
@@ -525,9 +525,9 @@ apt_install_dependencies() {
     qt6-base-dev qt6-base-private-dev
     qt6-declarative-dev qt6-declarative-private-dev
     qt6-wayland qt6-wayland-dev qt6-wayland-private-dev
-    qt6-shadertools-dev libqt6svg6 libqt6svg6-dev
+    qt6-shadertools-dev libqt6svg6 qt6-svg-dev
     libudev-dev libdrm-dev libwayland-dev wayland-protocols
-    libgbm-dev vulkan-headers libjemalloc-dev libcli11-dev spirv-tools
+    libgbm-dev libvulkan-dev libjemalloc-dev libcli11-dev spirv-tools
   )
   local runtime_packages=()
   mapfile -t runtime_packages < <(distribution_runtime_packages)
