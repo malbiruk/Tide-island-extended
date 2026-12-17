@@ -220,6 +220,15 @@ if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev
   exit 1
 fi
 
+# Once Quickshell is installed its build folder goes, not its source.
+source_dir="$XDG_CACHE_HOME/flotsam-installer/quickshell-v0.3.2"
+fake sudo
+fake cmake "mkdir -p '$source_dir/build-flotsam'"
+# shellcheck disable=SC2016
+bash -c 'source "$1"; QUICKSHELL_MODE=force; prepare_quickshell_source() { :; }; build_quickshell' _ "$ROOT/install.sh" > /dev/null 2>&1 || true
+[[ -d "$source_dir" && ! -e "$source_dir/build-flotsam" ]]
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$XDG_CACHE_HOME"
+
 # GNOME, which can't show the island, is told so before anything happens.
 gnome_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" \
   "$ROOT/install.sh" --dry-run --yes --force --skip-quickshell 2>&1)"

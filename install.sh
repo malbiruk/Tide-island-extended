@@ -965,6 +965,8 @@ build_quickshell() {
   else
     print_command sudo install -m 0644 quickshell-source-build.txt "$QUICKSHELL_BUILD_INFO"
   fi
+  # More than 1 GB, and a later version or Qt compiles everything again anyway.
+  run rm -rf -- "$build_dir"
 
   [[ -x /usr/bin/quickshell || $DRY_RUN -eq 1 ]] \
     || die "Quickshell installation did not create /usr/bin/quickshell"
