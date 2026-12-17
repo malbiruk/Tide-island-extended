@@ -842,9 +842,9 @@ build_tide_island() {
   log "Configuring Tide Island"
   run cmake -U CMAKE_INSTALL_LIBDIR -GNinja -S "$root" -B "$build_dir" \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX="$PREFIX"
+    -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+    -DBUILD_TESTING=OFF
   run cmake --build "$build_dir" --parallel
-  run ctest --test-dir "$build_dir" --output-on-failure
 
   if systemctl --user is-active --quiet tide-island.service 2>/dev/null; then
     SERVICE_WAS_ACTIVE=1

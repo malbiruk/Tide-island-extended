@@ -5,6 +5,14 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# The output must not contain the text.
+refute() {
+  if grep -Fq -- "$1" <<< "$2"; then
+    printf 'Unexpected "%s" in the installer output.\n' "$1" >&2
+    exit 1
+  fi
+}
+
 write_os_release() {
   local name="$1"
   local id="$2"
@@ -36,6 +44,8 @@ run_case() {
   grep -Fq -- "$ROOT" <<< "$output"
   grep -Fq -- "59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83" <<< "$output"
   grep -Fq -- "-DCMAKE_INSTALL_PREFIX=/usr" <<< "$output"
+  grep -Fq -- "-DBUILD_TESTING=OFF" <<< "$output"
+  refute "ctest" "$output"
   grep -Fq -- "$dbus_package" <<< "$output"
   [[ -z "$extra_package" ]] || grep -Fq -- "$extra_package" <<< "$output"
 }

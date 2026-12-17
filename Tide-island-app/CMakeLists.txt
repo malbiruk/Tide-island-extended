@@ -16,7 +16,6 @@ find_package(Qt6 REQUIRED COMPONENTS
     Quick
     QuickControls2
     QuickDialogs2
-    Test
 )
 
 qt_add_executable(tide-island-config-app
@@ -34,23 +33,27 @@ target_link_libraries(tide-island-config-app PRIVATE
     Qt6::QuickDialogs2
 )
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/config_app_tests.cpp")
-    add_executable(tide_island_config_app_tests
-        tests/config_app_tests.cpp
-        backend.hpp
-        backend.cpp
-    )
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
 
-    target_include_directories(tide_island_config_app_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}
-    )
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/config_app_tests.cpp")
+        add_executable(tide_island_config_app_tests
+            tests/config_app_tests.cpp
+            backend.hpp
+            backend.cpp
+        )
 
-    target_link_libraries(tide_island_config_app_tests PRIVATE
-        Qt6::Gui
-        Qt6::Test
-    )
+        target_include_directories(tide_island_config_app_tests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+        )
 
-    add_test(NAME tide_island_config_app COMMAND tide_island_config_app_tests)
+        target_link_libraries(tide_island_config_app_tests PRIVATE
+            Qt6::Gui
+            Qt6::Test
+        )
+
+        add_test(NAME tide_island_config_app COMMAND tide_island_config_app_tests)
+    endif()
 endif()
 
 set_source_files_properties(Theme.qml ConfigStore.qml PROPERTIES
@@ -91,9 +94,11 @@ install(FILES tide-island-config.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
 
-add_test(NAME tide_island_config_qml
-    COMMAND tide-island-config-app --validate-qml
-)
-set_tests_properties(tide_island_config_qml PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-)
+if(BUILD_TESTING)
+    add_test(NAME tide_island_config_qml
+        COMMAND tide-island-config-app --validate-qml
+    )
+    set_tests_properties(tide_island_config_qml PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
+endif()
