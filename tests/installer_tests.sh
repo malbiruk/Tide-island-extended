@@ -129,14 +129,14 @@ refute " quickshell" "$(arch_install_command "$PATH")"
 
 run_failure_case unknown "6.8.0" "unsupported distribution 'void'" --force
 run_failure_case ubuntu "6.4.2" "Qt 6.4.2 is too old" --skip-deps --force
-# apt-cache answers in the user's language unless LC_ALL=C.
+# apt-cache answers in the user's language unless LC_ALL=C; the cases unset a LC_ALL from outside.
 # shellcheck disable=SC2016
 fake apt-cache 'if [ "${LC_ALL:-}" = C ]; then
   printf "qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.4.2+dfsg-21.1build5\n"
 else
   printf "qt6-base-dev:\n  Installiert:           (keine)\n  Installationskandidat: 6.4.2+dfsg-21.1build5\n"
 fi'
-LANG=de_DE.UTF-8 run_failure_case ubuntu "6.8.0" "Ubuntu 24.04 and older: not supported" --force
+LC_ALL='' LANG=de_DE.UTF-8 run_failure_case ubuntu "6.8.0" "Ubuntu 24.04 and older: not supported" --force
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
 # apt installs only packages it has a candidate for, not names that only other packages mention.
 # shellcheck disable=SC2016
@@ -146,7 +146,7 @@ fake apt-cache 'case "$*" in
   *) printf "%s:\n  Installed: (none)\n  Candidate: (none)\n" "$2" ;;
 esac'
 # shellcheck disable=SC2016
-LANG=de_DE.UTF-8 bash -c 'source "$1"; DISTRO_FAMILY=apt; is_package_available libqt6svg6 && ! is_package_available polkit-1' \
+LC_ALL='' LANG=de_DE.UTF-8 bash -c 'source "$1"; DISTRO_FAMILY=apt; is_package_available libqt6svg6 && ! is_package_available polkit-1' \
   _ "$ROOT/install.sh"
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
 touch "$FLOTSAM_INSTALLER_OSTREE_MARKER"
