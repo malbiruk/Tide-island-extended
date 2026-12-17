@@ -347,6 +347,12 @@ if(BUILD_TESTING)
     add_test(NAME auto_hide_mode COMMAND auto_hide_mode_tests)
     set_tests_properties(auto_hide_mode PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    add_executable(cover_watch_tests tests/cover_watch_tests.cpp backend/CoverWatch.h backend/CoverWatch.cpp
+        backend/DriftwmCoverSource.h backend/DriftwmCoverSource.cpp)
+    target_include_directories(cover_watch_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
+    target_link_libraries(cover_watch_tests PRIVATE Qt6::Network Qt6::Qml Qt6::Test)
+    add_test(NAME cover_watch COMMAND cover_watch_tests)
+
     add_test(NAME installer COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_tests.sh")
     add_test(NAME charge_limit COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/charge_limit_tests.sh")
     add_test(NAME launcher COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/launcher_tests.sh" "${CMAKE_CURRENT_BINARY_DIR}/flotsam")
@@ -384,6 +390,10 @@ qt_add_qml_module(IslandBackend
         backend/SystemGlanceBackend.cpp
         backend/NotificationActivation.h
         backend/NotificationActivation.cpp
+        backend/CoverWatch.h
+        backend/CoverWatch.cpp
+        backend/DriftwmCoverSource.h
+        backend/DriftwmCoverSource.cpp
         "${XDG_ACTIVATION_HEADER}"
         "${XDG_ACTIVATION_CODE}"
 )
