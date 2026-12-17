@@ -133,7 +133,10 @@ void CoverWatch::update()
 {
     if (!available() || !m_complete)
         return;
-    const bool covered = s_source->covered(m_output, m_area);
+    const std::optional<bool> answer = s_source->covered(m_output, m_area);
+    if (!answer && !m_answered)
+        return;
+    const bool covered = answer.value_or(false);
     if (!m_answered) {
         m_answered = true;
         commit(covered);

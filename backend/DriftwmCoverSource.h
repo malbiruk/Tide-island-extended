@@ -31,7 +31,7 @@ public:
     // Subscribed and settled before it returns, so that the island starts where it belongs;
     // nullptr when driftwm doesn't answer within 150 ms.
     static DriftwmCoverSource *start();
-    bool covered(const QString &output, const QRectF &area) const override;
+    std::optional<bool> covered(const QString &output, const QRectF &area) const override;
 
 private:
     DriftwmCoverSource(QLocalSocket *socket, const Screens &screens);

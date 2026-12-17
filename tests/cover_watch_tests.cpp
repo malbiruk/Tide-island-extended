@@ -290,7 +290,7 @@ private slots:
             driftwm.send(stateLine(kMaximized));
         QTest::qWait(150);
         QCOMPARE(changed.count(), 1);
-        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == true);
     }
 
     // Another kind of event would not mean that nothing is covered.
@@ -303,7 +303,7 @@ private slots:
         driftwm.send("{\"Bindings\":{}}\n");
         QTest::qWait(100);
         QCOMPARE(changed.count(), 0);
-        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == true);
     }
 
     void ackAndStateInOneRead()
@@ -311,7 +311,7 @@ private slots:
         FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kMaximized)});
         const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
         QVERIFY(source);
-        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == true);
     }
 
     void aLineSplitAcrossReads()
@@ -320,7 +320,7 @@ private slots:
         FakeDriftwm driftwm(socketPath(), {kAck.left(5), kAck.mid(5) + first.left(40), first.mid(40)});
         const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
         QVERIFY(source);
-        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == true);
 
         QSignalSpy changed(source.get(), &CoverSource::changed);
         const QByteArray next = stateLine(kFree);
@@ -329,7 +329,7 @@ private slots:
         QCOMPARE(changed.count(), 0);
         driftwm.send(next.mid(30));
         QVERIFY(changed.wait(500));
-        QVERIFY(!source->covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland) == false);
     }
 
     void notAvailable_data()
@@ -391,6 +391,39 @@ private slots:
         QVERIFY(changed.wait(1000));
         QVERIFY(!coverWatch.covered());
         QVERIFY(coverWatch.available());
+    }
+
+    // A screen that driftwm's state doesn't have yet, such as one just plugged in: the first answer
+    // waits for a state that has it, and is taken at once.
+    void anOutputNotKnownYetWaitsForItsFirstAnswer()
+    {
+        FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kFree)});
+        CoverWatch coverWatch;
+        coverWatch.setOutput(QStringLiteral("DP-2"));
+        coverWatch.setArea(kIsland);
+        coverWatch.setActive(true);
+        QSignalSpy changes(&coverWatch, &CoverWatch::coveredChanged);
+        const QJsonArray both{output("DP-1"), output("DP-2")};
+        driftwm.send(stateLine(state({window(0, 0, 1920, 1080)}, both)));
+        QTest::qWait(20);
+        driftwm.send(stateLine(state({}, both)));
+        // Covered, then free again.
+        QTRY_VERIFY_WITH_TIMEOUT(changes.count() == 2, 1000);
+        QVERIFY(!coverWatch.covered());
+    }
+
+    // Once answered, a screen missing from the state is free.
+    void anOutputGoneFromTheStateIsFree()
+    {
+        const QJsonArray both{output("DP-1"), output("DP-2")};
+        FakeDriftwm driftwm(socketPath(), {kAck + stateLine(state({window(0, 0, 1920, 1080)}, both))});
+        CoverWatch coverWatch;
+        coverWatch.setOutput(QStringLiteral("DP-2"));
+        coverWatch.setArea(kIsland);
+        coverWatch.setActive(true);
+        QVERIFY(coverWatch.covered());
+        driftwm.send(stateLine(kMaximized));
+        QTRY_VERIFY_WITH_TIMEOUT(!coverWatch.covered(), 1000);
     }
 
     void anAreaChangeNeedsNoNewEvent()

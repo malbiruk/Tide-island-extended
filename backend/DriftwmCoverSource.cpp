@@ -112,8 +112,10 @@ DriftwmCoverSource::DriftwmCoverSource(QLocalSocket *socket, const Screens &scre
     read();
 }
 
-bool DriftwmCoverSource::covered(const QString &output, const QRectF &area) const
+std::optional<bool> DriftwmCoverSource::covered(const QString &output, const QRectF &area) const
 {
+    if (!m_screens.contains(output))
+        return std::nullopt;
     return covered(m_screens, output, area);
 }
 

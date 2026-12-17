@@ -6,13 +6,16 @@
 #include <QTimer>
 #include <QtQml/qqml.h>
 
+#include <optional>
+
 // What a compositor tells about its windows. area is in the output's logical pixels, origin top
 // left, y down.
 class CoverSource : public QObject {
     Q_OBJECT
 
 public:
-    virtual bool covered(const QString &output, const QRectF &area) const = 0;
+    // nullopt while the compositor doesn't know output.
+    virtual std::optional<bool> covered(const QString &output, const QRectF &area) const = 0;
 
 signals:
     void changed();
