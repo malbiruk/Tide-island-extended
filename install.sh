@@ -35,6 +35,9 @@ SERVICE_WAS_ACTIVE=0
 PREVIOUS_INSTALL=0
 FROM_OLD=0
 OLD_SERVICE_ENABLED=0
+OLD_ISLAND_KILLED=0
+OLD_PACKAGE=""
+FLOTSAM_STARTED=0
 
 restore_service_after_error() {
   local status=$?
@@ -1032,10 +1035,17 @@ build_flotsam() {
   run sudo install -m 0644 "$build_dir/install_manifest.txt" "$INSTALL_MANIFEST"
 }
 
+# Tide Island's service, enabled by a link in the user's systemd folder. systemd may not know
+# the unit itself: releases 1.0.23 and 1.0.24 put it where it does not look.
+old_unit_enabled() {
+  compgen -G "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/*.wants/tide-island.service" >/dev/null \
+    || compgen -G "$HOME/.config/systemd/user/*.wants/tide-island.service" >/dev/null
+}
+
 # Only the user manager can stop and disable Tide Island's service.
 check_old_service() {
   ((FROM_OLD)) || return 0
-  compgen -G "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/*.wants/tide-island.service" >/dev/null || return 0
+  old_unit_enabled || return 0
   if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user show-environment >/dev/null 2>&1; then
     die "Tide Island's user service is enabled, but the systemd user manager can't be reached; run the installer from your desktop session"
   fi
@@ -1060,25 +1070,33 @@ adopt_old_state() {
   done
 }
 
-# Only once the new files are installed, so a failure before leaves the old island as it was.
+# Only once the new files are installed, and Flotsam's service is enabled before Tide Island's is
+# disabled, so a failure before leaves the old island as it was. configure_service starts it.
 stop_old_island() {
   ((FROM_OLD)) || return 0
   log "Stopping Tide Island"
   if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
-    if systemctl --user is-enabled --quiet tide-island.service 2>/dev/null; then
+    local active=0
+    if old_unit_enabled || systemctl --user is-enabled --quiet tide-island.service 2>/dev/null; then
       OLD_SERVICE_ENABLED=1
     fi
     if systemctl --user is-active --quiet tide-island.service 2>/dev/null; then
-      SERVICE_WAS_ACTIVE=1
+      active=1
     fi
-    run systemctl --user disable --now tide-island.service
     run systemctl --user daemon-reload
+    if ((OLD_SERVICE_ENABLED && ENABLE_SERVICE && !UNINSTALL)); then
+      run systemctl --user enable flotsam.service
+    fi
+    # Fails for a unit systemd does not know, which it still removes the links of.
+    run systemctl --user disable --now tide-island.service || true
+    run systemctl --user daemon-reload
+    ((!active)) || SERVICE_WAS_ACTIVE=1
   fi
   # One started another way.
   if ((DRY_RUN)); then
     print_command quickshell kill -p "$PREFIX/share/tide-island"
-  else
-    quickshell kill -p "$PREFIX/share/tide-island" >/dev/null 2>&1 || true
+  elif quickshell kill -p "$PREFIX/share/tide-island" >/dev/null 2>&1; then
+    OLD_ISLAND_KILLED=1
   fi
 }
 
@@ -1096,22 +1114,52 @@ remove_old_install() {
   run rm -rf -- "${XDG_CACHE_HOME:-$HOME/.cache}/tide-island-installer" "${XDG_CACHE_HOME:-$HOME/.cache}/tide-island"
 }
 
+# Upstream's Tide Island package runs its own island next to Flotsam's.
+check_old_package() {
+  local name
+  for name in tide-island tide-island-extended; do
+    if is_package_installed "$name"; then
+      OLD_PACKAGE="$name"
+      warn "the $name package is installed: its island would run next to Flotsam's; remove it, or its autostart"
+    fi
+  done
+}
+
 print_old_name_hints() {
-  ((FROM_OLD)) || return 0
+  ((FROM_OLD)) || [[ -n "$OLD_PACKAGE" ]] || return 0
   local config="${XDG_CONFIG_HOME:-$HOME/.config}" lines
+  config="${config%/}"
+  [[ -z "$OLD_PACKAGE" ]] \
+    || warn "the $OLD_PACKAGE package is still installed: its island runs next to Flotsam's; remove it, or its autostart"
+  if ((OLD_ISLAND_KILLED && !FLOTSAM_STARTED)); then
+    printf '\nTide Island was stopped. Start Flotsam with: flotsam\n'
+    printf 'The line in your autostart that starts tide-island must change to flotsam (see below).\n'
+  fi
   printf '\nTide Island is now Flotsam. Change these by hand:\n'
   printf '  quickshell ipc -p /usr/share/tide-island call tide X  is now  flotsam X\n'
   printf '  tide-island  is now  flotsam\n'
-  lines="$(find -L "$config" -maxdepth 3 \( -path "$config/tide-island" -o -path "$config/systemd" \) -prune \
-    -o -type f -size -256k -print0 2>/dev/null | xargs -0 -r grep -nIHF -- tide-island 2>/dev/null)" || true
+  # Never the stored sudo password's line.
+  lines="$(find -L "$config" -maxdepth 3 \( -path "$config/systemd" -o -type d -name 'tide-island*' \) -prune \
+    -o -type f -size -256k -print0 2>/dev/null | xargs -0 -r grep -nIHF -- tide-island 2>/dev/null \
+    | grep -vF tlpSudoPassword)" || true
   [[ -z "$lines" ]] || printf 'Lines that still say tide-island:\n%s\n' "$lines"
+}
+
+# Started, or why not: the service skips desktops that have their own panel.
+start_service() {
+  run systemctl --user "$@" flotsam.service
+  if ((!DRY_RUN)) && ! systemctl --user is-active --quiet flotsam.service; then
+    warn "flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
+    return 0
+  fi
+  FLOTSAM_STARTED=1
 }
 
 configure_service() {
   if ((ENABLE_SERVICE == 0)); then
     log "Skipping systemd user service setup"
     if ((SERVICE_WAS_ACTIVE)); then
-      run systemctl --user start flotsam.service
+      start_service start
       SERVICE_WAS_ACTIVE=0
     fi
     return
@@ -1127,14 +1175,13 @@ configure_service() {
   fi
 
   run systemctl --user daemon-reload
+  # Enabled already (stop_old_island) if Tide Island's service was.
   if ((FROM_OLD)); then
-    if ((OLD_SERVICE_ENABLED)); then
-      run systemctl --user enable flotsam.service
-    elif ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
+    if ((!OLD_SERVICE_ENABLED)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
       log "Leaving the Flotsam user service disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
     fi
     if ((SERVICE_WAS_ACTIVE)); then
-      run systemctl --user start flotsam.service
+      start_service start
       SERVICE_WAS_ACTIVE=0
     fi
     return
@@ -1142,13 +1189,13 @@ configure_service() {
   if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
     log "Leaving the Flotsam user service disabled; enable it with: systemctl --user enable --now flotsam.service"
     if ((SERVICE_WAS_ACTIVE)); then
-      run systemctl --user start flotsam.service
+      start_service start
       SERVICE_WAS_ACTIVE=0
     fi
     return
   fi
   log "Enabling and starting the Flotsam user service"
-  run systemctl --user enable --now flotsam.service
+  start_service enable --now
   SERVICE_WAS_ACTIVE=0
 }
 
@@ -1392,6 +1439,7 @@ main() {
   check_supported_system
   require_regular_user
   package_install_conflict
+  check_old_package
   check_packaged_quickshell
   confirm
   sudo_init

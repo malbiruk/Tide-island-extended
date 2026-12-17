@@ -236,17 +236,19 @@ in_order() {
 fake systemctl
 update_output="$(update)"
 in_order "$update_output" "sudo cmake --install $ROOT/build-release-installer" \
-  "systemctl --user disable --now tide-island.service" "quickshell kill -p /usr/share/tide-island" \
-  "systemctl --user enable flotsam.service" "systemctl --user start flotsam.service" \
+  "systemctl --user enable flotsam.service" "systemctl --user disable --now tide-island.service" \
+  "quickshell kill -p /usr/share/tide-island" "systemctl --user start flotsam.service" \
   "sudo rm -f -- /usr/bin/tide-island" "sudo rm -f -- /usr/share/tide-island/shell.qml" "sudo rm -rf -- $old_state"
 grep -Fq -- "$TMP_DIR/config/sway/config:1:bindsym Mod4+c exec quickshell ipc -p /usr/share/tide-island" <<< "$update_output"
 # A disabled, stopped Tide Island leaves Flotsam's service disabled and stopped.
+rm "$wants/tide-island.service"
 fake systemctl 'case "$*" in *is-enabled*|*is-active*) exit 1 ;; esac'
 update_output="$(update)"
 grep -Fq -- "Leaving the Flotsam user service disabled, as Tide Island's was" <<< "$update_output"
 refute "+ systemctl --user enable" "$update_output"
 refute "+ systemctl --user start" "$update_output"
 in_order "$update_output" "systemctl --user disable --now tide-island.service" "sudo rm -rf -- $old_state"
+ln -s /usr/lib/systemd/user/tide-island.service "$wants/tide-island.service"
 # An enabled service that no manager can stop stops the update before it changes anything.
 fake systemctl 'case "$*" in *show-environment*) exit 1 ;; esac'
 if update_output="$(update)"; then
@@ -255,12 +257,133 @@ if update_output="$(update)"; then
 fi
 grep -Fq -- "run the installer from your desktop session" <<< "$update_output"
 refute "  + " "$update_output"
+# Also when the link is in ~/.config and XDG_CONFIG_HOME is another folder.
+home_wants="$TMP_DIR/home/.config/systemd/user/default.target.wants"
+mkdir -p "$home_wants"
+mv "$wants/tide-island.service" "$home_wants/"
+if update_output="$(HOME="$TMP_DIR/home" update)"; then
+  printf 'An update with an unreachable user manager succeeded.\n' >&2
+  exit 1
+fi
+grep -Fq -- "run the installer from your desktop session" <<< "$update_output"
+mv "$home_wants/tide-island.service" "$wants/"
+rm -r "${TMP_DIR:?}/home"
 # --uninstall works on a machine that only has Tide Island.
 fake systemctl
 update_output="$(update --uninstall)"
 in_order "$update_output" "systemctl --user disable --now tide-island.service" "sudo rm -f -- /usr/bin/tide-island" \
   "sudo rm -rf -- $old_state"
 rm "$FAKE_BIN/systemctl"
+
+# The switch for real, not --dry-run. The fakes record what they are asked in calls; sudo runs
+# only what stays out of the system's folders.
+cat > "$FAKE_BIN/sudo" <<EOF
+#!/bin/sh
+echo "sudo \$*" >> "$TMP_DIR/calls"
+for arg; do case "\$arg" in /usr*|/sys*|/etc*) exit 0 ;; esac; done
+exec "\$@"
+EOF
+chmod +x "$FAKE_BIN/sudo"
+# systemctl_answers ["<command>=<exit status>"]...: a fake user manager, whose other commands
+# succeed. disable removes the unit's links, as systemd does also when it fails.
+systemctl_answers() {
+  local answers=("$@")
+  # shellcheck disable=SC2016 # The fake expands its own $command.
+  cat > "$FAKE_BIN/systemctl" <<EOF
+#!/bin/bash
+echo "systemctl \$*" >> "$TMP_DIR/calls"
+[[ "\$*" != *"disable --now tide-island.service" ]] || rm -f "$wants/tide-island.service"
+command="\$*"
+command="\${command//--user /}"
+command="\${command//--quiet /}"
+$(for answer in "${answers[@]}"; do printf '[[ "$command" != "%s" ]] || exit %s\n' "${answer%=*}" "${answer#*=}"; done)
+exit 0
+EOF
+  chmod +x "$FAKE_BIN/systemctl"
+}
+# quickshell kill succeeds when an island is running.
+fake quickshell "case \"\$1\" in kill) echo \"quickshell \$*\" >> '$TMP_DIR/calls'; exit \"\${KILL_STATUS:-255}\" ;; esac"
+switch() {
+  : > "$TMP_DIR/calls"
+  # shellcheck disable=SC2016
+  XDG_CONFIG_HOME="$TMP_DIR/config/" bash -c 'source "$1"; FROM_OLD=1
+    stop_old_island; configure_service; remove_old_install; print_old_name_hints' _ "$ROOT/install.sh" 2>&1
+}
+calls() { cat "$TMP_DIR/calls"; }
+old_install() {
+  rm -rf "$old_state" "$FLOTSAM_INSTALLER_STATE_DIR"
+  mkdir -p "$old_state" "$FLOTSAM_INSTALLER_STATE_DIR"
+  printf '/usr/bin/tide-island\n/usr/share/fonts/shared.ttf' > "$old_state/install-manifest.txt"
+  printf '/usr/bin/flotsam\n/usr/share/fonts/shared.ttf\n' > "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
+}
+# The unit of 1.0.23 and 1.0.24, which systemd does not know: enabled by its link only, and its
+# disable fails after removing the link. Flotsam's is enabled first.
+old_install
+systemctl_answers "is-enabled tide-island.service=4" "is-active tide-island.service=4" \
+  "disable --now tide-island.service=5"
+switch_output="$(switch)"
+in_order "$(sed 's/^/  + /' "$TMP_DIR/calls")" "systemctl --user enable flotsam.service" \
+  "systemctl --user disable --now tide-island.service"
+[[ ! -e "$wants/tide-island.service" && ! -e "$old_state" ]]
+# A file listed in both manifests stays.
+grep -Fxq -- "sudo rm -f -- /usr/bin/tide-island" <<< "$(calls)"
+refute "shared.ttf" "$(calls)"
+# A failed enable leaves the old island as it was: still enabled and running.
+old_install
+ln -s /usr/lib/systemd/user/tide-island.service "$wants/tide-island.service"
+systemctl_answers "enable flotsam.service=1"
+if switch_output="$(switch)"; then
+  printf 'A switch whose enable failed succeeded.\n' >&2
+  exit 1
+fi
+refute "disable" "$(calls)"
+refute "start" "$(calls)"
+refute "kill" "$(calls)"
+[[ -L "$wants/tide-island.service" && -e "$old_state/install-manifest.txt" ]]
+# Run again after an interruption that had removed the old unit and its link: systemd no longer
+# knows it, and disable fails.
+old_install
+rm "$wants/tide-island.service"
+systemctl_answers "is-enabled tide-island.service=4" "is-active tide-island.service=4" \
+  "disable --now tide-island.service=1"
+switch_output="$(switch)"
+[[ ! -e "$old_state" ]]
+# The hints skip Tide Island's own folders and never show the line with the stored password.
+old_install
+mkdir -p "$TMP_DIR/config/tide-island-backup" "$TMP_DIR/config/dotfiles"
+printf 'avatar ~/.config/tide-island/me.png\n' > "$TMP_DIR/config/tide-island-backup/userconfig.json"
+printf '"tlpSudoPassword": "hunter2", "lock": "~/.config/tide-island/lock"\nlock = ~/.config/tide-island/lock\n' \
+  > "$TMP_DIR/config/dotfiles/settings"
+printf 'Description=tide-island\n' > "$TMP_DIR/config/systemd/user/notes.conf"
+systemctl_answers
+switch_output="$(switch)"
+grep -Fxq -- "$TMP_DIR/config/dotfiles/settings:2:lock = ~/.config/tide-island/lock" <<< "$switch_output"
+grep -Fq -- "$TMP_DIR/config/sway/config:1:" <<< "$switch_output"
+refute "hunter2" "$switch_output"
+refute "tide-island-backup" "$switch_output"
+refute "notes.conf" "$switch_output"
+# A service that its condition skips (a desktop with its own panel) is said to be skipped.
+old_install
+systemctl_answers "is-active flotsam.service=3"
+switch_output="$(switch)"
+grep -Fq -- "flotsam.service did not start" <<< "$switch_output"
+grep -Fq -- "ExecCondition=" <<< "$switch_output"
+# An island started outside systemd is stopped, and nothing starts Flotsam: say how to.
+old_install
+systemctl_answers "show-environment=1"
+switch_output="$(KILL_STATUS=0 switch)"
+grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+rm -rf "$TMP_DIR/config/tide-island-backup" "$TMP_DIR/config/dotfiles" "$TMP_DIR/config/systemd/user/notes.conf" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
+  "$FLOTSAM_INSTALLER_STATE_DIR" "$old_state"
+fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
+
+# Upstream's package next to Flotsam: a warning, and the same hints.
+fake rpm 'case "$*" in "-q tide-island") exit 0 ;; *) exit 1 ;; esac'
+update_output="$(update)"
+grep -Fq -- "the tide-island package is installed: its island would run next to Flotsam's" <<< "$update_output"
+grep -Fq -- "$TMP_DIR/config/sway/config:1:" <<< "$update_output"
+rm "$FAKE_BIN/rpm"
+mkdir -p "$old_state"
 
 # Its records become Flotsam's: its Quickshell build is still the installer's own (not a package
 # too old to use), and its package lists join Flotsam's.
