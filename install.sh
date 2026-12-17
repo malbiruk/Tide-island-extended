@@ -10,6 +10,9 @@ readonly QUICKSHELL_BUILD_INFO="$STATE_DIR/quickshell-source-build.txt"
 readonly QUICKSHELL_INSTALL_MANIFEST="$STATE_DIR/quickshell-install-manifest.txt"
 readonly INSTALLED_BUILD_DEPS="$STATE_DIR/installed-build-deps.txt"
 readonly INSTALLED_RUNTIME_DEPS="$STATE_DIR/installed-runtime-deps.txt"
+# Flotsam's name before 0.1.0.
+readonly OLD_STATE_DIR="${FLOTSAM_INSTALLER_OLD_STATE_DIR:-/var/lib/tide-island}"
+readonly OLD_INSTALL_MANIFEST="$OLD_STATE_DIR/install-manifest.txt"
 readonly QUICKSHELL_REPOSITORY="https://git.outfoxxed.me/quickshell/quickshell.git"
 readonly QUICKSHELL_MIRROR="https://github.com/quickshell-mirror/quickshell.git"
 readonly QUICKSHELL_VERSION="v0.3.2"
@@ -30,6 +33,8 @@ ASSUME_YES=0
 FORCE=0
 SERVICE_WAS_ACTIVE=0
 PREVIOUS_INSTALL=0
+FROM_OLD=0
+OLD_SERVICE_ENABLED=0
 
 restore_service_after_error() {
   local status=$?
@@ -869,7 +874,8 @@ build_quickshell() {
 
 # A Quickshell this installer did not build comes from a package, which it never replaces.
 check_packaged_quickshell() {
-  [[ "$QUICKSHELL_MODE" != "force" && ! -r "$QUICKSHELL_BUILD_INFO" ]] || return 0
+  [[ "$QUICKSHELL_MODE" != "force" && ! -r "$QUICKSHELL_BUILD_INFO" && ! -r "$OLD_STATE_DIR/quickshell-source-build.txt" ]] \
+    || return 0
   command -v quickshell >/dev/null 2>&1 || return 0
   local version
   version="$(quickshell --version 2>/dev/null | sed -nE 's/^[Qq]uickshell v?([0-9]+(\.[0-9]+)*).*/\1/p' | head -n1)" || true
@@ -893,8 +899,7 @@ remove_manifest_files() {
 
 remove_empty_directories() {
   local dir
-  for dir in "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/libexec/flotsam" \
-      "$PREFIX"/lib{*,/*}/flotsam; do
+  for dir in "$@"; do
     if [[ -d "$dir" ]]; then
       run sudo find "$dir" -depth -type d -empty -delete
     fi
@@ -919,9 +924,10 @@ remove_obsolete_manifest_files() {
   local next_manifest="$2"
   [[ -f "$previous_manifest" ]] || return 0
 
-  log "Removing obsolete files from the previous Flotsam version"
+  log "Removing obsolete files from the previous version"
   local path
-  while IFS= read -r path; do
+  # CMake's manifest has no newline after its last line.
+  while IFS= read -r path || [[ -n "$path" ]]; do
     [[ -n "$path" ]] || continue
     [[ "$path" == /usr/* ]] || die "unsafe path in previous install manifest: $path"
     grep -Fqx -- "$path" "$next_manifest" || run sudo rm -f -- "$path"
@@ -961,7 +967,81 @@ build_flotsam() {
   fi
   run sudo install -d -m 0755 "$STATE_DIR"
   run sudo install -m 0644 "$build_dir/install_manifest.txt" "$INSTALL_MANIFEST"
-  reset_battery_permissions "$previous_manifest"
+}
+
+# Only the user manager can stop and disable Tide Island's service.
+check_old_service() {
+  ((FROM_OLD)) || return 0
+  compgen -G "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/*.wants/tide-island.service" >/dev/null || return 0
+  if ! command -v systemctl >/dev/null 2>&1 || ! systemctl --user show-environment >/dev/null 2>&1; then
+    die "Tide Island's user service is enabled, but the systemd user manager can't be reached; run the installer from your desktop session"
+  fi
+}
+
+# Tide Island's records become Flotsam's, so its Quickshell build is still rebuilt and removed as
+# the installer's own, and the packages it installed are still removed with Flotsam.
+adopt_old_state() {
+  ((FROM_OLD)) || return 0
+  run sudo install -d -m 0755 "$STATE_DIR"
+  local name lists
+  for name in quickshell-source-build.txt quickshell-install-manifest.txt; do
+    if [[ -f "$OLD_STATE_DIR/$name" && ! -e "$STATE_DIR/$name" ]]; then
+      run sudo cp -- "$OLD_STATE_DIR/$name" "$STATE_DIR/$name"
+    fi
+  done
+  for name in installed-build-deps.txt installed-runtime-deps.txt; do
+    [[ -f "$OLD_STATE_DIR/$name" ]] || continue
+    lists=("$OLD_STATE_DIR/$name")
+    [[ ! -f "$STATE_DIR/$name" ]] || lists+=("$STATE_DIR/$name")
+    run sudo sort -u -o "$STATE_DIR/$name" -- "${lists[@]}"
+  done
+}
+
+# Only once the new files are installed, so a failure before leaves the old island as it was.
+stop_old_island() {
+  ((FROM_OLD)) || return 0
+  log "Stopping Tide Island"
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+    if systemctl --user is-enabled --quiet tide-island.service 2>/dev/null; then
+      OLD_SERVICE_ENABLED=1
+    fi
+    if systemctl --user is-active --quiet tide-island.service 2>/dev/null; then
+      SERVICE_WAS_ACTIVE=1
+    fi
+    run systemctl --user disable --now tide-island.service
+    run systemctl --user daemon-reload
+  fi
+  # One started another way.
+  if ((DRY_RUN)); then
+    print_command quickshell kill -p "$PREFIX/share/tide-island"
+  else
+    quickshell kill -p "$PREFIX/share/tide-island" >/dev/null 2>&1 || true
+  fi
+}
+
+remove_old_install() {
+  ((FROM_OLD)) || return 0
+  log "Removing Tide Island"
+  local next_manifest="$INSTALL_MANIFEST"
+  [[ -f "$next_manifest" ]] || next_manifest=/dev/null
+  remove_obsolete_manifest_files "$OLD_INSTALL_MANIFEST" "$next_manifest"
+  run sudo rm -f -- "$PREFIX/bin/tide-island-lock" "$PREFIX/share/applications/tide-island-lock.desktop"
+  remove_empty_directories "$PREFIX/share/tide-island" "$PREFIX/share/fonts/tide-island" "$PREFIX/libexec/tide-island" \
+    "$PREFIX"/lib{*,/*}/qt6/qml/{IslandBackend,TideIsland}
+  reset_battery_permissions "$OLD_INSTALL_MANIFEST"
+  run sudo rm -rf -- "$OLD_STATE_DIR"
+  run rm -rf -- "${XDG_CACHE_HOME:-$HOME/.cache}/tide-island-installer" "${XDG_CACHE_HOME:-$HOME/.cache}/tide-island"
+}
+
+print_old_name_hints() {
+  ((FROM_OLD)) || return 0
+  local config="${XDG_CONFIG_HOME:-$HOME/.config}" lines
+  printf '\nTide Island is now Flotsam. Change these by hand:\n'
+  printf '  quickshell ipc -p /usr/share/tide-island call tide X  is now  flotsam X\n'
+  printf '  tide-island  is now  flotsam\n'
+  lines="$(find -L "$config" -maxdepth 3 \( -path "$config/tide-island" -o -path "$config/systemd" \) -prune \
+    -o -type f -size -256k -print0 2>/dev/null | xargs -0 -r grep -nIHF -- tide-island 2>/dev/null)" || true
+  [[ -z "$lines" ]] || printf 'Lines that still say tide-island:\n%s\n' "$lines"
 }
 
 configure_service() {
@@ -984,6 +1064,18 @@ configure_service() {
   fi
 
   run systemctl --user daemon-reload
+  if ((FROM_OLD)); then
+    if ((OLD_SERVICE_ENABLED)); then
+      run systemctl --user enable flotsam.service
+    elif ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
+      log "Leaving the Flotsam user service disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
+    fi
+    if ((SERVICE_WAS_ACTIVE)); then
+      run systemctl --user start flotsam.service
+      SERVICE_WAS_ACTIVE=0
+    fi
+    return
+  fi
   if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
     log "Leaving the Flotsam user service disabled; enable it with: systemctl --user enable --now flotsam.service"
     if ((SERVICE_WAS_ACTIVE)); then
@@ -1121,16 +1213,21 @@ clean_installer_directories() {
 uninstall_flotsam() {
   require_regular_user
   sudo_init
-  [[ -f "$INSTALL_MANIFEST" || $DRY_RUN -eq 1 ]] \
+  [[ -f "$INSTALL_MANIFEST" || $FROM_OLD -eq 1 || $DRY_RUN -eq 1 ]] \
     || die "no source installation manifest was found at $INSTALL_MANIFEST"
 
+  adopt_old_state
+  stop_old_island
+  # Nothing to start again after an error.
+  SERVICE_WAS_ACTIVE=0
+  remove_old_install
   if command -v systemctl >/dev/null 2>&1; then
     log "Stopping and disabling Flotsam user service"
     run systemctl --user disable --now flotsam.service || true
   fi
-  reset_battery_permissions "$INSTALL_MANIFEST"
   remove_manifest_files
-  remove_empty_directories
+  remove_empty_directories "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/libexec/flotsam" \
+    "$PREFIX"/lib{*,/*}/flotsam
   run sudo rm -f -- "$INSTALL_MANIFEST"
 
   if [[ -f "$QUICKSHELL_INSTALL_MANIFEST" ]]; then
@@ -1218,6 +1315,9 @@ main() {
     return 0
   fi
 
+  [[ ! -f "$OLD_INSTALL_MANIFEST" ]] || FROM_OLD=1
+  check_old_service
+
   if ((UNINSTALL)); then
     uninstall_flotsam
     return
@@ -1229,12 +1329,15 @@ main() {
   check_packaged_quickshell
   confirm
   sudo_init
+  adopt_old_state
   install_dependencies
   verify_build_tools
   build_quickshell
   [[ ! -f "$INSTALL_MANIFEST" ]] || PREVIOUS_INSTALL=1
   build_flotsam
+  stop_old_island
   configure_service
+  remove_old_install
   clean_build_dependencies
   run /usr/bin/quickshell --version || die "the installed Quickshell does not start (see above)"
   check_dependencies
@@ -1244,6 +1347,7 @@ main() {
   printf '  Config app: /usr/bin/flotsam-settings\n'
   printf '  Logs:       journalctl --user -u flotsam -f\n'
   printf '  Uninstall:  ./%s --uninstall\n' "$SCRIPT_NAME"
+  print_old_name_hints
 }
 
 # The tests source this file for its functions.

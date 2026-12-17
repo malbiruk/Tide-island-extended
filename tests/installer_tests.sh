@@ -16,6 +16,7 @@ fake() {
 
 # The installer's state, cache and Quickshell are fakes, not this machine's.
 export FLOTSAM_INSTALLER_STATE_DIR="$TMP_DIR/state"
+export FLOTSAM_INSTALLER_OLD_STATE_DIR="$TMP_DIR/old-state"
 export XDG_CACHE_HOME="$TMP_DIR/cache"
 export PATH="$FAKE_BIN:$PATH"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
@@ -176,6 +177,79 @@ service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALL
 grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "$service_output"
 refute "+ systemctl --user enable" "$service_output"
 rm "$FAKE_BIN/systemctl" "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
+
+# An update from Tide Island switches its service over to Flotsam's once the new files are
+# installed, and only then removes its files and state.
+old_state="$FLOTSAM_INSTALLER_OLD_STATE_DIR"
+wants="$TMP_DIR/config/systemd/user/graphical-session.target.wants"
+mkdir -p "$old_state" "$wants" "$TMP_DIR/config/sway"
+# Without a newline at the end, as CMake writes it.
+printf '/usr/bin/tide-island\n/usr/share/tide-island/shell.qml' > "$old_state/install-manifest.txt"
+ln -s /usr/lib/systemd/user/tide-island.service "$wants/tide-island.service"
+printf 'bindsym Mod4+c exec quickshell ipc -p /usr/share/tide-island call tide toggleControlCenter\n' > "$TMP_DIR/config/sway/config"
+update() {
+  XDG_CONFIG_HOME="$TMP_DIR/config" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
+    "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell "$@" 2>&1
+}
+# The commands appear in this order.
+in_order() {
+  local output="$1" last=0 line
+  shift
+  for command in "$@"; do
+    line="$(grep -nxF -- "  + $command" <<< "$output" | head -n1 | cut -d: -f1)" || true
+    if [[ -z "$line" || "$line" -le "$last" ]]; then
+      printf 'Missing or out of order: %s\n' "$command" >&2
+      exit 1
+    fi
+    last="$line"
+  done
+}
+fake systemctl
+update_output="$(update)"
+in_order "$update_output" "sudo cmake --install $ROOT/build-release-installer" \
+  "systemctl --user disable --now tide-island.service" "quickshell kill -p /usr/share/tide-island" \
+  "systemctl --user enable flotsam.service" "systemctl --user start flotsam.service" \
+  "sudo rm -f -- /usr/bin/tide-island" "sudo rm -f -- /usr/share/tide-island/shell.qml" "sudo rm -rf -- $old_state"
+grep -Fq -- "$TMP_DIR/config/sway/config:1:bindsym Mod4+c exec quickshell ipc -p /usr/share/tide-island" <<< "$update_output"
+# A disabled, stopped Tide Island leaves Flotsam's service disabled and stopped.
+fake systemctl 'case "$*" in *is-enabled*|*is-active*) exit 1 ;; esac'
+update_output="$(update)"
+grep -Fq -- "Leaving the Flotsam user service disabled, as Tide Island's was" <<< "$update_output"
+refute "+ systemctl --user enable" "$update_output"
+refute "+ systemctl --user start" "$update_output"
+in_order "$update_output" "systemctl --user disable --now tide-island.service" "sudo rm -rf -- $old_state"
+# An enabled service that no manager can stop stops the update before it changes anything.
+fake systemctl 'case "$*" in *show-environment*) exit 1 ;; esac'
+if update_output="$(update)"; then
+  printf 'An update with an unreachable user manager succeeded.\n' >&2
+  exit 1
+fi
+grep -Fq -- "run the installer from your desktop session" <<< "$update_output"
+refute "  + " "$update_output"
+# --uninstall works on a machine that only has Tide Island.
+fake systemctl
+update_output="$(update --uninstall)"
+in_order "$update_output" "systemctl --user disable --now tide-island.service" "sudo rm -f -- /usr/bin/tide-island" \
+  "sudo rm -rf -- $old_state"
+rm "$FAKE_BIN/systemctl"
+
+# Its records become Flotsam's: its Quickshell build is still the installer's own (not a package
+# too old to use), and its package lists join Flotsam's.
+printf 'version=v0.3.0\ncommit=59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83\nqt=6.8.0\n' > "$old_state/quickshell-source-build.txt"
+printf 'cmake\nninja-build\n' > "$old_state/installed-build-deps.txt"
+mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
+printf 'ninja-build\ncli11-devel\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+fake quickshell 'echo "quickshell 0.2.1, revision dacfa9d, distributed by: Tide Island source installer"'
+# shellcheck disable=SC2016
+bash -c 'source "$1"; check_packaged_quickshell' _ "$ROOT/install.sh"
+# shellcheck disable=SC2016
+fake sudo '"$@"'
+# shellcheck disable=SC2016
+bash -c 'source "$1"; FROM_OLD=1; adopt_old_state' _ "$ROOT/install.sh"
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == $'cli11-devel\ncmake\nninja-build' ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-source-build.txt")" == "$(< "$old_state/quickshell-source-build.txt")" ]]
+rm -r "$FAKE_BIN/sudo" "$old_state" "$FLOTSAM_INSTALLER_STATE_DIR" "$TMP_DIR/config"
+fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
 # Verify --check-deps outputs dependency reporting
 check_output="$("$ROOT/install.sh" --check-deps)"
