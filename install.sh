@@ -224,7 +224,12 @@ load_os_release() {
   esac
 }
 
+on_gnome() {
+  [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:GNOME:* ]]
+}
+
 confirm() {
+  ! on_gnome || warn "Flotsam can't run on GNOME, which has no layer shell; install it only if you also use another desktop"
   ((ASSUME_YES || DRY_RUN)) && return 0
   [[ -t 0 ]] || die "confirmation requires a terminal; rerun with --yes"
   printf 'Install Flotsam to /usr on %s %s? [y/N] ' "$ID" "${VERSION_ID:-}"
@@ -1178,6 +1183,8 @@ start_service() {
   run systemctl --user "$@" flotsam.service
   if ((DRY_RUN)) || systemctl --user is-active --quiet flotsam.service; then
     FLOTSAM_STARTED=1
+  elif on_gnome; then
+    warn "flotsam.service did not start: Flotsam can't run on GNOME"
   elif systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' >/dev/null; then
     warn "flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
   elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then

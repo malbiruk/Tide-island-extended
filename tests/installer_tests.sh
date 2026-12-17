@@ -197,6 +197,11 @@ if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev
   exit 1
 fi
 
+# GNOME, which can't show the island, is told so before anything happens.
+gnome_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" \
+  "$ROOT/install.sh" --dry-run --yes --force --skip-quickshell 2>&1)"
+grep -Fq -- "Flotsam can't run on GNOME" <<< "${gnome_output%%==>*}"
+
 # An update stops an island that the service did not start before it replaces the files. What it
 # installs is for every user, also when the one who installs it has a strict umask.
 # shellcheck disable=SC2016
@@ -397,17 +402,22 @@ in_order "$(sed 's/^/  + /' "$TMP_DIR/calls")" "systemctl --user reset-failed fl
 # A service that its condition skips (a desktop with its own panel) is said to be skipped.
 old_install
 systemctl_answers "is-active flotsam.service=3"
-switch_output="$(MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
+switch_output="$(XDG_CURRENT_DESKTOP=KDE MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
 grep -Fq -- "flotsam.service did not start" <<< "$switch_output"
 grep -Fq -- "ExecCondition=" <<< "$switch_output"
 # One that a compositor started from a TTY never tells its display needs the compositor's autostart.
 old_install
-switch_output="$(WAYLAND_DISPLAY=wayland-1 switch)"
+switch_output="$(XDG_CURRENT_DESKTOP=river WAYLAND_DISPLAY=wayland-1 switch)"
 grep -Fq -- "your compositor doesn't pass WAYLAND_DISPLAY to systemd" <<< "$switch_output"
+refute "ExecCondition" "$switch_output"
+# On GNOME nobody is told to start it by hand.
+old_install
+switch_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-0 switch)"
+grep -Fq -- "flotsam.service did not start: Flotsam can't run on GNOME" <<< "$switch_output"
 refute "ExecCondition" "$switch_output"
 # Without a desktop session (SSH, a TTY) it has nothing to start in yet.
 old_install
-switch_output="$(WAYLAND_DISPLAY='' switch)"
+switch_output="$(XDG_CURRENT_DESKTOP='' WAYLAND_DISPLAY='' switch)"
 grep -Fq -- "Flotsam starts the next time you log in" <<< "$switch_output"
 refute "Warning: flotsam.service" "$switch_output"
 # An island started outside systemd is stopped, and nothing starts Flotsam: say how to.
