@@ -1386,11 +1386,12 @@ uninstall_flotsam() {
     fi
   fi
 
-  # What other programs need stays in the records.
+  # What stays installed stays in the records.
   local kept_build=() kept_runtime=()
   if [[ -f "$INSTALLED_BUILD_DEPS" ]]; then
     local build_pkgs=()
     mapfile -t build_pkgs < "$INSTALLED_BUILD_DEPS"
+    kept_build=("${build_pkgs[@]}")
     if ((${#build_pkgs[@]} > 0)); then
       local remove_b=0
       if ((REMOVE_DEPS || ASSUME_YES)); then
@@ -1416,6 +1417,7 @@ uninstall_flotsam() {
     local runtime_pkgs=()
     # Not the libraries (Tide Island recorded them too): programs no package manager knows may need them.
     mapfile -t runtime_pkgs < <(grep -vxF -f <(distribution_runtime_libraries) "$INSTALLED_RUNTIME_DEPS")
+    kept_runtime=("${runtime_pkgs[@]}")
     if ((${#runtime_pkgs[@]} > 0)); then
       if ((REMOVE_DEPS)); then
         log "Uninstalling core runtime dependencies"

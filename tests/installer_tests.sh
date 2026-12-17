@@ -562,13 +562,21 @@ fake apt-get 'case "$*" in
   *) echo "apt-get $*" > "'"$TMP_DIR"'/removed" ;;
 esac'
 rm -f "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
-# shellcheck disable=SC2016
-bash -c 'source "$1"; require_regular_user() { :; }; DISTRO_FAMILY=apt; REMOVE_DEPS=1; uninstall_flotsam' \
-  _ "$ROOT/install.sh" > /dev/null
+real_uninstall() {
+  # shellcheck disable=SC2016
+  bash -c 'source "$1"; require_regular_user() { :; }; DISTRO_FAMILY=apt; REMOVE_DEPS=$2; uninstall_flotsam' \
+    _ "$ROOT/install.sh" "$1" < /dev/null > /dev/null
+}
+real_uninstall 1
 [[ "$(< "$TMP_DIR/removed")" == "apt-get remove -y brightnessctl" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
+# Without --remove-deps and nobody to ask, everything stays installed and in the records.
+echo cmake > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+real_uninstall 0
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
 rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
-  "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+  "$FLOTSAM_INSTALLER_STATE_DIR"/installed-*-deps.txt
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
