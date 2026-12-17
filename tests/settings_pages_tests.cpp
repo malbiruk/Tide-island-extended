@@ -379,6 +379,34 @@ private slots:
         QCOMPARE(written.contains(QStringLiteral("islandOutputs")), !after.isEmpty());
     }
 
+    void unsavedChangeIsGoneWithTheError()
+    {
+        QVERIFY(writeConfig("{ broken"));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        app.showPageOf(app.row(QStringLiteral("weatherEnabled")));
+        app.click(App::controls(app.row(QStringLiteral("weatherEnabled"))).first());
+        QVERIFY(!app.backend.errorString().isEmpty());
+
+        QVERIFY(writeConfig("{}"));
+        QTRY_VERIFY(app.backend.errorString().isEmpty());
+        app.click(App::controls(app.row(QStringLiteral("lyricsEnabled"))).first());
+        QCOMPARE(QJsonDocument::fromJson(config()).object(), (QJsonObject{{QStringLiteral("lyricsEnabled"), true}}));
+    }
+
+    void retrySavesTheChange()
+    {
+        QVERIFY(writeConfig("{ broken"));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        app.showPageOf(app.row(QStringLiteral("weatherEnabled")));
+        app.click(App::controls(app.row(QStringLiteral("weatherEnabled"))).first());
+
+        QVERIFY(writeConfig("{}"));
+        QVERIFY(QMetaObject::invokeMethod(app.engine.singletonInstance<QObject *>("FlotsamSettings", "ConfigStore"), "save"));
+        QCOMPARE(QJsonDocument::fromJson(config()).object(), (QJsonObject{{QStringLiteral("weatherEnabled"), true}}));
+    }
+
     void autoHideModes_data()
     {
         QTest::addColumn<QByteArray>("value");

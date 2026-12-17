@@ -10,6 +10,14 @@ QtObject {
     property var pendingChanges: ({})
     property var pendingRemovals: ({})
 
+    // A change that couldn't be saved waits for Retry, no longer than the banner that has it.
+    onErrorStringChanged: {
+        if (errorString === "") {
+            pendingChanges = {};
+            pendingRemovals = {};
+        }
+    }
+
     // A text as the file has it, where UserConfig has what became of it (a split command, a found picture).
     function text(key) {
         const value = backend.userConfig[key];
