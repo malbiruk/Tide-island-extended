@@ -1342,28 +1342,36 @@ void SystemServices::requestAppStreams() {
 void SystemServices::setAudioOutput(const QString &sinkName, const QString &portName) {
     if (sinkName.isEmpty()) return;
 
-    QString cmd = QStringLiteral("pactl set-default-sink '%1'").arg(sinkName);
-    if (!portName.isEmpty()) {
-        cmd += QStringLiteral(" && pactl set-sink-port '%1' '%2'").arg(sinkName, portName);
-    }
-
-    startCommand(QStringLiteral("sh"), {QStringLiteral("-c"), cmd}, 1000, [this](const CommandResult &) {
-        requestAudioOutputs();
-        requestVolume();
+    startCommand(QStringLiteral("pactl"), {QStringLiteral("set-default-sink"), sinkName}, 1000,
+                 [this, sinkName, portName](const CommandResult &) {
+        if (!portName.isEmpty()) {
+            startCommand(QStringLiteral("pactl"), {QStringLiteral("set-sink-port"), sinkName, portName}, 1000,
+                         [this](const CommandResult &) {
+                requestAudioOutputs();
+                requestVolume();
+            });
+        } else {
+            requestAudioOutputs();
+            requestVolume();
+        }
     });
 }
 
 void SystemServices::setAudioInput(const QString &sourceName, const QString &portName) {
     if (sourceName.isEmpty()) return;
 
-    QString cmd = QStringLiteral("pactl set-default-source '%1'").arg(sourceName);
-    if (!portName.isEmpty()) {
-        cmd += QStringLiteral(" && pactl set-source-port '%1' '%2'").arg(sourceName, portName);
-    }
-
-    startCommand(QStringLiteral("sh"), {QStringLiteral("-c"), cmd}, 1000, [this](const CommandResult &) {
-        requestAudioInputs();
-        requestMicVolume();
+    startCommand(QStringLiteral("pactl"), {QStringLiteral("set-default-source"), sourceName}, 1000,
+                 [this, sourceName, portName](const CommandResult &) {
+        if (!portName.isEmpty()) {
+            startCommand(QStringLiteral("pactl"), {QStringLiteral("set-source-port"), sourceName, portName}, 1000,
+                         [this](const CommandResult &) {
+                requestAudioInputs();
+                requestMicVolume();
+            });
+        } else {
+            requestAudioInputs();
+            requestMicVolume();
+        }
     });
 }
 
