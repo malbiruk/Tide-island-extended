@@ -308,8 +308,9 @@ mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 # shellcheck disable=SC2016
 fake sudo '"$@"'
 for manager in pacman apt-get dnf; do
-  fake "$manager" "echo $manager \"\$*\" >> '$TMP_DIR/removed'"
+  fake "$manager" "[ \"\$1\" = -s ] || echo $manager \"\$*\" >> '$TMP_DIR/removed'"
 done
+fake rpm
 clean_up() {
   printf '%s\n' "${@:2}" > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
   : > "$TMP_DIR/removed"
@@ -324,7 +325,27 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
-rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+
+# --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would
+# remove those programs with them. Here cava is needed by another program, and psmisc by cava.
+printf 'qt6-qtdeclarative\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+# shellcheck disable=SC2016
+fake rpm 'case "$1 $2 $3" in
+  "-e --test cava") printf "error: Failed dependencies:\n\tcava is needed by (installed) visualizer-1.0-1.fc43.x86_64\n" >&2; exit 1 ;;
+  "-e --test psmisc") printf "error: Failed dependencies:\n\tpsmisc is needed by (installed) cava-0.10.4-1.fc43.x86_64\n" >&2; exit 1 ;;
+  "-q --qf %{NAME}\\n") echo "$4" | sed "s/-[0-9].*//" ;;
+esac'
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
+grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 brightnessctl" <<< "$uninstall_output"
+printf 'libqt6svg6\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+fake apt-get 'case "$*" in
+  "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;
+  "-s remove psmisc") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\nRemv psmisc [23.7]\n" ;;
+esac'
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" "$ROOT/install.sh" --dry-run --uninstall --remove-deps --force)"
+grep -Fxq -- "  + sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y brightnessctl" <<< "$uninstall_output"
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
 touch "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-source-build.txt"

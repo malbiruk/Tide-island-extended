@@ -344,8 +344,48 @@ record_installed_packages() {
   rm -f "$tmp_file"
 }
 
+# The packages nothing else installed needs: apt-get and dnf remove would take along what needs
+# them. (pacman -Ru keeps those itself.)
+packages_nothing_else_needs() {
+  local -A removable=() dependents=()
+  local pkg dependent changed=1 kept=()
+  for pkg in "$@"; do
+    removable[$pkg]=1
+    case "$DISTRO_FAMILY" in
+      apt)
+        dependents[$pkg]="$(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p')" || true
+        ;;
+      dnf|zypper)
+        dependents[$pkg]="$(rpm -e --test "$pkg" 2>&1 | sed -n 's/^.* is needed by (installed) //p' \
+          | xargs -r rpm -q --qf '%{NAME}\n')" || true
+        ;;
+    esac
+  done
+  while ((changed)); do
+    changed=0
+    for pkg in "${!removable[@]}"; do
+      for dependent in ${dependents[$pkg]:-}; do
+        if [[ -z "${removable[$dependent]:-}" ]]; then
+          unset "removable[$pkg]"
+          changed=1
+          break
+        fi
+      done
+    done
+  done
+  for pkg in "$@"; do
+    if [[ -n "${removable[$pkg]:-}" ]]; then
+      printf '%s\n' "$pkg"
+    else
+      kept+=("$pkg")
+    fi
+  done
+  ((${#kept[@]} == 0)) || log "Keeping packages that other programs need: ${kept[*]}" >&2
+}
+
 remove_distribution_packages() {
   local pkgs=("$@")
+  [[ "$DISTRO_FAMILY" == "arch" ]] || mapfile -t pkgs < <(packages_nothing_else_needs "$@")
   ((${#pkgs[@]} > 0)) || return 0
 
   case "$DISTRO_FAMILY" in
@@ -415,15 +455,39 @@ clean_build_dependencies() {
   fi
 }
 
-# What the island and an own Quickshell build need at run time. Named, so that a later autoremove
-# keeps the libraries that came in with the -devel packages.
-distribution_runtime_packages() {
+# The libraries among them, which --remove-deps leaves installed.
+distribution_runtime_libraries() {
   case "$DISTRO_FAMILY" in
     arch)
       printf '%s\n' \
         qt6-base qt6-declarative qt6-5compat qt6-wayland \
         qt6-shadertools qt6-svg jemalloc \
-        libdrm wayland wayland-protocols mesa \
+        libdrm wayland wayland-protocols mesa
+      ;;
+    apt)
+      printf '%s\n' \
+        qml6-module-qt5compat-graphicaleffects \
+        qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtcore \
+        qt6-wayland libqt6svg6 libqt6concurrent6 libqt6widgets6 libjemalloc2
+      ;;
+    dnf)
+      printf '%s\n' \
+        qt6-qt5compat qt6-qtdeclarative qt6-qtwayland qt6-qtsvg qt6-qtshadertools jemalloc
+      ;;
+    zypper)
+      printf '%s\n' \
+        qt6-qt5compat-imports libjemalloc2
+      ;;
+  esac
+}
+
+# What the island and an own Quickshell build need at run time. Named, so that a later autoremove
+# keeps the libraries that came in with the -devel packages.
+distribution_runtime_packages() {
+  distribution_runtime_libraries
+  case "$DISTRO_FAMILY" in
+    arch)
+      printf '%s\n' \
         wireplumber pipewire libpulse \
         brightnessctl upower bluez bluez-utils \
         polkit networkmanager wl-clipboard cliphist \
@@ -431,23 +495,18 @@ distribution_runtime_packages() {
       ;;
     apt)
       printf '%s\n' \
-        qml6-module-qt5compat-graphicaleffects \
-        qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtcore \
-        qt6-wayland libqt6svg6 libqt6concurrent6 libqt6widgets6 libjemalloc2 \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez \
         pkexec polkitd network-manager wl-clipboard cliphist \
         psmisc cava
       ;;
     dnf)
       printf '%s\n' \
-        qt6-qt5compat qt6-qtdeclarative qt6-qtwayland qt6-qtsvg qt6-qtshadertools jemalloc \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools \
         polkit NetworkManager wl-clipboard cliphist \
         psmisc cava
       ;;
     zypper)
       printf '%s\n' \
-        qt6-qt5compat-imports libjemalloc2 \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez \
         polkit pkexec NetworkManager wl-clipboard cliphist \
         psmisc cava
@@ -1280,7 +1339,8 @@ uninstall_flotsam() {
 
   if [[ -f "$INSTALLED_RUNTIME_DEPS" ]]; then
     local runtime_pkgs=()
-    mapfile -t runtime_pkgs < "$INSTALLED_RUNTIME_DEPS"
+    # Not the libraries (Tide Island recorded them too): programs no package manager knows may need them.
+    mapfile -t runtime_pkgs < <(grep -vxF -f <(distribution_runtime_libraries) "$INSTALLED_RUNTIME_DEPS")
     if ((${#runtime_pkgs[@]} > 0)); then
       if ((REMOVE_DEPS)); then
         log "Uninstalling core runtime dependencies"
