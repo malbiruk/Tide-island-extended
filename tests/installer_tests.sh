@@ -138,6 +138,17 @@ else
 fi'
 LANG=de_DE.UTF-8 run_failure_case ubuntu "6.8.0" "Ubuntu 24.04 and older: not supported" --force
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
+# apt installs only packages it has a candidate for, not names that only other packages mention.
+# shellcheck disable=SC2016
+fake apt-cache 'case "$*" in
+  "show "*) exit 0 ;;
+  *libqt6svg6) [ "${LC_ALL:-}" = C ] && printf "libqt6svg6:\n  Installed: (none)\n  Candidate: 6.8.2-3\n" ;;
+  *) printf "%s:\n  Installed: (none)\n  Candidate: (none)\n" "$2" ;;
+esac'
+# shellcheck disable=SC2016
+LANG=de_DE.UTF-8 bash -c 'source "$1"; DISTRO_FAMILY=apt; is_package_available libqt6svg6 && ! is_package_available polkit-1' \
+  _ "$ROOT/install.sh"
+fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
 touch "$FLOTSAM_INSTALLER_OSTREE_MARKER"
 run_failure_case fedora "6.8.0" "/usr is read-only here" --force
 rm "$FLOTSAM_INSTALLER_OSTREE_MARKER"
