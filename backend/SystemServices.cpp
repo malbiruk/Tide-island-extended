@@ -1937,7 +1937,6 @@ void SystemServices::startCava() {
         "framerate = 22\n"
         "bars = " + QByteArray::number(kCavaBars) + "\n"
         "autosens = 1\n"
-        "sleep_timer = 5\n"
         "[output]\n"
         "method = raw\n"
         "raw_target = /dev/stdout\n"
