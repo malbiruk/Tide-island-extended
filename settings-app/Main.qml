@@ -24,6 +24,9 @@ ApplicationWindow {
 
     property int currentPage: 0
 
+    // Takes the keyboard from the control that is no longer seen.
+    onCurrentPageChanged: contentItem.forceActiveFocus()
+
     onActiveChanged: {
         if (active)
             backend.reload()

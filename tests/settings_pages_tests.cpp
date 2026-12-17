@@ -81,9 +81,9 @@ struct App {
         return found;
     }
 
-    QQuickItem *slider(const QString &key) const
+    static QQuickItem *slider(QQuickItem *row)
     {
-        for (QQuickItem *item : below(row(key))) {
+        for (QQuickItem *item : below(row)) {
             if (item->property("visualPosition").isValid())
                 return item;
         }
@@ -294,9 +294,9 @@ private slots:
         App app;
         QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
         QCOMPARE(App::shown(app.row(QStringLiteral("islandWidth"))).toInt(), 900);
-        QCOMPARE(app.slider(QStringLiteral("islandWidth"))->property("visualPosition").toReal(), 1.0);
+        QCOMPARE(App::slider(app.row(QStringLiteral("islandWidth")))->property("visualPosition").toReal(), 1.0);
         QCOMPARE(App::shown(app.row(QStringLiteral("islandHeight"))).toInt(), 5);
-        QCOMPARE(app.slider(QStringLiteral("islandHeight"))->property("visualPosition").toReal(), 0.0);
+        QCOMPARE(App::slider(app.row(QStringLiteral("islandHeight")))->property("visualPosition").toReal(), 0.0);
         QTest::qWait(300);
         QCOMPARE(config(), outside);
     }
@@ -307,7 +307,7 @@ private slots:
         App app;
         QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
         app.showPageOf(app.row(QStringLiteral("islandWidth")));
-        QQuickItem *slider = app.slider(QStringLiteral("islandWidth"));
+        QQuickItem *slider = App::slider(app.row(QStringLiteral("islandWidth")));
         const auto at = [slider](qreal position) {
             return slider->mapToScene(QPointF(12 + position * (slider->width() - 24), slider->height() / 2)).toPoint();
         };
@@ -471,6 +471,49 @@ private slots:
         app.click(App::controls(row).at(1));
         QCOMPARE(island(), after);
         QCOMPARE(shown(), after.left(3));
+    }
+
+    void pageChangeTakesTheKeyboard()
+    {
+        QVERIFY(writeConfig("{}"));
+        Backend backend;
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
+        QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/Main.qml")));
+        const std::unique_ptr<QObject> app(component.create());
+        auto *window = qobject_cast<QQuickWindow *>(app.get());
+        QVERIFY2(window, qPrintable(component.errorString()));
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate();
+        QQuickItem *slider = nullptr;
+        QQuickItem *field = nullptr;
+        for (QQuickItem *item : App::below(window->contentItem())) {
+            if (item->property("keyName") != QLatin1String("islandHeight"))
+                continue;
+            field = App::controls(item).first();
+            slider = App::slider(item);
+        }
+        const auto *island = engine.singletonInstance<UserConfigBackend *>("FlotsamSettings", "UserConfig");
+        const auto click = [window](QQuickItem *item) {
+            QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
+        };
+
+        click(slider);
+        QTRY_COMPARE(island->islandHeight(), 70);
+        window->setProperty("currentPage", 1);
+        QTest::keyClick(window, Qt::Key_Right);
+        QTest::qWait(200);
+        QCOMPARE(island->islandHeight(), 70);
+
+        window->setProperty("currentPage", 0);
+        QTest::qWait(300); // The other page fades out above this one.
+        click(field);
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(window, '5');
+        QTest::keyClick(window, '5');
+        QCOMPARE(island->islandHeight(), 70);
+        window->setProperty("currentPage", 1);
+        QCOMPARE(island->islandHeight(), 55);
     }
 
     void autoHideModes_data()
