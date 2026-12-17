@@ -4,7 +4,7 @@ set -Eeuo pipefail
 SCRIPT_NAME="$(basename "$0")"
 readonly SCRIPT_NAME
 readonly PREFIX="/usr"
-readonly STATE_DIR="/var/lib/tide-island"
+readonly STATE_DIR="${TIDE_INSTALLER_STATE_DIR:-/var/lib/tide-island}"
 readonly INSTALL_MANIFEST="$STATE_DIR/install-manifest.txt"
 readonly QUICKSHELL_BUILD_INFO="$STATE_DIR/quickshell-source-build.txt"
 readonly QUICKSHELL_INSTALL_MANIFEST="$STATE_DIR/quickshell-install-manifest.txt"
@@ -12,8 +12,8 @@ readonly INSTALLED_BUILD_DEPS="$STATE_DIR/installed-build-deps.txt"
 readonly INSTALLED_RUNTIME_DEPS="$STATE_DIR/installed-runtime-deps.txt"
 readonly QUICKSHELL_REPOSITORY="https://git.outfoxxed.me/quickshell/quickshell.git"
 readonly QUICKSHELL_MIRROR="https://github.com/quickshell-mirror/quickshell.git"
-readonly QUICKSHELL_VERSION="v0.3.0"
-readonly QUICKSHELL_COMMIT="59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83"
+readonly QUICKSHELL_VERSION="v0.3.2"
+readonly QUICKSHELL_COMMIT="4f508be500dea6e5732cc3d50382a0048b17e7b1"
 
 INSTALL_DEPENDENCIES=1
 CHECK_DEPS=0
@@ -666,6 +666,8 @@ install_dependencies() {
       die "unsupported distribution '$ID'; install dependencies manually and rerun with --skip-deps"
       ;;
   esac
+  # Again for a quickshell package this run installed (Arch).
+  check_packaged_quickshell
 }
 
 qt_version() {
@@ -751,18 +753,24 @@ build_quickshell() {
   fi
 
   if [[ -x /usr/bin/quickshell && "$QUICKSHELL_MODE" != "force" ]]; then
-    local current_qt recorded_qt
+    local current_qt recorded_qt recorded_commit
     current_qt="$(qt_version)"
     recorded_qt=""
+    recorded_commit=""
     if [[ -r "$QUICKSHELL_BUILD_INFO" ]]; then
       recorded_qt="$(sed -n 's/^qt=//p' "$QUICKSHELL_BUILD_INFO" | head -n1)"
+      recorded_commit="$(sed -n 's/^commit=//p' "$QUICKSHELL_BUILD_INFO" | head -n1)"
     fi
-    if [[ -z "$recorded_qt" || "$recorded_qt" == "$current_qt" ]]; then
+    if [[ -z "$recorded_qt" || ("$recorded_qt" == "$current_qt" && "$recorded_commit" == "$QUICKSHELL_COMMIT") ]]; then
       log "Using the existing /usr/bin/quickshell"
       /usr/bin/quickshell --version 2>/dev/null || true
       return
     fi
-    warn "Qt changed from $recorded_qt to $current_qt; rebuilding the source-installed Quickshell"
+    if [[ "$recorded_commit" != "$QUICKSHELL_COMMIT" ]]; then
+      warn "the source-installed Quickshell is not $QUICKSHELL_VERSION; rebuilding it"
+    else
+      warn "Qt changed from $recorded_qt to $current_qt; rebuilding the source-installed Quickshell"
+    fi
   fi
 
   local cache_dir source_dir build_dir
@@ -806,6 +814,16 @@ build_quickshell() {
 
   [[ -x /usr/bin/quickshell || $DRY_RUN -eq 1 ]] \
     || die "Quickshell installation did not create /usr/bin/quickshell"
+}
+
+# A Quickshell this installer did not build comes from a package, which it never replaces.
+check_packaged_quickshell() {
+  [[ "$QUICKSHELL_MODE" != "force" && ! -r "$QUICKSHELL_BUILD_INFO" ]] || return 0
+  command -v quickshell >/dev/null 2>&1 || return 0
+  local version
+  version="$(quickshell --version 2>/dev/null | sed -nE 's/^[Qq]uickshell v?([0-9]+(\.[0-9]+)*).*/\1/p' | head -n1)" || true
+  [[ -z "$version" ]] || version_at_least "$version" "0.3.0" \
+    || die "Quickshell $version ($(command -v quickshell)) is older than 0.3.0; remove its package and run this installer again, it then builds Quickshell $QUICKSHELL_VERSION"
 }
 
 remove_manifest_files() {
@@ -1125,6 +1143,7 @@ main() {
 
   require_regular_user
   package_install_conflict
+  check_packaged_quickshell
   confirm
   sudo_init
   install_dependencies
@@ -1142,4 +1161,5 @@ main() {
   printf '  Uninstall:  ./%s --uninstall\n' "$SCRIPT_NAME"
 }
 
-main "$@"
+# The tests source this file for its functions.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || main "$@"

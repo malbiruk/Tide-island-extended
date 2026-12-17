@@ -13,6 +13,11 @@ fake() {
   chmod +x "$FAKE_BIN/$1"
 }
 
+# The installer's state and Quickshell are fakes, not this machine's.
+export TIDE_INSTALLER_STATE_DIR="$TMP_DIR/state"
+export PATH="$FAKE_BIN:$PATH"
+fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
+
 # The output must not contain the text.
 refute() {
   if grep -Fq -- "$1" <<< "$2"; then
@@ -65,7 +70,7 @@ run_case() {
   )"
   grep -Fq -- "$expected" <<< "$output"
   grep -Fq -- "$ROOT" <<< "$output"
-  grep -Fq -- "59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83" <<< "$output"
+  grep -Fq -- "4f508be500dea6e5732cc3d50382a0048b17e7b1" <<< "$output"
   grep -Fq -- "-DCMAKE_INSTALL_PREFIX=/usr" <<< "$output"
   grep -Fq -- "-DBUILD_TESTING=OFF" <<< "$output"
   refute "ctest" "$output"
@@ -110,12 +115,31 @@ arch_install_command() {
     "$ROOT/install.sh" --dry-run --no-service --force --yes | grep -F -- "+ sudo pacman -S"
 }
 grep -Eq " quickshell( |$)" <<< "$(arch_install_command "$(path_without quickshell)")"
-fake quickshell
-refute " quickshell" "$(arch_install_command "$FAKE_BIN:$PATH")"
-rm "$FAKE_BIN/quickshell"
+refute " quickshell" "$(arch_install_command "$PATH")"
 
 run_failure_case unknown "6.8.0" "unsupported distribution 'void'" --force
 run_failure_case ubuntu "6.4.2" "Qt 6.4.2 is too old" --skip-deps --force
+# A packaged Quickshell older than 0.3.0 (Fedora 45 has 0.2.1) is refused; an own build would be rebuilt instead.
+fake quickshell 'echo "quickshell 0.2.1, revision dacfa9d, distributed by: Fedora"'
+run_failure_case fedora "6.8.0" "Quickshell 0.2.1 ($FAKE_BIN/quickshell) is older than 0.3.0" --force
+# So is one that this run installs (Arch's package).
+rm "$FAKE_BIN/quickshell"
+# shellcheck disable=SC2016 # The fakes expand their own arguments.
+fake sudo '"$@"'
+# shellcheck disable=SC2016
+fake pacman 'case "$1" in
+  -Q) exit 1 ;;
+  -S) printf "#!/bin/sh\necho \"quickshell 0.2.1, revision dacfa9d\"\n" > "$(dirname "$0")/quickshell"
+      chmod +x "$(dirname "$0")/quickshell" ;;
+esac'
+# shellcheck disable=SC2016
+if output="$(PATH="$FAKE_BIN:$(path_without quickshell)" bash -c 'source "$1"; DISTRO_FAMILY=arch; install_dependencies' _ "$ROOT/install.sh" 2>&1)"; then
+  printf 'A quickshell 0.2.1 that the installer installed was accepted.\n' >&2
+  exit 1
+fi
+grep -Fq -- "Quickshell 0.2.1" <<< "$output"
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/quickshell" "$TIDE_INSTALLER_STATE_DIR"
+fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
 if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev/null 2>&1; then
   printf 'Conflicting Quickshell options unexpectedly succeeded.\n' >&2
