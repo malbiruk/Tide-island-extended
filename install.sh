@@ -1312,6 +1312,8 @@ check_power_profile() {
 check_dependencies() {
   log "Flotsam Dependency Status"
 
+  # rfkill and tlp are here on Debian and openSUSE, where the launcher looks too.
+  local PATH="$PATH:${FLOTSAM_INSTALLER_SBIN-/usr/sbin}"
   local missing_optional=() pkexec_package=polkit rfkill_package=util-linux
   # Debian and openSUSE ship pkexec on its own, Debian also rfkill.
   [[ "$DISTRO_FAMILY" != apt && "$DISTRO_FAMILY" != zypper ]] || pkexec_package=pkexec

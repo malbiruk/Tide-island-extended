@@ -47,6 +47,9 @@ if ! command -v quickshell >/dev/null 2>&1; then
   exit 127
 fi
 
+# Debian and openSUSE have rfkill and tlp here, outside a user's PATH.
+export PATH="$PATH:/usr/sbin"
+
 # flotsam <function> calls a function of the "tide" target, flotsam <target> <function> [args] any target's.
 if (($#)) && [[ "$1" != -* ]]; then
   (($# > 1)) || set -- tide "$1"

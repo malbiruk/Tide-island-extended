@@ -82,13 +82,15 @@ error="$(env PATH="$TMP_DIR/failing-fake:$TOOLS" "$TOOLS/bash" "$LAUNCHER" nope 
 PREFIX="$TMP_DIR/prefix"
 mkdir -p "$PREFIX/bin" "$TMP_DIR/import-fake"
 cp "$LAUNCHER" "$PREFIX/bin/flotsam"
-# shellcheck disable=SC2016 # The fake expands its own variable.
-printf '#!/bin/bash\n[[ "$1" != ipc ]] || exit 1\necho "$QML_IMPORT_PATH" > "%s"\n' "$TMP_DIR/import-path" \
+# shellcheck disable=SC2016 # The fake expands its own variables.
+printf '#!/bin/bash\n[[ "$1" != ipc ]] || exit 1\necho "$QML_IMPORT_PATH" > "%s"\necho "$PATH" > "%s"\n' "$TMP_DIR/import-path" "$TMP_DIR/path" \
   > "$TMP_DIR/import-fake/quickshell"
 chmod +x "$TMP_DIR/import-fake/quickshell"
 env -u QML_IMPORT_PATH PATH="$TMP_DIR/import-fake:$TOOLS" "$TOOLS/bash" "$PREFIX/bin/flotsam"
 [[ "$(cat "$TMP_DIR/import-path")" =~ ^$PREFIX/lib[^:]*/flotsam/qml$ ]] \
   || fail "unexpected QML_IMPORT_PATH: $(cat "$TMP_DIR/import-path")"
+# The island finds rfkill also where a user's PATH doesn't have it (Debian).
+[[ ":$(cat "$TMP_DIR/path"):" == *:/usr/sbin:* ]] || fail "no /usr/sbin in PATH: $(cat "$TMP_DIR/path")"
 
 status=0
 error="$(launch "$TOOLS" 2>&1)" || status=$?

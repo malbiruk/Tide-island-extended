@@ -18,6 +18,7 @@ fake() {
 export FLOTSAM_INSTALLER_STATE_DIR="$TMP_DIR/state"
 export FLOTSAM_INSTALLER_OLD_STATE_DIR="$TMP_DIR/old-state"
 export XDG_CACHE_HOME="$TMP_DIR/cache"
+export FLOTSAM_INSTALLER_SBIN="$TMP_DIR/sbin"
 export PATH="$FAKE_BIN:$PATH"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
@@ -538,6 +539,11 @@ for case in ubuntu:rfkill fedora:util-linux; do
   check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/${case%%:*}" PATH="$(path_without rfkill)" "$ROOT/install.sh" --check-deps)"
   grep -Fq -- "soft-blocked (Optional, package: ${case#*:})" <<< "$check_output"
 done
+# It counts as installed where a user's PATH doesn't have it, as on Debian.
+mkdir "$FLOTSAM_INSTALLER_SBIN"
+ln -s /bin/true "$FLOTSAM_INSTALLER_SBIN/rfkill"
+check_output="$(PATH="$(path_without rfkill)" "$ROOT/install.sh" --check-deps)"
+grep -Fq -- "[✓] rfkill" <<< "$check_output"
 
 # A power profiles service the system bus can start (tuned-ppd, found without its command)
 # counts; power-profiles-daemon would conflict with it.
