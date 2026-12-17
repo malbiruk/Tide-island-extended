@@ -995,7 +995,8 @@ PanelWindow {
     // Another bar's reserved space moves this window, but not the area.
     readonly property rect coverArea: {
         const anchor = (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100;
-        const left = (islandContainer.restingMusicVisible ? restingLayer.widestLeftSectionWidth : 0)
+        // musicPlaying for the first answer, given before restingMusicVisible is set.
+        const left = (islandContainer.restingMusicVisible || islandContainer.musicPlaying ? restingLayer.widestLeftSectionWidth : 0)
             + (FileShelf.count > 0 ? fileShelfBubble.bubbleSize + 8 : 0);
         const privacyBubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)
             + (userConfig.privacyMicBubbleEnabled && root.micActive ? 1 : 0);
@@ -2536,7 +2537,7 @@ PanelWindow {
                 iconFontFamily: root.iconFontFamily
                 textPixelSize: root.bodyFontSize
                 minimumCenterWidth: userConfig.islandWidth
-                roomLeftOfClock: root.width * userConfig.islandPositionX / 100 - 16
+                roomLeftOfClock: (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100 - 16
                 centerShift: mainCapsule.centerShift
                 musicVisible: islandContainer.restingMusicVisible
                 musicText: mediaController.restingText

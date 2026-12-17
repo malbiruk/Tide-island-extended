@@ -18,6 +18,8 @@ CASES = [
     ("smart", {"islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
     # A window in the middle of the top edge, the corners free.
     ("covered-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "-200,0,400,200"}),
+    # Music playing as the island is made, as on a screen plugged in: a window over the music section only.
+    ("music-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "-400,0,100,200", "MUSIC_PLAYING": "1"}),
     ("no-source", {}, {}),
     ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
     ("never", {"islandAutoHideEnabled": False}, {"COVER_SOURCE": "1"}),
@@ -36,6 +38,8 @@ def fixture(root, directory):
          "    FakeCoverWatch {\n        id: coverWatch\n        container: islandContainer\n"),
         ("readonly property bool autoHidePointerInside: root.pointerOverIsland()",
          "readonly property bool autoHidePointerInside: coverWatch.pointerInside || root.pointerOverIsland()"),
+        ("readonly property bool musicPlaying: ",
+         "readonly property bool musicPlaying: Quickshell.env(\"MUSIC_PLAYING\") === \"1\" || "),
     ):
         assert island.count(old) == 1, old
         island = island.replace(old, new)

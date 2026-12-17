@@ -113,6 +113,10 @@ ShellRoot {
             }],
             [50, () => check(shown(), "uncovered: shown")],
         ],
+        "music-at-start": [
+            [400, () => check(!shown() && progressAtStart === 0 && progressChanges === 0,
+                "covered over the music section at start: hidden from the first frame")],
+        ],
         "no-source": [
             [300, () => {
                 check(shown() && zoneAtStart > 0 && zoneAtStart === island.baseExclusiveZone, "no source: shown with reserved space");
