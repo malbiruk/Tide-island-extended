@@ -398,16 +398,16 @@ PanelWindow {
     readonly property bool autoHideRuntimeEnabled: !shellRootController
         || shellRootController.islandAutoHideRuntimeEnabled === undefined
         || !!shellRootController.islandAutoHideRuntimeEnabled
-    // "When covered" with a compositor that tells: auto-hide only while a window covers the island.
-    readonly property bool smartAutoHide: coverWatch.active && coverWatch.available
-    readonly property bool autoHideEnabled: autoHideRuntimeEnabled
-        && (userConfig.islandAutoHideMode === "always" || smartAutoHide && coverWatch.covered)
     // A mode change drops an IPC hide: the new mode may give no edge strip to undo it.
     readonly property string autoHideMode: userConfig.islandAutoHideMode
     onAutoHideModeChanged: autoHideForcedHidden = false
+    // "When covered" with a compositor that tells: auto-hide only while a window covers the island.
+    readonly property bool smartAutoHide: coverWatch.active && coverWatch.available
+    readonly property bool autoHideEnabled: autoHideRuntimeEnabled
+        && (autoHideMode === "always" || smartAutoHide && coverWatch.covered)
     readonly property bool autoHideRestingState: islandContainer.islandState === "normal"
     // With islandAutoHideKeepActivities, the music or battery section keeps the island revealed.
-    readonly property bool activitiesKeepIsland: userConfig.islandAutoHideMode === "always"
+    readonly property bool activitiesKeepIsland: autoHideMode === "always"
         && userConfig.islandAutoHideKeepActivities
         && (islandContainer.restingMusicVisible || islandContainer.restingBatteryVisible)
     readonly property bool restingActivityPinned: activitiesKeepIsland && islandContainer.islandState === "normal"
@@ -1012,7 +1012,7 @@ PanelWindow {
         id: coverWatch
         output: root.screenOutputName
         area: root.coverArea
-        active: userConfig.islandAutoHideMode === "smart" && root.autoHideRuntimeEnabled
+        active: root.autoHideMode === "smart" && root.autoHideRuntimeEnabled
     }
 
     function focusExpandedPlayer() {
