@@ -620,7 +620,7 @@ apt_install_dependencies() {
     qt6-wayland qt6-wayland-dev qt6-wayland-private-dev
     qt6-shadertools-dev libqt6svg6 qt6-svg-dev
     libudev-dev libdrm-dev libwayland-dev wayland-protocols
-    libgbm-dev libvulkan-dev libjemalloc-dev libcli11-dev spirv-tools
+    libgbm-dev libegl-dev libvulkan-dev libjemalloc-dev libcli11-dev spirv-tools
   )
   local runtime_packages=()
   mapfile -t runtime_packages < <(distribution_runtime_packages)

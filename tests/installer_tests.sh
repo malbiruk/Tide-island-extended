@@ -115,7 +115,7 @@ write_os_release opensuse opensuse-tumbleweed suse
 write_os_release arch arch arch
 write_os_release unknown void ""
 
-run_case ubuntu "apt-get install" " dbus " " libjemalloc2 "
+run_case ubuntu "apt-get install" " dbus " " libjemalloc2 " " libegl-dev "
 run_case fedora "sudo dnf install" " dbus-daemon " " cli11-devel " " jemalloc " "dnf -q -y mark user"
 run_case opensuse "sudo zypper --non-interactive install" " dbus-1 " " libjemalloc2 "
 run_case arch "sudo pacman -S --needed" " wireplumber " " cli11 " " jemalloc "
