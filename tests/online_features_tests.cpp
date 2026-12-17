@@ -40,6 +40,16 @@ QObject *settingsRow(QObject *page, const QString &key)
     return nullptr;
 }
 
+QStringList visibleTexts(QObject *object)
+{
+    QStringList texts;
+    for (QObject *child : object->findChildren<QObject *>()) {
+        if (child->property("visible").toBool() && !child->property("text").toString().isEmpty())
+            texts << child->property("text").toString();
+    }
+    return texts;
+}
+
 bool running(qint64 pid)
 {
     return pid > 0 && ::kill(pid_t(pid), 0) == 0;
@@ -117,6 +127,35 @@ private slots:
         QObject *lyrics = settingsRow(general.get(), QStringLiteral("lyricsEnabled"));
         QVERIFY(lyrics);
         QCOMPARE(switchOn(lyrics), on);
+    }
+
+    void weatherPanelSaysThatWeatherIsOff()
+    {
+        const QString off = QStringLiteral("Weather is off. Turn it on in Flotsam Settings.");
+        const QString temperature = QStringLiteral("21°C");
+        const QString refresh = QStringLiteral("\uf021");
+        QVERIFY(writeConfig("{}"));
+
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(BUILD_DIR));
+        // The service itself stays off, so it requests nothing; its data is from when weather was on.
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nItem {\n"
+                          "    WeatherService { id: service; weatherEnabled: false; hasData: true; temp: 21 }\n"
+                          "    WeatherLayer { weatherService: service; showCondition: true }\n}",
+                          QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/qml/island/WeatherPanel.qml")));
+        std::unique_ptr<QObject> panel(component.create());
+        QVERIFY2(panel, qPrintable(component.errorString()));
+        QStringList texts = visibleTexts(panel.get());
+        QVERIFY(texts.contains(off));
+        QVERIFY(!texts.contains(temperature));
+        QVERIFY(!texts.contains(refresh));
+
+        QVERIFY(writeConfig(R"({"weatherEnabled": true})"));
+        QTRY_VERIFY(!visibleTexts(panel.get()).contains(off));
+        texts = visibleTexts(panel.get());
+        QVERIFY(texts.contains(temperature));
+        QVERIFY(texts.contains(refresh));
     }
 
     void switchingLyricsOffStopsTheDaemon()

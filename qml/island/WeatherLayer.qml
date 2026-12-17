@@ -14,6 +14,7 @@ FocusScope {
     property string iconFontFamily: ""
     property string textFontFamily: ""
     property string heroFontFamily: ""
+    readonly property bool weatherOff: !UserConfig.weatherEnabled
 
     focus: root.showCondition
     activeFocusOnTab: true
@@ -106,6 +107,7 @@ FocusScope {
 
             // Refresh Button
             Rectangle {
+                visible: !root.weatherOff
                 Layout.preferredWidth: 26
                 Layout.preferredHeight: 26
                 radius: 13
@@ -156,11 +158,31 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
+            Text {
+                anchors.centerIn: parent
+                visible: root.weatherOff
+                text: "Weather is off. Turn it on in Flotsam Settings."
+                color: settingsMouse.containsMouse ? StyleTokens.textPrimaryBright : StyleTokens.textSecondary
+                font.family: root.textFontFamily
+                font.pixelSize: 13
+
+                MouseArea {
+                    id: settingsMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        SystemServices.launchDetached(["flotsam-settings"]);
+                        root.closeRequested();
+                    }
+                }
+            }
+
             // Loading / Error state when no data
             ColumnLayout {
                 anchors.centerIn: parent
                 spacing: 12
-                visible: root.weatherService ? (!root.weatherService.hasData && (root.weatherService.loading || root.weatherService.isError)) : true
+                visible: !root.weatherOff && (root.weatherService ? (!root.weatherService.hasData && (root.weatherService.loading || root.weatherService.isError)) : true)
 
                 Text {
                     text: (root.weatherService && root.weatherService.isError) ? "\uf071" : "\ue30d"
@@ -222,7 +244,7 @@ FocusScope {
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 8
-                visible: root.weatherService ? root.weatherService.hasData : false
+                visible: !root.weatherOff && root.weatherService ? root.weatherService.hasData : false
 
                 // HERO CARD
                 Rectangle {
