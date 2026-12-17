@@ -1663,6 +1663,15 @@ void SystemServices::cancelTlpApply() {
 bool SystemServices::cancelPowerProfileApply() {
     const bool tlpRunning = m_tlpSetter != nullptr;
     cancelTlpApply();
+    // pkexec may already run tlp as root, which the kill cannot stop: the mode is read again once
+    // tlp would be done, unless another change started meanwhile.
+    if (tlpRunning) {
+        const int generation = m_tlpCommandGeneration;
+        QTimer::singleShot(3000, this, [this, generation] {
+            if (generation == m_tlpCommandGeneration)
+                requestPowerProfileState(QStringLiteral("tlp"));
+        });
+    }
     return tlpRunning;
 }
 
