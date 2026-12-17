@@ -259,9 +259,7 @@ void Backend::findPowerProfiles(const QString &busMethod)
 
 bool Backend::hasTlp() const
 {
-    // Debian has it in /usr/sbin, outside a user's PATH.
-    return !QStandardPaths::findExecutable(QStringLiteral("tlp")).isEmpty()
-        || !QStandardPaths::findExecutable(QStringLiteral("tlp"), {QStringLiteral("/usr/sbin")}).isEmpty();
+    return !QStandardPaths::findExecutable(QStringLiteral("tlp")).isEmpty();
 }
 
 QString Backend::detectedPowerProfileDriver() const

@@ -11,6 +11,9 @@ int main(int argc, char *argv[]) {
         validateQml = validateQml || argument == QStringLiteral("--validate-qml");
     }
 
+    // Debian and openSUSE have tlp here, outside a user's PATH.
+    qputenv("PATH", qgetenv("PATH") + ":/usr/sbin");
+
     QGuiApplication app(argc, argv);
     Backend backend;
     QQmlApplicationEngine engine;
