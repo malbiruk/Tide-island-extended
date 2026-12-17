@@ -26,13 +26,13 @@ case "$ACTION" in
         trap cleanup EXIT INT TERM HUP
 
         # Check and spawn text watcher if not already running
-        if ! pgrep -f "wl-paste.*--type.*text.*cliphist" >/dev/null 2>&1; then
+        if ! pgrep -u "$(id -u)" -f "wl-paste.*--type.*text.*cliphist" >/dev/null 2>&1; then
             wl-paste --type text --watch cliphist store &
             TEXT_PID=$!
         fi
 
         # Check and spawn image watcher if not already running
-        if ! pgrep -f "wl-paste.*--type.*image.*cliphist" >/dev/null 2>&1; then
+        if ! pgrep -u "$(id -u)" -f "wl-paste.*--type.*image.*cliphist" >/dev/null 2>&1; then
             wl-paste --type image --watch cliphist store &
             IMAGE_PID=$!
         fi

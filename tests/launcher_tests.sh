@@ -25,4 +25,43 @@ for desktop in "" sway Hyprland niri river wlroots labwc gnome kde GNOMEX Hyprla
   autostart_check "$desktop" || fail "the island does not autostart in XDG_CURRENT_DESKTOP=$desktop"
 done
 
+# A PATH with only the tools the launcher needs, and a fake quickshell that logs its arguments.
+TOOLS="$TMP_DIR/tools"
+mkdir -p "$TOOLS"
+for tool in bash readlink dirname basename; do
+  ln -s "$(command -v "$tool")" "$TOOLS/$tool"
+done
+FAKE="$TMP_DIR/fake"
+mkdir -p "$FAKE"
+cat > "$FAKE/quickshell" <<'FAKE_QUICKSHELL'
+#!/bin/bash
+echo "$*" >> "$QUICKSHELL_LOG"
+# The ipc call succeeds only when an island "runs".
+[[ "$1" != "ipc" || -n "${ISLAND_RUNS:-}" ]]
+FAKE_QUICKSHELL
+chmod +x "$FAKE/quickshell"
+export QUICKSHELL_LOG="$TMP_DIR/quickshell.log"
+export TIDE_ISLAND_QML_PATH="$TMP_DIR/share/tide-island"
+
+launch() {
+  : > "$QUICKSHELL_LOG"
+  env PATH="$1" "${@:2}" "$TOOLS/bash" "$LAUNCHER" --some-flag
+}
+
+launch "$FAKE:$TOOLS" || fail "the launcher failed with quickshell there"
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show
+-p $TIDE_ISLAND_QML_PATH --some-flag" ]] || fail "unexpected quickshell calls: $(cat "$QUICKSHELL_LOG")"
+
+launch "$FAKE:$TOOLS" ISLAND_RUNS=1 || fail "the launcher failed with an island running"
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show" ]] \
+  || fail "a second island was started: $(cat "$QUICKSHELL_LOG")"
+
+status=0
+error="$(launch "$TOOLS" 2>&1)" || status=$?
+((status == 127)) || fail "exit code $status without quickshell, expected 127"
+grep -Fq "quickshell was not found" <<< "$error" || fail "no message without quickshell: $error"
+
+[[ "$(bash "$LAUNCHER" --version)" =~ ^tide-island\ [0-9]+\.[0-9]+\.[0-9]+$ ]] \
+  || fail "unexpected --version output: $(bash "$LAUNCHER" --version)"
+
 echo "Launcher tests passed."

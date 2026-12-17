@@ -13,6 +13,11 @@ if [[ "${1:-}" == "--autostart-check" ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == "--version" ]]; then
+  echo "tide-island @PROJECT_VERSION@"
+  exit 0
+fi
+
 # Resolve resources relative to the installed launcher. This keeps system
 # installs under /usr and unprivileged installs under ~/.local self-contained.
 LAUNCHER_PATH="$(readlink -f "$0")"
@@ -57,20 +62,14 @@ if [[ "$(basename "$0")" == "tide-island-lock" || "${1:-}" == "--lock" || "${1:-
   exit 2
 fi
 
-if [[ "${SYSTEMD_EXEC_PID:-}" != "$$" ]]; then
-  running_pid="$(pgrep -u "$(id -u)" -f "quickshell.*tide-island" | head -n 1)"
-  if [[ -n "$running_pid" ]]; then
-    if /usr/bin/quickshell ipc --pid "$running_pid" call island show >/dev/null 2>&1; then
-      exit 0
-    fi
-  fi
-  for test_path in "$QML_PATH" "/usr/share/tide-island" "/usr/local/share/tide-island"; do
-    if [[ -d "$test_path" ]]; then
-      if /usr/bin/quickshell ipc --any-display -p "$test_path" call island show >/dev/null 2>&1; then
-        exit 0
-      fi
-    fi
-  done
+if ! command -v quickshell >/dev/null 2>&1; then
+  echo "tide-island: quickshell was not found; install it or run the Tide Island installer again" >&2
+  exit 127
 fi
 
-exec /usr/bin/quickshell -p "$QML_PATH" "$@"
+# Already running on this display: show it instead of starting a second one.
+if [[ "${SYSTEMD_EXEC_PID:-}" != "$$" ]] && quickshell ipc -p "$QML_PATH" call island show >/dev/null 2>&1; then
+  exit 0
+fi
+
+exec quickshell -p "$QML_PATH" "$@"
