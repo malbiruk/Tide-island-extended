@@ -423,6 +423,8 @@ Item {
 
         if (!success) {
             rollbackBatteryMode(classifyBatteryModeFailure(exitCode));
+            // The change may have reached the system before it failed.
+            refreshBatteryModeState();
             return;
         }
 
