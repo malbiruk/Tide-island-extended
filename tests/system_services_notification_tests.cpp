@@ -1,5 +1,6 @@
 #include "NotificationActivation.h"
 #include "SystemServices.h"
+#include "UserConfigBackend.h"
 #include "../common/ScopedLaunch.h"
 
 #include <QtTest>
@@ -228,6 +229,61 @@ private slots:
                  qPrintable(launch));
         QCOMPARE(launch.contains(QStringLiteral("--expand-environment=no")), expectExpandFlag);
         QVERIFY2(launch.contains(QStringLiteral(" -- /bin/sh -c ")), qPrintable(launch));
+    }
+
+    // Closing the settings app without a change writes nothing, and it opened again at every start.
+    void settingsOpenOnceWithoutAConfigFile()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString launched = directory.filePath(QStringLiteral("launched"));
+        QFile fake(directory.filePath(QStringLiteral("flotsam-settings")));
+        QVERIFY(fake.open(QIODevice::WriteOnly));
+        fake.write("#!/bin/sh\necho >> '" + launched.toUtf8() + "'\n");
+        fake.close();
+        QVERIFY(fake.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        const QByteArray originalPath = qgetenv("PATH");
+        const QByteArray originalConfig = qgetenv("XDG_CONFIG_HOME");
+        qputenv("PATH", directory.path().toUtf8());
+        qputenv("XDG_CONFIG_HOME", directory.filePath(QStringLiteral("config")).toUtf8());
+        const auto restore = qScopeGuard([&]() {
+            qputenv("PATH", originalPath);
+            qputenv("XDG_CONFIG_HOME", originalConfig);
+        });
+        const auto starts = [&launched] {
+            QFile file(launched);
+            return file.open(QIODevice::ReadOnly) ? file.readAll().count('\n') : 0;
+        };
+        const auto island = [] {
+            QVariantMap values;
+            const UserConfigBackend config;
+            for (int i = 0; i < config.metaObject()->propertyCount(); ++i)
+                values.insert(config.metaObject()->property(i).name(), config.metaObject()->property(i).read(&config));
+            return values;
+        };
+        const QString config = directory.filePath(QStringLiteral("config/flotsam/userconfig.json"));
+        const QVariantMap defaults = island();
+
+        SystemServices().ensureUserConfigAvailable();
+        QTRY_COMPARE(starts(), 1);
+        SystemServices().ensureUserConfigAvailable();
+        QTest::qWait(300);
+        QCOMPARE(starts(), 1);
+        QFile file(config);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("{}\n"));
+        QCOMPARE(island(), defaults);
+
+        // Each start shows what is wrong in it.
+        file.close();
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("{ broken");
+        file.close();
+        SystemServices().ensureUserConfigAvailable();
+        SystemServices().ensureUserConfigAvailable();
+        QTRY_COMPARE(starts(), 3);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("{ broken"));
     }
 
     void runCommandReportsFailuresAndOutlivesItsOwner()

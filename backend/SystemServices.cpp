@@ -845,6 +845,13 @@ void SystemServices::ensureUserConfigAvailable() {
     if (!ScopedLaunch::startDetached({configAppPath})) {
         m_configAppLaunchRequested = false;
         qWarning() << "[SystemServices] Failed to launch config app:" << configAppPath;
+        return;
+    }
+    // Once: closing the app without a change writes nothing. A broken file stays, to be shown at each start.
+    if (!configInfo.exists() && QDir().mkpath(configInfo.absolutePath())) {
+        QFile file(configInfo.filePath());
+        if (file.open(QIODevice::NewOnly))
+            file.write("{}\n");
     }
 }
 
