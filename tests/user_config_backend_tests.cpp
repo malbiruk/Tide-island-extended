@@ -429,6 +429,20 @@ private slots:
         QCOMPARE(runtime.lockCommand(), expected);
     }
 
+    void pictureIsFoundInTheHomeFolder() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
+        const QByteArray home = qgetenv("HOME");
+        const auto restoreHome = qScopeGuard([&home] { qputenv("HOME", home); });
+        qputenv("HOME", directory.path().toUtf8());
+        QVERIFY(UserConfigBackend().avatarPath().isEmpty());
+
+        const QString picture = directory.path() + QStringLiteral("/.pfp");
+        QVERIFY(QFile(picture).open(QIODevice::WriteOnly));
+        QCOMPARE(UserConfigBackend().avatarPath(), picture);
+    }
+
     void savingKeepsAnOwnerOnlyFileOwnerOnly() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());

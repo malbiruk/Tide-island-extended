@@ -2,6 +2,7 @@
 #include "BatteryStatusUtils.h"
 #include "../common/ConfigDir.h"
 #include "../common/JsonComments.h"
+#include "../common/ProfilePicture.h"
 #include "../common/ScopedLaunch.h"
 
 #include <QDir>
@@ -907,28 +908,8 @@ void SystemGlanceBackend::reloadAvatar()
     }
 
     // 3. Check common locations
-    if (resolvedAvatar.isEmpty()) {
-        const QString tideCfgDir = resolveUserConfigDir();
-        const QStringList candidates = {
-            tideCfgDir + QStringLiteral("/avatar.png"),
-            tideCfgDir + QStringLiteral("/avatar.jpg"),
-            tideCfgDir + QStringLiteral("/avatar.jpeg"),
-            home + QStringLiteral("/.pfp.png"),
-            home + QStringLiteral("/.pfp.jpg"),
-            home + QStringLiteral("/.pfp.jpeg"),
-            home + QStringLiteral("/.pfp"),
-            home + QStringLiteral("/.face"),
-            home + QStringLiteral("/.face.icon"),
-            home + QStringLiteral("/.avatar.png"),
-            home + QStringLiteral("/.avatar.jpg")
-        };
-        for (const QString &cand : candidates) {
-            if (QFileInfo::exists(cand)) {
-                resolvedAvatar = cand;
-                break;
-            }
-        }
-    }
+    if (resolvedAvatar.isEmpty())
+        resolvedAvatar = ProfilePicture::find(resolveUserConfigDir());
 
     const QString nextAvatarUrl = resolvedAvatar.isEmpty() ? QString() : (QStringLiteral("file://") + resolvedAvatar);
     if (m_avatarPath != nextAvatarUrl) {

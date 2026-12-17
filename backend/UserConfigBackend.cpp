@@ -1,6 +1,7 @@
 #include "UserConfigBackend.h"
 #include "../common/ConfigDir.h"
 #include "../common/JsonComments.h"
+#include "../common/ProfilePicture.h"
 
 #include <QDir>
 #include <QFile>
@@ -725,27 +726,8 @@ void UserConfigBackend::loadConfig()
             }
         }
     }
-    if (nextAvatarPath.isEmpty()) {
-        const QString dir = configDir();
-        const QStringList candidates = {
-            dir + QStringLiteral("/avatar.png"),
-            dir + QStringLiteral("/avatar.jpg"),
-            dir + QStringLiteral("/avatar.jpeg"),
-            home + QStringLiteral("/.pfp.png"),
-            home + QStringLiteral("/.pfp.jpg"),
-            home + QStringLiteral("/.pfp.jpeg"),
-            home + QStringLiteral("/.face"),
-            home + QStringLiteral("/.face.icon"),
-            home + QStringLiteral("/.avatar.png"),
-            home + QStringLiteral("/.avatar.jpg")
-        };
-        for (const QString &cand : candidates) {
-            if (QFileInfo::exists(cand)) {
-                nextAvatarPath = cand;
-                break;
-            }
-        }
-    }
+    if (nextAvatarPath.isEmpty())
+        nextAvatarPath = ProfilePicture::find(configDir());
     updateField(this, m_avatarPath, nextAvatarPath, &UserConfigBackend::avatarPathChanged);
 
     updateField(this, m_doNotDisturb, jsonBool(configObject, QLatin1String("doNotDisturb"), false), &UserConfigBackend::doNotDisturbChanged);
