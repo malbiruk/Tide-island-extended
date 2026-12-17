@@ -369,6 +369,8 @@ Item {
     }
 
     function selectBatteryMode(index) {
+        // A change that was running may have reached the system already, so the old mode is set again too.
+        const changeWasRunning = batteryModeBusy;
         if (batteryModeBusy) {
             if (batteryModeSetterRunning)
                 SystemServices.cancelPowerProfileApply();
@@ -396,7 +398,7 @@ Item {
             return;
         }
 
-        if (nextIndex === batteryModeAppliedIndex) {
+        if (nextIndex === batteryModeAppliedIndex && !changeWasRunning) {
             batteryModeError = "";
             setBatteryModeVisualIndex(nextIndex, true);
             return;
