@@ -361,7 +361,7 @@ packages_nothing_else_needs() {
         dependents[$pkg]="$(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p')" || true
         ;;
       dnf|zypper)
-        dependents[$pkg]="$(rpm -e --test "$pkg" 2>&1 | sed -n 's/^.* is needed by (installed) //p' \
+        dependents[$pkg]="$(LC_ALL=C rpm -e --test "$pkg" 2>&1 | sed -n 's/^.* is needed by (installed) //p' \
           | xargs -r rpm -q --qf '%{NAME}\n')" || true
         ;;
     esac

@@ -463,13 +463,22 @@ rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FAK
 # --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would
 # remove those programs with them. Here cava is needed by another program, and psmisc by cava.
 printf 'qt6-qtdeclarative\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+# Like the real one, rpm answers in the user's language unless LC_ALL=C.
 # shellcheck disable=SC2016
-fake rpm 'case "$1 $2 $3" in
-  "-e --test cava") printf "error: Failed dependencies:\n\tcava is needed by (installed) visualizer-1.0-1.fc43.x86_64\n" >&2; exit 1 ;;
-  "-e --test psmisc") printf "error: Failed dependencies:\n\tpsmisc is needed by (installed) cava-0.10.4-1.fc43.x86_64\n" >&2; exit 1 ;;
+fake rpm 'needs() {
+  if [ "${LC_ALL:-}" = C ]; then
+    printf "error: Failed dependencies:\n\t%s is needed by (installed) %s\n" "$1" "$2" >&2
+  else
+    printf "Fehler: Fehlgeschlagene Abhängigkeiten:\n\t%s wird benötigt von (installiert) %s\n" "$1" "$2" >&2
+  fi
+  exit 1
+}
+case "$1 $2 $3" in
+  "-e --test cava") needs cava visualizer-1.0-1.fc43.x86_64 ;;
+  "-e --test psmisc") needs psmisc cava-0.10.4-1.fc43.x86_64 ;;
   "-q --qf %{NAME}\\n") echo "$4" | sed "s/-[0-9].*//" ;;
 esac'
-uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
+uninstall_output="$(LC_ALL='' LANG=de_DE.UTF-8 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 brightnessctl" <<< "$uninstall_output"
 printf 'libqt6svg6\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 fake apt-get 'case "$*" in
