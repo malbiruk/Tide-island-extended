@@ -276,10 +276,12 @@ panel opened by IPC always appears on the first island.
 
 #### Another compositor
 
-For When covered on another compositor, write a subclass of `CoverSource` (`backend/CoverWatch.h`) and add one line for it to `startSource()` in
-`backend/CoverWatch.cpp`. Its `available()` says whether the compositor answered when the source was created, `covered(output, area)` whether a window
-covers that rectangle on that output (in the output's logical pixels), and `changed()` is emitted when the answer may have changed. The 80 ms and
-400 ms delays before hiding and showing are added for every source. `backend/DriftwmCoverSource.cpp` is the driftwm one.
+For When covered on another compositor, add a pair of files like `backend/DriftwmCoverSource.{h,cpp}` with a subclass of `CoverSource`
+(`backend/CoverWatch.h`), list them in `CMakeLists.txt` next to the driftwm pair, and add the line that picks it to `startSource()` in
+`backend/CoverWatch.cpp`. Its start function runs on the GUI thread while the island is made, so it must give up fast and return nullptr when the
+compositor doesn't answer (driftwm's waits at most 150 ms). `covered(output, area)` says whether a window covers that rectangle on that output (in
+the output's logical pixels), and `changed()` is emitted when the answer may have changed. The 80 ms and 400 ms delays before hiding and showing
+are added for every source.
 
 <br>
 
@@ -483,7 +485,7 @@ Tide Island runs from `/usr/share/flotsam`, so IPC calls need `-p /usr/share/flo
 | `quickshell ipc -p /usr/share/flotsam call privacy close` | Close Privacy & Media Activity HUD |
 | `quickshell ipc -p /usr/share/flotsam call island toggle` | Toggle dynamic island capsules |
 | `quickshell ipc -p /usr/share/flotsam call island show` | Show dynamic island capsules |
-| `quickshell ipc -p /usr/share/flotsam call island hide` | Hide dynamic island capsules |
+| `quickshell ipc -p /usr/share/flotsam call island hide` | Hide dynamic island capsules until `island show` (with auto-hide, the screen edge also brings them back) |
 | `quickshell ipc -p /usr/share/flotsam call recorder toggle` | Start or stop screen recording |
 | `quickshell ipc -p /usr/share/flotsam call recorder start` | Start screen recording |
 | `quickshell ipc -p /usr/share/flotsam call recorder stop` | Stop screen recording |
