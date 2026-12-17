@@ -257,9 +257,8 @@ private slots:
         QCOMPARE(entries(config()), QStringList{QStringLiteral("tide-island")});
         QCOMPARE(readFile(oldDir() + QStringLiteral("/userconfig.json")), kWithPassword);
 
-        QCOMPARE(::chmod(QFile::encodeName(oldDir() + QStringLiteral("/colors.json")).constData(), 0644), 0);
-        QCOMPARE(ConfigDir::path(), newDir());
-        QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")), kMovedPasswordConfig);
+        // Tried again at the next start, not at the next call: no second warning (init fails the test on one).
+        QCOMPARE(ConfigDir::path(), oldDir());
     }
 
     void anExistingNewFolderIsNeverTouched()

@@ -9,7 +9,9 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMutex>
 #include <QSaveFile>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QVariantMap>
 
@@ -147,10 +149,18 @@ inline QString path()
     const QString configHome = xdgConfigHome.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : xdgConfigHome;
     const QString dir = configHome + QStringLiteral("/flotsam");
     const QString oldDir = configHome + QStringLiteral("/tide-island");
+    // A copy that failed waits for the next start.
+    static QMutex mutex;
+    static QSet<QString> failed;
     if (!QFileInfo::exists(dir) && QFileInfo(oldDir).isDir()) {
-        Detail::migrate(oldDir, dir);
-        if (!QFileInfo::exists(dir))
+        if (const QMutexLocker locker(&mutex); failed.contains(oldDir))
             return oldDir;
+        Detail::migrate(oldDir, dir);
+        if (!QFileInfo::exists(dir)) {
+            const QMutexLocker locker(&mutex);
+            failed.insert(oldDir);
+            return oldDir;
+        }
     }
     return dir;
 }
