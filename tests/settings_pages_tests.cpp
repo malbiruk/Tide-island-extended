@@ -467,6 +467,8 @@ private slots:
         QTest::newRow("two with the middle button")
             << QByteArray(R"({"dynamicIslandSecondaryButton": 2, "dynamicIslandSecondaryAction": "none", "dynamicIslandMiddleButton": 4})")
             << QStringLiteral("----") << right << QStringLiteral("--c-");
+        QTest::newRow("the left button's own place")
+            << QByteArray(R"({"dynamicIslandPrimaryButton": 8})") << QStringLiteral("-Cc-") << left << QStringLiteral("cCc-");
         QTest::newRow("a side button, another row")
             << QByteArray(R"({"dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << left << QStringLiteral("cC-c");
         QTest::newRow("a side button, the row without one")

@@ -11,14 +11,15 @@ PagePanel {
             .find(slot => UserConfig.mouseButton(UserConfig[slot + "Button"]) === UserConfig.mouseButton(button))
     }
 
-    // One that does nothing, for a button without any. Not the first one: its click also opens notifications.
-    function freeSlot() {
-        return ["dynamicIslandMiddle", "dynamicIslandSecondary"]
+    // One that does nothing, for a button without any. The first one, whose click also opens notifications, is only
+    // for the left button.
+    function freeSlot(button) {
+        return (button === 1 ? ["dynamicIslandPrimary"] : []).concat("dynamicIslandMiddle", "dynamicIslandSecondary")
             .find(slot => slotOf(UserConfig[slot + "Button"]) !== slot || UserConfig[slot + "Action"] === "none")
     }
 
     function setClickAction(button, action) {
-        const slot = slotOf(button) ?? freeSlot()
+        const slot = slotOf(button) ?? freeSlot(button)
         if (slotOf(button) === undefined)
             ConfigStore.setValue(slot + "Button", button)
         ConfigStore.write(slot + "Action", action)
@@ -171,7 +172,7 @@ PagePanel {
         property string opens
         readonly property var slot: page.slotOf(button)
 
-        enabled: slot !== undefined || page.freeSlot() !== undefined
+        enabled: slot !== undefined || page.freeSlot(button) !== undefined
         help: enabled ? opens : "Not available: userconfig.json gives its place to a side button"
         selected: slot === undefined ? "none" : UserConfig[slot + "Action"]
         store: action => page.setClickAction(button, action)
