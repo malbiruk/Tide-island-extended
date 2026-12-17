@@ -434,8 +434,12 @@ PanelWindow {
     onSmartAutoHideChanged: autoHideRevealSource = "none"
     property real exclusiveZoneProgress: exclusiveZoneTargetActive ? 1 : 0
     readonly property real autoHideRevealWidth: autoHideEnabled ? Math.min(root.width, 2 * Math.max(userConfig.islandWidth + 120, 240)) : 0
-    // Over a covering window's title bar or tabs when smart; the pointer stops at the edge anyway.
-    readonly property real autoHideRevealHeight: autoHideEnabled ? (smartAutoHide ? 2 : 10) : 0
+    // Over a covering window's title bar or tabs when smart, as the pointer stops at the edge; not
+    // when another output lies beyond that edge.
+    readonly property bool outputBeyondEdge: !!root.screen && Quickshell.screens.some(other =>
+        other.x < root.screen.x + root.screen.width && root.screen.x < other.x + other.width
+        && (atBottom ? other.y === root.screen.y + root.screen.height : other.y + other.height === root.screen.y))
+    readonly property real autoHideRevealHeight: autoHideEnabled ? (smartAutoHide && !outputBeyondEdge ? 2 : 10) : 0
     readonly property real autoHideRevealY: root.edgeY(0, autoHideRevealHeight)
     readonly property real autoHideRevealX: Math.max(
         0,
