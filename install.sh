@@ -353,10 +353,16 @@ record_installed_packages() {
 
 # The packages nothing else installed needs: apt-get and dnf remove would take along what needs
 # them. (pacman -Ru keeps those itself.) Not checked for this run's own packages: what needs them
-# came in with them.
+# came in with them. On apt, what came in as a dependency doesn't count either: apt-get also
+# names what needs that.
 packages_nothing_else_needs() {
-  local -A removable=() dependents=()
+  local -A removable=() dependents=() automatic=()
   local pkg dependent changed=1 kept=()
+  if [[ "$DISTRO_FAMILY" == "apt" ]]; then
+    while IFS= read -r pkg; do
+      automatic[${pkg%%:*}]=1
+    done < <(apt-mark showauto 2>/dev/null || true)
+  fi
   for pkg in "$@"; do
     removable[$pkg]=1
     [[ " ${NEW_BUILD_PACKAGES[*]} " != *" $pkg "* ]] || continue
@@ -374,7 +380,7 @@ packages_nothing_else_needs() {
     changed=0
     for pkg in "${!removable[@]}"; do
       for dependent in ${dependents[$pkg]:-}; do
-        if [[ -z "${removable[$dependent]:-}" ]]; then
+        if [[ -z "${removable[$dependent]:-}" && -z "${automatic[$dependent]:-}" ]]; then
           unset "removable[$pkg]"
           changed=1
           break
@@ -1381,6 +1387,8 @@ uninstall_flotsam() {
     fi
   fi
 
+  # What other programs need stays in the records.
+  local kept_build=() kept_runtime=()
   if [[ -f "$INSTALLED_BUILD_DEPS" ]]; then
     local build_pkgs=()
     mapfile -t build_pkgs < "$INSTALLED_BUILD_DEPS"
@@ -1396,8 +1404,10 @@ uninstall_flotsam() {
       fi
       if ((remove_b)); then
         log "Uninstalling build dependencies"
-        mapfile -t build_pkgs < <(packages_nothing_else_needs "${build_pkgs[@]}")
-        remove_build_packages "${build_pkgs[@]}"
+        local removable=()
+        mapfile -t removable < <(packages_nothing_else_needs "${build_pkgs[@]}")
+        mapfile -t kept_build < <(packages_kept "${removable[*]}" "${build_pkgs[@]}")
+        remove_build_packages "${removable[@]}"
         run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
       fi
     fi
@@ -1410,8 +1420,10 @@ uninstall_flotsam() {
     if ((${#runtime_pkgs[@]} > 0)); then
       if ((REMOVE_DEPS)); then
         log "Uninstalling core runtime dependencies"
-        mapfile -t runtime_pkgs < <(packages_nothing_else_needs "${runtime_pkgs[@]}")
-        remove_distribution_packages "${runtime_pkgs[@]}"
+        local removable=()
+        mapfile -t removable < <(packages_nothing_else_needs "${runtime_pkgs[@]}")
+        mapfile -t kept_runtime < <(packages_kept "${removable[*]}" "${runtime_pkgs[@]}")
+        remove_distribution_packages "${removable[@]}"
         run sudo rm -f -- "$INSTALLED_RUNTIME_DEPS"
       else
         local still_installed=() pkg
@@ -1431,6 +1443,8 @@ uninstall_flotsam() {
 
   # Quickshell's records stay with a kept Quickshell build.
   run sudo rm -f -- "$STATE_DIR"/install*.txt 2>/dev/null || true
+  record_installed_packages build "${kept_build[@]}"
+  record_installed_packages runtime "${kept_runtime[@]}"
   run sudo rmdir --ignore-fail-on-non-empty "$STATE_DIR" 2>/dev/null || true
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
   log "Flotsam uninstallation complete."

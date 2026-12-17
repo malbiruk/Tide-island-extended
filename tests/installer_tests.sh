@@ -469,6 +469,11 @@ grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
 fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRemv git [2.47]\n' ;; \"-s remove\"*) ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == git ]]
+# What came in as a dependency doesn't count: apt-get names what needs that too.
+fake apt-mark 'echo git-lfs:amd64'
+[[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y git cmake" ]]
+[[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt" ]]
+rm "$FAKE_BIN/apt-mark"
 fake rpm
 fake apt-get "[ \"\$1\" = -s ] || echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
 printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
@@ -503,7 +508,32 @@ fake apt-get 'case "$*" in
 esac'
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" "$ROOT/install.sh" --dry-run --uninstall --remove-deps --force)"
 grep -Fxq -- "  + sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y brightnessctl" <<< "$uninstall_output"
-rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+# For real, not --dry-run: what stays is written back to the record, and what needs psmisc came
+# in as a dependency, so psmisc goes.
+cat > "$FAKE_BIN/sudo" <<'EOF'
+#!/bin/sh
+[ "$1" = -v ] && exit 0
+for arg; do case "$arg" in /usr*|/sys*|/etc*) exit 0 ;; esac; done
+exec "$@"
+EOF
+chmod +x "$FAKE_BIN/sudo"
+fake systemctl
+fake apt-mark 'echo psmisc-plugins'
+fake apt-get 'case "$*" in
+  "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;
+  "-s remove psmisc") printf "Remv psmisc-plugins [1.0]\nRemv psmisc [23.7]\n" ;;
+  "-s remove"*) ;;
+  *) echo "apt-get $*" > "'"$TMP_DIR"'/removed" ;;
+esac'
+: > "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
+# shellcheck disable=SC2016
+bash -c 'source "$1"; require_regular_user() { :; }; DISTRO_FAMILY=apt; REMOVE_DEPS=1; uninstall_flotsam' \
+  _ "$ROOT/install.sh" > /dev/null
+[[ "$(< "$TMP_DIR/removed")" == "apt-get remove -y psmisc brightnessctl" ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == cava ]]
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
+  "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
 touch "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-source-build.txt"
