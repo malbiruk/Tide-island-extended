@@ -96,7 +96,14 @@ ShellRoot {
                 watch().container.restingMusicVisible = true;
                 cover(true);
             }],
-            [100, () => check(!shown(), "covered: music does not keep the island, even with keep-activities")],
+            [100, () => {
+                check(!shown(), "covered: music does not keep the island, even with keep-activities");
+                island.hideIslandWindow();
+                island.toggleControlCenterWindow();
+            }],
+            [300, () => { check(shown(), "covered, hidden by IPC: the control center shows"); island.toggleControlCenterWindow(); }],
+            [450, () => { check(!shown(), "covered: closing slides the island away"); cover(false); }],
+            [50, () => check(!shown(), "a hide by IPC while covered holds after a panel and uncovering")],
         ],
         "covered-at-start": [
             [400, () => {
