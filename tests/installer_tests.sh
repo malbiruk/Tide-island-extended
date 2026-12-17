@@ -116,11 +116,14 @@ write_os_release opensuse opensuse-tumbleweed suse
 write_os_release arch arch arch
 write_os_release unknown void ""
 
+# No package owns a Quickshell that this machine has.
+for manager in rpm pacman dpkg-query; do fake "$manager" 'exit 1'; done
 run_case ubuntu "apt-get install" " dbus " " libjemalloc2 " " libegl-dev "
 run_case fedora "sudo dnf install" " dbus-daemon " " cli11-devel " " jemalloc " "dnf -q -y mark user"
 run_case opensuse "sudo zypper --non-interactive install" " dbus-1 " " libjemalloc2 " " pkgconf-pkg-config " \
   " qt6-quick-private-devel " " qt6-waylandclient-private-devel " " libgbm-devel " " Mesa-libEGL-devel " " jemalloc-devel "
 run_case arch "sudo pacman -S --needed" " wireplumber " " cli11 " " jemalloc "
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/pacman" "$FAKE_BIN/dpkg-query"
 # Arch installs the distribution's quickshell, but not over one that is there.
 arch_install_command() {
   PATH="$1" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
@@ -718,6 +721,8 @@ grep -Fq -- "leaving it alone" <<< "$uninstall_output"
 refute "/usr/bin/q" "$uninstall_output"
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=apt; [[ ! -x /usr/bin/quickshell ]] || ! quickshell_needs_build' _ "$ROOT/install.sh"
+# Nor is Quickshell built over the package's when asked to.
+run_failure_case ubuntu "6.8.0" "/usr/bin/quickshell belongs to a package" --skip-deps --force-build-quickshell
 rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/dpkg-query" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.

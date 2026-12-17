@@ -997,8 +997,12 @@ forget_replaced_quickshell() {
 
 # A Quickshell this installer did not build comes from a package, which it never replaces.
 check_packaged_quickshell() {
-  [[ "$QUICKSHELL_MODE" != "force" && ! -r "$QUICKSHELL_BUILD_INFO" && ! -r "$OLD_STATE_DIR/quickshell-source-build.txt" ]] \
-    || return 0
+  if [[ "$QUICKSHELL_MODE" == "force" ]]; then
+    ! quickshell_is_packaged \
+      || die "/usr/bin/quickshell belongs to a package of your system; remove that package first, then run this installer again with --force-build-quickshell"
+    return 0
+  fi
+  [[ ! -r "$QUICKSHELL_BUILD_INFO" && ! -r "$OLD_STATE_DIR/quickshell-source-build.txt" ]] || return 0
   command -v quickshell >/dev/null 2>&1 || return 0
   local version
   version="$(quickshell --version 2>/dev/null | sed -nE 's/^[Qq]uickshell v?([0-9]+(\.[0-9]+)*).*/\1/p' | head -n1)" || true
