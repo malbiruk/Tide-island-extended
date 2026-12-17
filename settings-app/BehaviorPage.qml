@@ -4,27 +4,24 @@ import FlotsamSettings 1.0
 PagePanel {
     id: page
 
-    // The shell matches a click against the primary, secondary and middle slots
-    // in that order, so the app always gives each slot its own mouse button;
-    // a "none" slot sharing a button would swallow another slot's action.
-    readonly property var clickSlots: [
-        { prefix: "dynamicIslandPrimary", button: 1 },
-        { prefix: "dynamicIslandSecondary", button: 3 },
-        { prefix: "dynamicIslandMiddle", button: 2 }
-    ]
+    // The island has three actions, each with a button of its choice, and takes the first one that has
+    // the clicked button.
+    function slotOf(button) {
+        return ["dynamicIslandPrimary", "dynamicIslandSecondary", "dynamicIslandMiddle"]
+            .find(slot => UserConfig.mouseButton(UserConfig[slot + "Button"]) === UserConfig.mouseButton(button))
+    }
 
-    function clickAction(button) {
-        const slot = clickSlots.find(slot => UserConfig[slot.prefix + "Button"] === button)
-        return slot ? UserConfig[slot.prefix + "Action"] : "none"
+    // One that does nothing, for a button without any. Not the first one: its click also opens notifications.
+    function freeSlot() {
+        return ["dynamicIslandMiddle", "dynamicIslandSecondary"]
+            .find(slot => slotOf(UserConfig[slot + "Button"]) !== slot || UserConfig[slot + "Action"] === "none")
     }
 
     function setClickAction(button, action) {
-        const actions = clickSlots.map(slot => slot.button === button ? action : clickAction(slot.button))
-        clickSlots.forEach((slot, index) => {
-            ConfigStore.setValue(slot.prefix + "Button", slot.button)
-            ConfigStore.setValue(slot.prefix + "Action", actions[index])
-        })
-        ConfigStore.save()
+        const slot = slotOf(button) ?? freeSlot()
+        if (slotOf(button) === undefined)
+            ConfigStore.setValue(slot + "Button", button)
+        ConfigStore.write(slot + "Action", action)
     }
 
     title: "Behavior"
@@ -103,21 +100,21 @@ PagePanel {
 
         ClickRow {
             title: "Left Click"
-            help: "What a left click on the clock opens"
+            opens: "What a left click on the clock opens"
             keyName: "dynamicIslandPrimaryAction"
             button: 1
         }
 
         ClickRow {
             title: "Middle Click"
-            help: "What a middle click on the island opens"
+            opens: "What a middle click on the island opens"
             keyName: "dynamicIslandMiddleAction"
             button: 2
         }
 
         ClickRow {
             title: "Right Click"
-            help: "What a right click on the island opens"
+            opens: "What a right click on the island opens"
             keyName: "dynamicIslandSecondaryAction"
             button: 3
         }
@@ -170,8 +167,12 @@ PagePanel {
 
     component ClickRow: ChoiceRow {
         property int button
+        property string opens
+        readonly property var slot: page.slotOf(button)
 
-        selected: page.clickAction(button)
+        enabled: slot !== undefined || page.freeSlot() !== undefined
+        help: enabled ? opens : "Not available: userconfig.json gives its place to a side button"
+        selected: slot === undefined ? "none" : UserConfig[slot + "Action"]
         store: action => page.setClickAction(button, action)
         options: [
             { label: "None", value: "none" },

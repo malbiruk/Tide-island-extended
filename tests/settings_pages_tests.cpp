@@ -126,6 +126,16 @@ struct App {
         window.grabWindow(); // Lays it out.
     }
 
+    // What a click on the island opens: the first action with that button, as in DynamicIslandWindow.qml.
+    QString clickAction(int button)
+    {
+        for (const QByteArray &slot : {"dynamicIslandPrimary", "dynamicIslandSecondary", "dynamicIslandMiddle"}) {
+            if (island()->mouseButton(island()->property(slot + "Button")) == button)
+                return island()->property(slot + "Action").toString();
+        }
+        return QStringLiteral("none");
+    }
+
     void click(QQuickItem *item)
     {
         QTest::mouseClick(&window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
@@ -405,6 +415,62 @@ private slots:
         QVERIFY(writeConfig("{}"));
         QVERIFY(QMetaObject::invokeMethod(app.engine.singletonInstance<QObject *>("FlotsamSettings", "ConfigStore"), "save"));
         QCOMPARE(QJsonDocument::fromJson(config()).object(), (QJsonObject{{QStringLiteral("weatherEnabled"), true}}));
+    }
+
+    void clicksKeepTheirButtons_data()
+    {
+        QTest::addColumn<QByteArray>("config");
+        QTest::addColumn<QString>("before"); // Left, middle, right and the side button 8: none, c(ontrol center) or C(lipboard).
+        QTest::addColumn<QString>("changed"); // To the control center.
+        QTest::addColumn<QString>("after");
+        const QString left = QStringLiteral("dynamicIslandPrimaryAction");
+        const QString right = QStringLiteral("dynamicIslandSecondaryAction");
+        QTest::newRow("the middle button as 4")
+            << QByteArray(R"({"dynamicIslandMiddleButton": 4})") << QStringLiteral("-Cc-") << left << QStringLiteral("cCc-");
+        QTest::newRow("two with the middle button")
+            << QByteArray(R"({"dynamicIslandSecondaryButton": 2, "dynamicIslandSecondaryAction": "none", "dynamicIslandMiddleButton": 4})")
+            << QStringLiteral("----") << right << QStringLiteral("--c-");
+        QTest::newRow("a side button, another row")
+            << QByteArray(R"({"dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << left << QStringLiteral("cC-c");
+        QTest::newRow("a side button, the row without one")
+            << QByteArray(R"({"dynamicIslandSecondaryButton": 8, "dynamicIslandMiddleAction": "none"})") << QStringLiteral("---c") << right
+            << QStringLiteral("--cc");
+        QTest::newRow("a side button, no place left")
+            << QByteArray(R"({"dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << right << QStringLiteral("-C-c");
+    }
+
+    void clicksKeepTheirButtons()
+    {
+        QFETCH(QByteArray, config);
+        QFETCH(QString, before);
+        QFETCH(QString, changed);
+        QFETCH(QString, after);
+        QVERIFY(writeConfig(config));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        const auto letter = [](const QString &action) {
+            return action == QLatin1String("toggleControlCenter") ? 'c' : action == QLatin1String("toggleClipboard") ? 'C' : '-';
+        };
+        const auto island = [&] {
+            QString letters;
+            for (const int button : {1, 4, 2, 8}) // Qt's numbers.
+                letters += letter(app.clickAction(button));
+            return letters;
+        };
+        const auto shown = [&] {
+            QString letters;
+            for (const char *key : {"dynamicIslandPrimaryAction", "dynamicIslandMiddleAction", "dynamicIslandSecondaryAction"})
+                letters += letter(App::shown(app.row(QLatin1String(key))).toString());
+            return letters;
+        };
+        QCOMPARE(island(), before);
+        QCOMPARE(shown(), before.left(3));
+
+        QQuickItem *row = app.row(changed);
+        app.showPageOf(row);
+        app.click(App::controls(row).at(1));
+        QCOMPARE(island(), after);
+        QCOMPARE(shown(), after.left(3));
     }
 
     void autoHideModes_data()
