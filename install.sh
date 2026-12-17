@@ -404,7 +404,7 @@ pacman_install_dependencies() {
     libdrm wayland wayland-protocols mesa
     wireplumber pipewire libpulse
     brightnessctl upower bluez bluez-utils
-    polkit zenity networkmanager wl-clipboard cliphist power-profiles-daemon
+    polkit zenity networkmanager wl-clipboard cliphist
     psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -468,7 +468,7 @@ apt_install_dependencies() {
     qml6-module-qtquick-controls qml6-module-qtquick-dialogs
     qt6-wayland libqt6svg6
     wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez
-    policykit-1 zenity network-manager wl-clipboard cliphist power-profiles-daemon
+    policykit-1 zenity network-manager wl-clipboard cliphist
     psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -530,7 +530,7 @@ dnf_install_dependencies() {
   local runtime_packages=(
     qt6-qt5compat
     wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools
-    polkit zenity NetworkManager wl-clipboard cliphist power-profiles-daemon
+    polkit zenity NetworkManager wl-clipboard cliphist
     psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -590,7 +590,7 @@ zypper_install_dependencies() {
   local runtime_packages=(
     qt6-qt5compat-imports
     wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez
-    polkit zenity NetworkManager wl-clipboard cliphist power-profiles-daemon
+    polkit zenity NetworkManager wl-clipboard cliphist
     psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -930,6 +930,8 @@ check_feature() {
 check_power_profile() {
   if command -v powerprofilesctl >/dev/null 2>&1; then
     printf '  [✓] %-22s - %s\n' "powerprofilesctl" "Power profile management & battery conservation"
+  elif command -v tuned-ppd >/dev/null 2>&1; then
+    printf '  [✓] %-22s - %s\n' "tuned-ppd" "Power profile management & battery conservation"
   elif command -v tlp >/dev/null 2>&1; then
     printf '  [✓] %-22s - %s\n' "tlp" "Power profile management & battery conservation"
   else

@@ -4,6 +4,14 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+FAKE_BIN="$TMP_DIR/bin"
+mkdir "$FAKE_BIN"
+
+# fake <command> [script]: a command in FAKE_BIN that runs the script (default: succeed).
+fake() {
+  printf '#!/bin/sh\n%s\n' "${2:-exit 0}" > "$FAKE_BIN/$1"
+  chmod +x "$FAKE_BIN/$1"
+}
 
 # The output must not contain the text.
 refute() {
@@ -46,6 +54,7 @@ run_case() {
   grep -Fq -- "-DCMAKE_INSTALL_PREFIX=/usr" <<< "$output"
   grep -Fq -- "-DBUILD_TESTING=OFF" <<< "$output"
   refute "ctest" "$output"
+  refute "power-profiles-daemon" "$(grep -F -- "  + " <<< "$output")"
   grep -Fq -- "$dbus_package" <<< "$output"
   [[ -z "$extra_package" ]] || grep -Fq -- "$extra_package" <<< "$output"
 }
@@ -93,6 +102,12 @@ check_output="$("$ROOT/install.sh" --check-deps)"
 grep -Fq -- "Tide Island Dependency Status" <<< "$check_output"
 grep -Fq -- "Core Runtime Dependencies" <<< "$check_output"
 grep -Fq -- "Feature-Specific Dependencies" <<< "$check_output"
+
+# tuned-ppd provides power profiles; power-profiles-daemon would conflict with it.
+fake tuned-ppd
+check_output="$(PATH="$FAKE_BIN:$PATH" "$ROOT/install.sh" --check-deps)"
+refute "power-profiles-daemon" "$check_output"
+rm "$FAKE_BIN/tuned-ppd"
 
 # Verify dry-run uninstall executes cleanly
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall)"
