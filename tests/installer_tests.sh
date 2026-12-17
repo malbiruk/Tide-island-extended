@@ -58,7 +58,7 @@ run_case() {
   local name="$1"
   local expected="$2"
   local dbus_package="$3"
-  local extra_package="${4:-}"
+  shift 3
   local output
   output="$(
     TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/$name" \
@@ -78,7 +78,11 @@ run_case() {
   refute "ctest" "$output"
   refute "power-profiles-daemon" "$(grep -F -- "  + " <<< "$output")"
   grep -Fq -- "$dbus_package" <<< "$output"
-  [[ -z "$extra_package" ]] || grep -Fq -- "$extra_package" <<< "$output"
+  local package
+  for package in "$@"; do
+    grep -Fq -- "$package" <<< "$output"
+  done
+  grep -Fq -- "+ /usr/bin/quickshell --version" <<< "$output"
 }
 
 run_failure_case() {
@@ -108,10 +112,10 @@ write_os_release opensuse opensuse-tumbleweed suse
 write_os_release arch arch arch
 write_os_release unknown void ""
 
-run_case ubuntu "apt-get install" " dbus "
-run_case fedora "sudo dnf install" " dbus-daemon " " cli11-devel "
-run_case opensuse "sudo zypper --non-interactive install" " dbus-1 "
-run_case arch "sudo pacman -S --needed" " wireplumber " " cli11 "
+run_case ubuntu "apt-get install" " dbus " " libjemalloc2 "
+run_case fedora "sudo dnf install" " dbus-daemon " " cli11-devel " " jemalloc " "dnf -q -y mark user"
+run_case opensuse "sudo zypper --non-interactive install" " dbus-1 " " libjemalloc2 "
+run_case arch "sudo pacman -S --needed" " wireplumber " " cli11 " " jemalloc "
 # Arch installs the distribution's quickshell, but not over one that is there.
 arch_install_command() {
   PATH="$1" TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/arch" TIDE_INSTALLER_QT_VERSION="6.8.0" \
@@ -181,5 +185,29 @@ rm "$FAKE_BIN/tuned-ppd"
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall)"
 grep -Fq -- "Tide Island uninstallation complete" <<< "$uninstall_output"
 grep -Fq -- "preserved" <<< "$uninstall_output"
+
+# Clean-up and uninstall keep build packages that are runtime packages too: in both lists, or
+# recorded as build-only by an older installer.
+mkdir -p "$TIDE_INSTALLER_STATE_DIR"
+# shellcheck disable=SC2016
+fake sudo '"$@"'
+for manager in pacman apt-get dnf; do
+  fake "$manager" "echo $manager \"\$*\" >> '$TMP_DIR/removed'"
+done
+clean_up() {
+  printf '%s\n' "${@:2}" > "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
+  : > "$TMP_DIR/removed"
+  # shellcheck disable=SC2016
+  bash -c 'source "$1"; DISTRO_FAMILY="$2"; CLEAN_BUILD_DEPS=1; clean_build_dependencies' \
+    _ "$ROOT/install.sh" "$1" > /dev/null
+  cat "$TMP_DIR/removed"
+}
+grep -Fxq -- "apt-get remove -y qt6-base-dev" <<< "$(clean_up apt qt6-base-dev qt6-wayland libqt6svg6)"
+grep -Fxq -- "pacman -Ru --noconfirm cli11" <<< "$(clean_up arch cli11 jemalloc)"
+grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
+printf 'cli11\njemalloc\n' > "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
+uninstall_output="$(TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
+grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
+rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
 
 printf 'Installer tests passed.\n'

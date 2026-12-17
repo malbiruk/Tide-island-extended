@@ -344,9 +344,9 @@ remove_distribution_packages() {
   case "$DISTRO_FAMILY" in
     arch)
       if ((DRY_RUN)); then
-        print_command sudo pacman -R --noconfirm "${pkgs[@]}"
+        print_command sudo pacman -Ru --noconfirm "${pkgs[@]}"
       else
-        sudo pacman -R --noconfirm "${pkgs[@]}" || warn "Failed to remove some packages: ${pkgs[*]}"
+        sudo pacman -Ru --noconfirm "${pkgs[@]}" || warn "Failed to remove some packages: ${pkgs[*]}"
       fi
       ;;
     apt)
@@ -358,9 +358,10 @@ remove_distribution_packages() {
       ;;
     dnf)
       if ((DRY_RUN)); then
-        print_command sudo dnf remove -y "${pkgs[@]}"
+        print_command sudo dnf remove -y --setopt=clean_requirements_on_remove=0 "${pkgs[@]}"
       else
-        sudo dnf remove -y "${pkgs[@]}" || warn "Failed to remove some packages: ${pkgs[*]}"
+        sudo dnf remove -y --setopt=clean_requirements_on_remove=0 "${pkgs[@]}" \
+          || warn "Failed to remove some packages: ${pkgs[*]}"
       fi
       ;;
     zypper)
@@ -400,27 +401,73 @@ clean_build_dependencies() {
 
   if ((remove)); then
     log "Uninstalling build-only dependencies"
-    remove_distribution_packages "${build_pkgs[@]}"
+    remove_build_packages "${build_pkgs[@]}"
     run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
   else
     log "Keeping build-only dependencies (tracked in $INSTALLED_BUILD_DEPS for future cleanup)"
   fi
 }
 
+# What the island and an own Quickshell build need at run time. Named, so that a later autoremove
+# keeps the libraries that came in with the -devel packages.
+distribution_runtime_packages() {
+  case "$DISTRO_FAMILY" in
+    arch)
+      printf '%s\n' \
+        qt6-base qt6-declarative qt6-5compat qt6-wayland \
+        qt6-shadertools qt6-svg jemalloc \
+        libdrm wayland wayland-protocols mesa \
+        wireplumber pipewire libpulse \
+        brightnessctl upower bluez bluez-utils \
+        polkit zenity networkmanager wl-clipboard cliphist \
+        psmisc cava
+      ;;
+    apt)
+      printf '%s\n' \
+        qml6-module-qt5compat-graphicaleffects \
+        qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtcore \
+        qt6-wayland libqt6svg6 libqt6concurrent6 libqt6widgets6 libjemalloc2 \
+        wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez \
+        policykit-1 zenity network-manager wl-clipboard cliphist \
+        psmisc cava
+      ;;
+    dnf)
+      printf '%s\n' \
+        qt6-qt5compat qt6-qtdeclarative qt6-qtwayland qt6-qtsvg qt6-qtshadertools jemalloc \
+        wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools \
+        polkit zenity NetworkManager wl-clipboard cliphist \
+        psmisc cava
+      ;;
+    zypper)
+      printf '%s\n' \
+        qt6-qt5compat-imports libjemalloc2 \
+        wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez \
+        polkit zenity NetworkManager wl-clipboard cliphist \
+        psmisc cava
+      ;;
+  esac
+}
+
+# Except runtime packages: some are in both lists, and older installers recorded jemalloc as build-only.
+remove_build_packages() {
+  local -A runtime=()
+  local pkg remove=()
+  while IFS= read -r pkg; do
+    runtime[$pkg]=1
+  done < <(distribution_runtime_packages)
+  for pkg in "$@"; do
+    [[ -n "${runtime[$pkg]:-}" ]] || remove+=("$pkg")
+  done
+  remove_distribution_packages "${remove[@]}"
+}
+
 pacman_install_dependencies() {
   local build_packages=(
     git base-devel cmake ninja pkgconf
-    vulkan-headers jemalloc cli11 spirv-tools
+    vulkan-headers cli11 spirv-tools
   )
-  local runtime_packages=(
-    qt6-base qt6-declarative qt6-5compat qt6-wayland
-    qt6-shadertools qt6-svg
-    libdrm wayland wayland-protocols mesa
-    wireplumber pipewire libpulse
-    brightnessctl upower bluez bluez-utils
-    polkit zenity networkmanager wl-clipboard cliphist
-    psmisc cava
-  )
+  local runtime_packages=()
+  mapfile -t runtime_packages < <(distribution_runtime_packages)
   # Not over a Quickshell that is there already (an own build or AUR's quickshell-git makes pacman abort).
   if [[ "$QUICKSHELL_MODE" != "force" ]] && ! command -v quickshell >/dev/null 2>&1; then
     runtime_packages+=(quickshell)
@@ -481,14 +528,8 @@ apt_install_dependencies() {
     libudev-dev libdrm-dev libwayland-dev wayland-protocols
     libgbm-dev vulkan-headers libjemalloc-dev libcli11-dev spirv-tools
   )
-  local runtime_packages=(
-    qml6-module-qt5compat-graphicaleffects
-    qml6-module-qtquick-controls qml6-module-qtquick-dialogs
-    qt6-wayland libqt6svg6
-    wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez
-    policykit-1 zenity network-manager wl-clipboard cliphist
-    psmisc cava
-  )
+  local runtime_packages=()
+  mapfile -t runtime_packages < <(distribution_runtime_packages)
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
 
   log "Installing Debian/Ubuntu build and runtime dependencies"
@@ -545,17 +586,14 @@ dnf_install_dependencies() {
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
     mesa-libgbm-devel vulkan-headers jemalloc-devel cli11-devel spirv-tools-devel
   )
-  local runtime_packages=(
-    qt6-qt5compat
-    wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools
-    polkit zenity NetworkManager wl-clipboard cliphist
-    psmisc cava
-  )
+  local runtime_packages=()
+  mapfile -t runtime_packages < <(distribution_runtime_packages)
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
 
   log "Installing Fedora/RHEL build and runtime dependencies"
   if ((DRY_RUN)); then
     run sudo dnf install -y "${packages[@]}"
+    run sudo dnf -q -y mark user --skip-unavailable "${runtime_packages[@]}"
     return
   fi
 
@@ -589,6 +627,8 @@ dnf_install_dependencies() {
 
   if ((${#available[@]} > 0)); then
     sudo dnf install -y "${available[@]}"
+    # Naming them is not enough: dnf keeps those that came in as dependencies marked so, for autoremove.
+    sudo dnf -q -y mark user --skip-unavailable "${runtime_packages[@]}"
     ((${#new_build[@]} > 0)) && record_installed_packages "build" "${new_build[@]}"
     ((${#new_runtime[@]} > 0)) && record_installed_packages "runtime" "${new_runtime[@]}"
   fi
@@ -605,12 +645,8 @@ zypper_install_dependencies() {
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
     Mesa-libgbm-devel vulkan-headers libjemalloc-devel cli11-devel spirv-tools-devel
   )
-  local runtime_packages=(
-    qt6-qt5compat-imports
-    wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez
-    polkit zenity NetworkManager wl-clipboard cliphist
-    psmisc cava
-  )
+  local runtime_packages=()
+  mapfile -t runtime_packages < <(distribution_runtime_packages)
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
 
   log "Installing openSUSE build and runtime dependencies"
@@ -1114,7 +1150,7 @@ uninstall_tide_island() {
       fi
       if ((remove_b)); then
         log "Uninstalling build dependencies"
-        remove_distribution_packages "${build_pkgs[@]}"
+        remove_build_packages "${build_pkgs[@]}"
         run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
       fi
     fi
@@ -1177,6 +1213,7 @@ main() {
   build_tide_island
   configure_service
   clean_build_dependencies
+  run /usr/bin/quickshell --version || die "the installed Quickshell does not start (see above)"
   check_dependencies
   SERVICE_WAS_ACTIVE=0
 
