@@ -286,8 +286,9 @@ is_package_available() {
       pacman -Si "$package" >/dev/null 2>&1
       ;;
     apt)
-      # apt-cache show also knows names that only other packages mention.
-      LC_ALL=C apt-cache policy "$package" 2>/dev/null | grep -q '^  Candidate: [^(]'
+      # apt-cache show also knows names that only other packages mention. Not grep -q: apt-cache
+      # writing on into the closed pipe fails the pipeline under pipefail.
+      LC_ALL=C apt-cache policy "$package" 2>/dev/null | awk '/^  Candidate: [^(]/ { found = 1 } END { exit !found }'
       ;;
     dnf)
       rpm -q "$package" >/dev/null 2>&1 || dnf -q list "$package" >/dev/null 2>&1

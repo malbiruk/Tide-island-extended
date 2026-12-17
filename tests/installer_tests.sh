@@ -139,10 +139,12 @@ fi'
 LC_ALL='' LANG=de_DE.UTF-8 run_failure_case ubuntu "6.8.0" "Ubuntu 24.04 and older: not supported" --force
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
 # apt installs only packages it has a candidate for, not names that only other packages mention.
+# Like the real one, this apt-cache goes on writing after the Candidate line.
 # shellcheck disable=SC2016
 fake apt-cache 'case "$*" in
   "show "*) exit 0 ;;
-  *libqt6svg6) [ "${LC_ALL:-}" = C ] && printf "libqt6svg6:\n  Installed: (none)\n  Candidate: 6.8.2-3\n" ;;
+  *libqt6svg6) [ "${LC_ALL:-}" = C ] && printf "libqt6svg6:\n  Installed: (none)\n  Candidate: 6.8.2-3\n" \
+    && sleep 0.2 && printf "  Version table:\n" ;;
   *) printf "%s:\n  Installed: (none)\n  Candidate: (none)\n" "$2" ;;
 esac'
 # shellcheck disable=SC2016
