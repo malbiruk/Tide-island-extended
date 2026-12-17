@@ -1,3 +1,4 @@
+#include <QDir>
 #include <QTest>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -15,6 +16,16 @@ private slots:
         m_origXdgConfig = qgetenv("XDG_CONFIG_HOME");
         QVERIFY(m_tempConfigDir.isValid());
         qputenv("XDG_CONFIG_HOME", m_tempConfigDir.path().toLocal8Bit());
+
+        // The real checkupdates uses the network.
+        const QString bin = m_tempConfigDir.filePath(QStringLiteral("bin"));
+        QVERIFY(QDir().mkpath(bin));
+        QFile fake(bin + QStringLiteral("/checkupdates"));
+        QVERIFY(fake.open(QIODevice::WriteOnly));
+        fake.write("#!/bin/sh\necho 'linux 6.17-1 -> 6.18-1'\necho 'qt6-base 6.10.1-1 -> 6.10.2-1'\n");
+        fake.close();
+        QVERIFY(fake.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        qputenv("PATH", bin.toLocal8Bit() + ':' + qgetenv("PATH"));
     }
 
     void cleanupTestCase() {
@@ -132,16 +143,10 @@ private slots:
             QVERIFY(!glance.swapText().isEmpty());
         }
 
-        // Without them the check finishes synchronously with 0 updates.
-        if (!QFile::exists(QStringLiteral("/usr/bin/checkupdates")) && !QFile::exists(QStringLiteral("/usr/bin/pacman")))
-            QSKIP("update check needs checkupdates or pacman");
-
-        QSignalSpy spy(&glance, &SystemGlanceBackend::updatesChanged);
         glance.checkUpdatesAsync();
         QVERIFY(glance.checkingUpdates());
-        QTRY_VERIFY_WITH_TIMEOUT(!glance.checkingUpdates(), 12000);
-        qDebug() << "Pending updates count:" << glance.pendingUpdatesCount();
-        QVERIFY(glance.pendingUpdatesCount() >= 0);
+        QTRY_VERIFY(!glance.checkingUpdates());
+        QCOMPARE(glance.pendingUpdatesCount(), 2);
     }
 };
 

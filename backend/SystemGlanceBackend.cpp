@@ -951,8 +951,10 @@ void SystemGlanceBackend::checkUpdatesAsync(bool force)
     QProcess *proc = new QProcess(this);
     m_updateProcess = proc;
 
-    auto runPacmanFallback = [this, proc]() {
-        if (!QFile::exists(QStringLiteral("/usr/bin/pacman"))) {
+    const QString pacman = QStandardPaths::findExecutable(QStringLiteral("pacman"));
+
+    auto runPacmanFallback = [this, proc, pacman]() {
+        if (pacman.isEmpty()) {
             m_checkingUpdates = false;
             m_lastUpdateCheckTime.restart();
             m_pendingUpdatesCount = 0;
@@ -985,7 +987,7 @@ void SystemGlanceBackend::checkUpdatesAsync(bool force)
             emit statsUpdated();
             pacProc->deleteLater();
         });
-        pacProc->start(QStringLiteral("/usr/bin/pacman"), {QStringLiteral("-Qu")});
+        pacProc->start(pacman, {QStringLiteral("-Qu")});
         proc->deleteLater();
     };
 
@@ -1018,10 +1020,11 @@ void SystemGlanceBackend::checkUpdatesAsync(bool force)
         runPacmanFallback();
     });
 
-    if (QFile::exists(QStringLiteral("/usr/bin/checkupdates"))) {
-        proc->start(QStringLiteral("/usr/bin/checkupdates"), QStringList());
-    } else if (QFile::exists(QStringLiteral("/usr/bin/pacman"))) {
-        proc->start(QStringLiteral("/usr/bin/pacman"), {QStringLiteral("-Qu")});
+    const QString checkupdates = QStandardPaths::findExecutable(QStringLiteral("checkupdates"));
+    if (!checkupdates.isEmpty()) {
+        proc->start(checkupdates, QStringList());
+    } else if (!pacman.isEmpty()) {
+        proc->start(pacman, {QStringLiteral("-Qu")});
     } else {
         m_checkingUpdates = false;
         emit updatesChanged();
