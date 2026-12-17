@@ -1844,7 +1844,7 @@ Item {
                 anchors.rightMargin: 0
                 anchors.verticalCenter: parent.verticalCenter
                 height: 24
-                width: headerBatteryRow.implicitWidth + 12
+                width: (controlCenter.effectiveBatteryCap > 0 ? headerBatteryRow.implicitWidth : headerPlugIcon.implicitWidth) + 12
                 radius: 12
                 color: headerBatteryMouse.containsMouse
                     ? StyleTokens.withAlpha(StyleTokens.textPrimary, 0.12)
@@ -1857,10 +1857,22 @@ Item {
                 BatteryIndicator {
                     id: headerBatteryRow
                     anchors.centerIn: parent
+                    visible: controlCenter.effectiveBatteryCap > 0
                     capacity: controlCenter.effectiveBatteryCap
                     charging: controlCenter.effectiveCharging
                     iconFontFamily: controlCenter.iconFontFamily
                     textFontFamily: controlCenter.textFontFamily
+                }
+
+                // No battery (a desktop): a plug instead of "0%".
+                Text {
+                    id: headerPlugIcon
+                    anchors.centerIn: parent
+                    visible: controlCenter.effectiveBatteryCap <= 0
+                    text: "\uf1e6"
+                    color: StyleTokens.textPrimary
+                    font.pixelSize: 13
+                    font.family: controlCenter.iconFontFamily
                 }
 
                 MouseArea {

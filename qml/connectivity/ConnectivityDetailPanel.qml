@@ -50,6 +50,8 @@ Item {
     }
 
     function buildBatteryFacts() {
+        if (provider && provider.effectiveBatteryCap <= 0)
+            return [{ label: "Battery", value: "none" }];
         const status = SystemGlance.batteryStatus;
         const capacity = provider && provider.batteryCapacity > 0 ? provider.batteryCapacity : SystemGlance.batteryCapacity;
         const facts = [
