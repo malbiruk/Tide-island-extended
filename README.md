@@ -487,7 +487,7 @@ Tide Island runs from `/usr/share/flotsam`, so IPC calls need `-p /usr/share/flo
 
 ## License
 
-GNU General Public License v3.0, like both upstreams; see [LICENSE](LICENSE).
+GNU General Public License v3.0, like both upstreams; see [LICENSE](LICENSE). The bundled fonts, and LyricsMPRIS-Rust that `lyricsmpris` comes from, keep their own licences: see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Contributing
 

@@ -1229,8 +1229,8 @@ uninstall_flotsam() {
     run systemctl --user disable --now flotsam.service || true
   fi
   remove_manifest_files
-  remove_empty_directories "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/libexec/flotsam" \
-    "$PREFIX"/lib{*,/*}/flotsam
+  remove_empty_directories "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/share/licenses/flotsam" \
+    "$PREFIX/libexec/flotsam" "$PREFIX"/lib{*,/*}/flotsam
   run sudo rm -f -- "$INSTALL_MANIFEST"
 
   if [[ -f "$QUICKSHELL_INSTALL_MANIFEST" ]]; then
