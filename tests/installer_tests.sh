@@ -152,6 +152,28 @@ esac'
 LC_ALL='' LANG=de_DE.UTF-8 bash -c 'source "$1"; DISTRO_FAMILY=apt; is_package_available libqt6svg6 && ! is_package_available polkit-1' \
   _ "$ROOT/install.sh"
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
+# Debian 13's wayland-protocols is too old to build Quickshell: nothing is installed. It goes on
+# with the one from the backports, or when there is nothing to build.
+fake sudo "echo \"\$*\" >> '$TMP_DIR/calls'"
+fake dpkg-query 'exit 1'
+apt_install() {
+  : > "$TMP_DIR/calls"
+  fake apt-cache "printf 'x:\n  Installed: (none)\n  Candidate: $1\n'"
+  # shellcheck disable=SC2016
+  bash -c 'source "$1"; DISTRO_FAMILY=apt; QUICKSHELL_MODE="$2"; apt_install_dependencies' _ "$ROOT/install.sh" "$2" 2>&1
+}
+if output="$(apt_install 1.44-1 force)"; then
+  printf 'A wayland-protocols 1.44 was accepted.\n' >&2
+  exit 1
+fi
+grep -Fq -- "apt install -t trixie-backports wayland-protocols" <<< "$output"
+refute "apt-get install" "$(< "$TMP_DIR/calls")"
+apt_install "1.47-1~bpo13+1" force > /dev/null
+grep -Fq -- "apt-get install" "$TMP_DIR/calls"
+apt_install 1.44-1 skip > /dev/null
+grep -Fq -- "apt-get install" "$TMP_DIR/calls"
+rm "$FAKE_BIN/sudo" "$FAKE_BIN/dpkg-query" "$TMP_DIR/calls"
+fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
 # Like apt-cache, zypper goes on writing after the match.
 fake rpm 'exit 1'
 fake zypper 'printf "<solvable name=\"cava\"/>\n"; sleep 0.2; printf "</solvable-list>\n"'

@@ -628,6 +628,12 @@ apt_install_dependencies() {
 
   log "Installing Debian/Ubuntu build and runtime dependencies"
   run sudo apt-get update
+  if quickshell_needs_build; then
+    local protocols
+    protocols="$(LC_ALL=C apt-cache policy wayland-protocols 2>/dev/null | sed -n 's/^  Candidate: //p')" || true
+    [[ ! "$protocols" =~ ^[0-9] ]] || version_at_least "${protocols%%-*}" "1.45" \
+      || die "wayland-protocols $protocols is too old to build Quickshell, which needs 1.45. On Debian 13 enable trixie-backports (https://backports.debian.org/Instructions/), run sudo apt install -t trixie-backports wayland-protocols, then this installer again"
+  fi
   if ((DRY_RUN)); then
     run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
     return
@@ -890,6 +896,21 @@ prepare_quickshell_source() {
   fi
 }
 
+# There is no Quickshell, or the one built here is not the pinned version or is for another Qt (which
+# is not known before its development packages are installed).
+quickshell_needs_build() {
+  case "$QUICKSHELL_MODE" in
+    skip) return 1 ;;
+    force) return 0 ;;
+  esac
+  [[ -x /usr/bin/quickshell ]] || return 0
+  [[ -r "$QUICKSHELL_BUILD_INFO" ]] || return 1
+  local qt
+  qt="$(qt_version)"
+  ! grep -Fxq "commit=$QUICKSHELL_COMMIT" "$QUICKSHELL_BUILD_INFO" \
+    || { [[ -n "$qt" ]] && ! grep -Fxq "qt=$qt" "$QUICKSHELL_BUILD_INFO"; }
+}
+
 build_quickshell() {
   if [[ "$QUICKSHELL_MODE" == "skip" ]]; then
     [[ -x /usr/bin/quickshell || $DRY_RUN -eq 1 ]] \
@@ -898,26 +919,13 @@ build_quickshell() {
     return
   fi
 
-  if [[ -x /usr/bin/quickshell && "$QUICKSHELL_MODE" != "force" ]]; then
-    local current_qt recorded_qt recorded_commit
-    current_qt="$(qt_version)"
-    recorded_qt=""
-    recorded_commit=""
-    if [[ -r "$QUICKSHELL_BUILD_INFO" ]]; then
-      recorded_qt="$(sed -n 's/^qt=//p' "$QUICKSHELL_BUILD_INFO" | head -n1)"
-      recorded_commit="$(sed -n 's/^commit=//p' "$QUICKSHELL_BUILD_INFO" | head -n1)"
-    fi
-    if [[ -z "$recorded_qt" || ("$recorded_qt" == "$current_qt" && "$recorded_commit" == "$QUICKSHELL_COMMIT") ]]; then
-      log "Using the existing /usr/bin/quickshell"
-      /usr/bin/quickshell --version 2>/dev/null || true
-      return
-    fi
-    if [[ "$recorded_commit" != "$QUICKSHELL_COMMIT" ]]; then
-      warn "the source-installed Quickshell is not $QUICKSHELL_VERSION; rebuilding it"
-    else
-      warn "Qt changed from $recorded_qt to $current_qt; rebuilding the source-installed Quickshell"
-    fi
+  if ! quickshell_needs_build; then
+    log "Using the existing /usr/bin/quickshell"
+    /usr/bin/quickshell --version 2>/dev/null || true
+    return
   fi
+  [[ "$QUICKSHELL_MODE" == "force" || ! -x /usr/bin/quickshell ]] \
+    || warn "the source-installed Quickshell is not $QUICKSHELL_VERSION or was built for another Qt; rebuilding it"
 
   local cache_dir source_dir build_dir
   cache_dir="$(installer_cache_dir)"
