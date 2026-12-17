@@ -46,8 +46,9 @@ OLD_SERVICE_ENABLED=0
 STOPPED_ISLAND=""
 OLD_PACKAGE=""
 FLOTSAM_STARTED=0
-# How Flotsam starts, said at the end.
+# How Flotsam starts if it doesn't run now, and that its service stays disabled: said at the end.
 START_NOTE=""
+SERVICE_NOTE=""
 NEW_BUILD_PACKAGES=()
 
 restore_service_after_error() {
@@ -65,9 +66,9 @@ trap restore_service_after_error ERR
 
 print_start_hint() {
   ((!UNINSTALL)) || return 0
-  local note="$START_NOTE"
-  ((FLOTSAM_STARTED)) || note="${STOPPED_ISLAND:+$STOPPED_ISLAND was stopped. }${START_NOTE:-Start Flotsam with: flotsam}"
-  [[ -z "$note" ]] || printf '\n%s\n' "$note"
+  ((FLOTSAM_STARTED)) \
+    || printf '\n%s%s\n' "${STOPPED_ISLAND:+$STOPPED_ISLAND was stopped. }" "${START_NOTE:-Start Flotsam with: flotsam}"
+  [[ -z "$SERVICE_NOTE" ]] || printf '\n%s\n' "$SERVICE_NOTE"
 }
 
 log() {
@@ -1257,7 +1258,7 @@ configure_service() {
   # Already enabled if Tide Island's service was.
   if ((FROM_OLD)); then
     if ((!OLD_SERVICE_ENABLED)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
-      START_NOTE="The Flotsam user service stays disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
+      SERVICE_NOTE="The Flotsam user service stays disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
     fi
     if ((SERVICE_WAS_ACTIVE)); then
       start_service start
@@ -1266,7 +1267,7 @@ configure_service() {
     return
   fi
   if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
-    START_NOTE="The Flotsam user service stays disabled; enable it with: systemctl --user enable --now flotsam.service"
+    SERVICE_NOTE="The Flotsam user service stays disabled; enable it with: systemctl --user enable --now flotsam.service"
     if ((SERVICE_WAS_ACTIVE)); then
       start_service start
       SERVICE_WAS_ACTIVE=0

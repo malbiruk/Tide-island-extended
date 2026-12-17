@@ -259,6 +259,11 @@ bash -c 'umask 077; source "$1"; build_flotsam' _ "$ROOT/install.sh" > /dev/null
 start_hint() { bash -c 'source "$1"; build_flotsam; FLOTSAM_STARTED=$2; print_start_hint' _ "$ROOT/install.sh" "$1"; }
 grep -Fq -- "Flotsam was stopped. Start Flotsam with: flotsam" <<< "$(start_hint 0)"
 refute "Flotsam was stopped" "$(start_hint 1)"
+# Also where the service exists but is disabled, because the compositor starts the island.
+fake systemctl 'case "$*" in *is-enabled*|*is-active*) exit 1 ;; esac'
+# shellcheck disable=SC2016
+stopped_output="$(bash -c 'source "$1"; PREVIOUS_INSTALL=1; build_flotsam; configure_service; print_start_hint' _ "$ROOT/install.sh")"
+[[ "$stopped_output" == *"Flotsam was stopped. Start Flotsam with: flotsam"*"enable it with: systemctl --user enable --now flotsam.service" ]]
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$FAKE_BIN/systemctl" "$TMP_DIR/calls" "$TMP_DIR/installed"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
@@ -270,6 +275,7 @@ service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALL
   "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell)"
 grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "${service_output#*installation completed}"
 refute "+ systemctl --user enable" "$service_output"
+refute "Start Flotsam with" "$service_output"
 # Without the service it says how Flotsam starts.
 fake systemctl 'case "$*" in *is-active*) exit 1 ;; esac'
 service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
@@ -478,7 +484,15 @@ old_install
 systemctl_answers "show-environment=1"
 switch_output="$(KILL_STATUS=0 switch)"
 grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+# Also where the services are disabled, which is said too.
+old_install
+systemctl_answers "is-enabled tide-island.service=1" "is-active tide-island.service=3" "is-enabled flotsam.service=1"
+switch_output="$(KILL_STATUS=0 switch)"
+grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+grep -Fq -- "The Flotsam user service stays disabled, as Tide Island's was" <<< "$switch_output"
 # Also when a later step fails.
+old_install
+systemctl_answers "show-environment=1"
 mv "$FAKE_BIN/sudo" "$TMP_DIR/sudo"
 fake sudo 'exit 1'
 if switch_output="$(KILL_STATUS=0 switch)"; then
