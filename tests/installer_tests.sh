@@ -584,18 +584,21 @@ fake rpm
 # Installed is every package that $TMP_DIR/removed doesn't name.
 fake dpkg-query "grep -Eqs -- \"(^| )\$3( |\$)\" '$TMP_DIR/removed' || echo 'install ok installed'"
 # clean_up <family> <package>...: the clean-up right after an install that installed these;
-# $earlier names one that an earlier run had recorded.
+# $earlier names one that an earlier run had recorded, clean=0 leaves out --clean-build-deps.
 clean_up() {
   printf '%s\n' "${earlier:-}" > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
   : > "$TMP_DIR/removed"
   # shellcheck disable=SC2016
-  bash -c 'source "$1"; DISTRO_FAMILY="$2"; CLEAN_BUILD_DEPS=1; record_installed_packages build "${@:3}"
-    clean_build_dependencies' _ "$ROOT/install.sh" "$1" "${@:2}" > /dev/null
+  bash -c 'source "$1"; DISTRO_FAMILY="$2"; CLEAN_BUILD_DEPS="$3"; ASSUME_YES=1; record_installed_packages build "${@:4}"
+    clean_build_dependencies' _ "$ROOT/install.sh" "$1" "${clean:-1}" "${@:2}" > /dev/null
   cat "$TMP_DIR/removed"
 }
 grep -Fxq -- "apt-get remove -y qt6-base-dev" <<< "$(clean_up apt qt6-base-dev qt6-wayland libqt6svg6)"
 grep -Fxq -- "pacman -Ru --noconfirm cli11" <<< "$(clean_up arch cli11 jemalloc)"
 grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
+# --yes alone keeps them, as Enter at the question does.
+[[ -z "$(clean=0 clean_up apt cmake)" ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
 # Right after an install the clean-up removes them also when rpm and apt name a package that needs
 # them: one that came in with them.
 # shellcheck disable=SC2016
@@ -619,8 +622,11 @@ fake apt-get "[ \"\$1\" = -s ] || exit 100"
 fake rpm
 fake apt-get "[ \"\$1\" = -s ] || echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
 printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
-uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
+refute "pacman -Ru" "$uninstall_output"
+grep -Fq -- "Left installed (installed to build Flotsam): cli11" <<< "$uninstall_output"
 rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 
 # --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would

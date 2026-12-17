@@ -114,7 +114,8 @@ Options:
   --uninstall             Remove the source-installed Flotsam files and clean up.
   --dry-run               Print actions without changing the system.
   --force                 Allow Arch/source-package conflicts and overwrite.
-  -y, --yes               Do not ask for confirmation.
+  -y, --yes               Do not ask for confirmation. Build-only dependencies stay without
+                          --clean-build-deps.
   -h, --help              Show this help.
 
 Supported dependency installers: pacman, apt, dnf, and zypper.
@@ -478,9 +479,7 @@ clean_build_dependencies() {
     remove=1
   elif ((KEEP_BUILD_DEPS)); then
     remove=0
-  elif ((ASSUME_YES)); then
-    remove=1
-  elif [[ -t 0 ]]; then
+  elif [[ -t 0 && ASSUME_YES -eq 0 ]]; then
     printf 'Remove build-only packages that are no longer needed? [y/N] '
     local answer
     read -r answer
@@ -1473,9 +1472,9 @@ uninstall_flotsam() {
     mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
     if ((${#build_pkgs[@]} > 0)); then
       local remove_b=0
-      if ((REMOVE_DEPS || ASSUME_YES)); then
+      if ((REMOVE_DEPS)); then
         remove_b=1
-      elif [[ -t 0 ]]; then
+      elif [[ -t 0 && ASSUME_YES -eq 0 ]]; then
         printf 'Uninstall build dependencies installed by Flotsam (%s)? [y/N] ' "${build_pkgs[*]}"
         local answer
         read -r answer
@@ -1486,6 +1485,8 @@ uninstall_flotsam() {
         local removable=()
         mapfile -t removable < <(packages_nothing_else_needs "${build_pkgs[@]}")
         remove_distribution_packages "${removable[@]}"
+      else
+        log "Left installed (installed to build Flotsam): ${build_pkgs[*]}"
       fi
     fi
   fi
