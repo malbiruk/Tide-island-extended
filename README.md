@@ -283,8 +283,9 @@ while the island is made, so it must give up fast and return nullptr when the co
 environment variable point it at another socket, as `DRIFTWM_SOCKET` does, so that tests talk to a fake compositor and never to the one you work
 in. `covered(output, area)` says whether a window covers that rectangle on that output (in the output's logical pixels), or `std::nullopt` while
 the compositor doesn't know that output yet, and `changed()` is emitted when the answer may have changed. The 80 ms and 400 ms delays before
-hiding and showing are added for every source. Then name your compositor next to driftwm in the two sentences that say only driftwm answers:
-the start of [Compositor support](#compositor-support) and the auto-hide entry in [Configuration](#configuration).
+hiding and showing are added for every source. Last, name your compositor in the three texts that name driftwm: the start of
+[Compositor support](#compositor-support), the auto-hide entry in [Configuration](#configuration) and the mode's description in
+`settings-app/Interaction.qml`.
 
 <br>
 
