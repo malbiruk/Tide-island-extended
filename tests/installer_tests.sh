@@ -77,6 +77,7 @@ run_case() {
   grep -Fq -- "-DBUILD_TESTING=OFF" <<< "$output"
   refute "ctest" "$output"
   refute "power-profiles-daemon" "$(grep -F -- "  + " <<< "$output")"
+  refute "zenity" "$output"
   grep -Fq -- "$dbus_package" <<< "$output"
   local package
   for package in "$@"; do

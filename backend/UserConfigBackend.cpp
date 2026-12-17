@@ -1,6 +1,5 @@
 #include "UserConfigBackend.h"
 #include "../common/JsonComments.h"
-#include "../common/UserConfigFile.h"
 
 #include <QDir>
 #include <QFile>
@@ -180,11 +179,6 @@ QString UserConfigBackend::configError() const
     return m_configError;
 }
 
-QString UserConfigBackend::defaultTlpSudoPassword() const
-{
-    return m_defaultTlpSudoPassword;
-}
-
 
 
 
@@ -221,11 +215,6 @@ QString UserConfigBackend::timeFontFamily() const
 QString UserConfigBackend::clockFormat() const
 {
     return m_clockFormat;
-}
-
-QString UserConfigBackend::tlpSudoPassword() const
-{
-    return m_tlpSudoPassword;
 }
 
 QString UserConfigBackend::tlpPermissionMode() const
@@ -474,16 +463,6 @@ void UserConfigBackend::setDoNotDisturb(bool enabled)
     writeConfigValue(QStringLiteral("doNotDisturb"), enabled);
 }
 
-void UserConfigBackend::setDefaultTlpSudoPassword(const QString &password)
-{
-    if (m_defaultTlpSudoPassword == password)
-        return;
-
-    m_defaultTlpSudoPassword = password;
-    emit defaultTlpSudoPasswordChanged();
-    loadConfig();
-}
-
 int UserConfigBackend::mouseButton(const QVariant &button) const
 {
     bool ok = false;
@@ -565,10 +544,7 @@ bool UserConfigBackend::writeConfigValue(const QString &key, const QJsonValue &v
 
     QDir().mkpath(QFileInfo(m_userConfigPath).absolutePath());
     QSaveFile file(m_userConfigPath);
-    const bool opened = file.open(QIODevice::WriteOnly);
-    if (opened)
-        UserConfigFile::restrictIfSecret(file, object);
-    if (!opened
+    if (!file.open(QIODevice::WriteOnly)
             || file.write(QJsonDocument(object).toJson(QJsonDocument::Indented)) < 0
             || !file.commit()) {
         qWarning().noquote() << QStringLiteral("[UserConfig] Could not save \"%1\" to %2: %3")
@@ -604,7 +580,6 @@ void UserConfigBackend::loadConfig()
                     nextConfigError = QStringLiteral("Invalid JSON in %1: root value must be an object").arg(m_userConfigPath);
                 } else {
                     configObject = document.object();
-                    UserConfigFile::tightenIfSecret(m_userConfigPath, configObject);
                 }
             }
         }
@@ -621,7 +596,6 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_timeFontFamily, jsonString(configObject, QLatin1String("timeFontFamily"), QStringLiteral("Sans Serif")), &UserConfigBackend::timeFontFamilyChanged);
     const QString configuredClockFormat = jsonString(configObject, QLatin1String("clockFormat"), QStringLiteral("12"));
     updateField(this, m_clockFormat, configuredClockFormat == QLatin1String("24") ? QStringLiteral("24") : QStringLiteral("12"), &UserConfigBackend::clockFormatChanged);
-    updateField(this, m_tlpSudoPassword, jsonString(configObject, QLatin1String("tlpSudoPassword"), m_defaultTlpSudoPassword), &UserConfigBackend::tlpSudoPasswordChanged);
     updateField(this, m_tlpPermissionMode, jsonString(configObject, QLatin1String("tlpPermissionMode"), QStringLiteral("skip")), &UserConfigBackend::tlpPermissionModeChanged);
     updateField(this, m_powerProfileDriver, jsonString(configObject, QLatin1String("powerProfileDriver"), QStringLiteral("auto")), &UserConfigBackend::powerProfileDriverChanged);
     updateField(this, m_dynamicIslandPrimaryButton, jsonInt(configObject, QLatin1String("dynamicIslandPrimaryButton"), 1), &UserConfigBackend::dynamicIslandPrimaryButtonChanged);

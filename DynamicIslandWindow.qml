@@ -350,6 +350,10 @@ PanelWindow {
     WlrLayershell.keyboardFocus: {
         if (islandContainer.transientSlideOut)
             return WlrKeyboardFocus.None;
+        // The polkit password dialog of a power mode or charge limit change needs the keyboard.
+        if (SystemServices.batteryThresholdBusy
+                || (controlCenterLoader.item && controlCenterLoader.item.batteryModeSetterRunning))
+            return WlrKeyboardFocus.None;
         if (islandContainer.controlCenterLayerVisible
                 || islandContainer.notificationCenterLayerVisible
                 || islandContainer.fileShelfLayerVisible

@@ -97,15 +97,10 @@ public:
     Q_INVOKABLE void setAudioMonitoringActive(bool active);
     void refreshAudioIfActive();
     Q_INVOKABLE void requestTlpState();
-    Q_INVOKABLE void setTlpMode(const QString &mode,
-                                const QString &sudoPassword = QString(),
-                                bool promptForPassword = false);
+    Q_INVOKABLE void setTlpMode(const QString &mode);
     Q_INVOKABLE void cancelTlpApply();
     Q_INVOKABLE void requestPowerProfileState(const QString &driver = QString());
-    Q_INVOKABLE void setPowerProfileMode(const QString &driver,
-                                        const QString &mode,
-                                        const QString &sudoPassword = QString(),
-                                        bool promptForPassword = false);
+    Q_INVOKABLE void setPowerProfileMode(const QString &driver, const QString &mode);
     Q_INVOKABLE void cancelPowerProfileApply();
     Q_INVOKABLE void setCavaClientActive(const QString &clientId, bool active);
     Q_INVOKABLE void ensureUserConfigAvailable();

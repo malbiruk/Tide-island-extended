@@ -420,7 +420,7 @@ distribution_runtime_packages() {
         libdrm wayland wayland-protocols mesa \
         wireplumber pipewire libpulse \
         brightnessctl upower bluez bluez-utils \
-        polkit zenity networkmanager wl-clipboard cliphist \
+        polkit networkmanager wl-clipboard cliphist \
         psmisc cava
       ;;
     apt)
@@ -429,21 +429,21 @@ distribution_runtime_packages() {
         qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtcore \
         qt6-wayland libqt6svg6 libqt6concurrent6 libqt6widgets6 libjemalloc2 \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez \
-        policykit-1 zenity network-manager wl-clipboard cliphist \
+        policykit-1 network-manager wl-clipboard cliphist \
         psmisc cava
       ;;
     dnf)
       printf '%s\n' \
         qt6-qt5compat qt6-qtdeclarative qt6-qtwayland qt6-qtsvg qt6-qtshadertools jemalloc \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools \
-        polkit zenity NetworkManager wl-clipboard cliphist \
+        polkit NetworkManager wl-clipboard cliphist \
         psmisc cava
       ;;
     zypper)
       printf '%s\n' \
         qt6-qt5compat-imports libjemalloc2 \
         wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez \
-        polkit zenity NetworkManager wl-clipboard cliphist \
+        polkit NetworkManager wl-clipboard cliphist \
         psmisc cava
       ;;
   esac
@@ -1057,8 +1057,7 @@ check_dependencies() {
   check_feature "bluetoothctl" "bluez" "Bluetooth device pairing & control"
   check_feature "rfkill" "util-linux" "Turns Bluetooth on when it is rfkill soft-blocked"
   check_feature "nmcli" "networkmanager" "Wi-Fi scanning & connection manager"
-  check_feature "pkexec" "polkit" "Privileged elevation (battery limit)"
-  check_feature "zenity" "zenity" "GUI dialog fallback prompt"
+  check_feature "pkexec" "polkit" "Privileged elevation (battery limit, TLP modes)"
 
   if ((${#missing_optional[@]} > 0)); then
     printf '\nOptional packages can be installed to unlock full features:\n'

@@ -1,6 +1,5 @@
 #include "backend.hpp"
 #include "../common/JsonComments.h"
-#include "../common/UserConfigFile.h"
 
 #include <QClipboard>
 #include <QDir>
@@ -147,7 +146,6 @@ bool Backend::save(const QVariantMap &changes, const QStringList &removedKeys){
         return false;
     }
 
-    UserConfigFile::restrictIfSecret(file, merged);
     file.write(document.toJson(QJsonDocument::Indented));
     if (!file.commit()) {
         setErrorString(QStringLiteral("Could not save %1: %2").arg(m_userConfigPath, file.errorString()));

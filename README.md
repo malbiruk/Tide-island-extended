@@ -409,8 +409,7 @@ tide-island-config-app
 - **Outputs**: `islandOutputs` lists the outputs that get an island, by name (e.g. `["eDP-1"]`); its popups, OSD and notifications show there only. Empty (default) means every output, and so does a list none of whose outputs is connected.
 
 Saving from the island (e.g. Do Not Disturb, the avatar) or the settings app rewrites
-`userconfig.json` as plain JSON, so comments in it are not kept. When the file holds the TLP
-sudo password it is written readable by you only.
+`userconfig.json` as plain JSON, so comments in it are not kept.
 
 
 ## Common Commands

@@ -45,7 +45,7 @@ private slots:
     void saveWritesOnlyChangedKeysOverCurrentFile();
     void saveRefusesToOverwriteInvalidConfig();
     void followsChangesToTheFile();
-    void saveKeepsAFileWithAPasswordOwnerOnly();
+    void saveKeepsAnOwnerOnlyFileOwnerOnly();
 };
 
 void ConfigAppTests::configAppColorSchemePersists()
@@ -179,19 +179,18 @@ void ConfigAppTests::followsChangesToTheFile()
     QTRY_COMPARE(backend.userConfig().value(QStringLiteral("doNotDisturb")).toBool(), true);
 }
 
-void ConfigAppTests::saveKeepsAFileWithAPasswordOwnerOnly()
+void ConfigAppTests::saveKeepsAnOwnerOnlyFileOwnerOnly()
 {
     QTemporaryDir configHome;
     QVERIFY(configHome.isValid());
     qputenv("XDG_CONFIG_HOME", configHome.path().toLocal8Bit());
 
     const QString configPath = configHome.path() + QStringLiteral("/tide-island/userconfig.json");
-    QVERIFY(writeTextFile(configPath, "{}\n",
-        QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther));
+    QVERIFY(writeTextFile(configPath, "{}\n", QFileDevice::ReadOwner | QFileDevice::WriteOwner));
 
     Backend backend;
     QVariantMap changes;
-    changes.insert(QStringLiteral("tlpSudoPassword"), QStringLiteral("secret"));
+    changes.insert(QStringLiteral("doNotDisturb"), true);
     QVERIFY(backend.save(changes));
 
     const QFileDevice::Permissions permissions = QFile::permissions(configPath);

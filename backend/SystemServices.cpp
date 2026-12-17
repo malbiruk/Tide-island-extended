@@ -1517,10 +1517,7 @@ void SystemServices::requestTlpState() {
     requestPowerProfileState(QString());
 }
 
-void SystemServices::setPowerProfileMode(const QString &driver,
-                                        const QString &mode,
-                                        const QString &sudoPassword,
-                                        bool promptForPassword) {
+void SystemServices::setPowerProfileMode(const QString &driver, const QString &mode) {
     static const QSet<QString> allowedModes = {
         QStringLiteral("power-saver"),
         QStringLiteral("balanced"),
@@ -1577,79 +1574,22 @@ void SystemServices::setPowerProfileMode(const QString &driver,
             return;
         }
 
-#ifdef Q_OS_UNIX
-        if (::getuid() != 0
-            && promptForPassword
-            && !findExecutable(QStringLiteral("zenity")).isEmpty()
-            && !findExecutable(QStringLiteral("sudo")).isEmpty()) {
-            const int promptGeneration = ++m_tlpCommandGeneration;
-            m_tlpSetter = startCommand(
-                QStringLiteral("zenity"),
-                {
-                    QStringLiteral("--password"),
-                    QStringLiteral("--title=Tide Island"),
-                    QStringLiteral("--text=Enter your sudo password to change the TLP profile."),
-                },
-                0,
-                [this, normalizedMode, promptGeneration, driver](const CommandResult &result) {
-                    if (promptGeneration != m_tlpCommandGeneration)
-                        return;
-
-                    m_tlpSetter = nullptr;
-                    if (result.exitCode != 0 || result.exitStatus != QProcess::NormalExit) {
-                        emit tlpSetFinished(false, result.exitCode, QString(), QStringLiteral("Authentication canceled."));
-                        return;
-                    }
-
-                    QString password = QString::fromUtf8(result.stdoutData);
-                    while (password.endsWith(QLatin1Char('\n')) || password.endsWith(QLatin1Char('\r')))
-                        password.chop(1);
-                    if (password.isEmpty()) {
-                        emit tlpSetFinished(false, 126, QString(), QStringLiteral("A sudo password is required."));
-                        return;
-                    }
-
-                    setPowerProfileMode(driver, normalizedMode, password, false);
-                });
-            return;
-        }
-#endif
-
-        QString program;
-        QStringList arguments;
-        QByteArray stdinData;
-
+        QString program = QStringLiteral("pkexec");
+        QStringList arguments = {QStringLiteral("tlp"), normalizedMode};
 #ifdef Q_OS_UNIX
         if (::getuid() == 0) {
             program = QStringLiteral("tlp");
             arguments = {normalizedMode};
-        } else
+        }
 #endif
-        {
-            const QString password = sudoPassword.trimmed();
-            if (password.isEmpty() && !findExecutable(QStringLiteral("pkexec")).isEmpty()) {
-                program = QStringLiteral("pkexec");
-                arguments = {QStringLiteral("tlp"), normalizedMode};
-            } else if (password.isEmpty()) {
-                if (findExecutable(QStringLiteral("sudo")).isEmpty()) {
-                    emit tlpSetFinished(false, 126, QString(), QStringLiteral("pkexec or sudo is not installed."));
-                    return;
-                }
-                program = QStringLiteral("sudo");
-                arguments = {QStringLiteral("-n"), QStringLiteral("tlp"), normalizedMode};
-            } else {
-                if (findExecutable(QStringLiteral("sudo")).isEmpty()) {
-                    emit tlpSetFinished(false, 126, QString(), QStringLiteral("sudo is not installed."));
-                    return;
-                }
-                program = QStringLiteral("sudo");
-                arguments = {QStringLiteral("-S"), QStringLiteral("-p"), QString(), QStringLiteral("tlp"), normalizedMode};
-                stdinData = (password + QLatin1Char('\n')).toUtf8();
-            }
+        if (program == QLatin1String("pkexec") && findExecutable(program).isEmpty()) {
+            emit tlpSetFinished(false, 127, QString(), QStringLiteral("pkexec is not installed."));
+            return;
         }
 
         const int commandGeneration = ++m_tlpCommandGeneration;
-        m_tlpSetter = startCommand(program, arguments, 10000,
+        // No timeout for pkexec: it waits for the user to authenticate.
+        m_tlpSetter = startCommand(program, arguments, program == QLatin1String("pkexec") ? 0 : 10000,
             [this, program, commandGeneration, driver](const CommandResult &result) {
                 if (commandGeneration != m_tlpCommandGeneration)
                     return;
@@ -1660,14 +1600,13 @@ void SystemServices::setPowerProfileMode(const QString &driver,
                 emit tlpSetFinished(errorText.isEmpty(), result.exitCode, output, errorText);
                 if (errorText.isEmpty())
                     requestPowerProfileState(driver);
-            },
-            stdinData);
+            });
         return;
     }
 }
 
-void SystemServices::setTlpMode(const QString &mode, const QString &sudoPassword, bool promptForPassword) {
-    setPowerProfileMode(QString(), mode, sudoPassword, promptForPassword);
+void SystemServices::setTlpMode(const QString &mode) {
+    setPowerProfileMode(QString(), mode);
 }
 
 void SystemServices::cancelTlpApply() {
@@ -1879,52 +1818,28 @@ void SystemServices::applyBatteryThresholdValue(const QString &targetValue) {
     // 2. Fallback to elevated pkexec or sudo
     QString program;
     QStringList arguments;
-    QByteArray stdinData;
 
-    const UserConfigBackend config;
-    const QString sudoPassword = config.tlpSudoPassword().trimmed();
-
-    if (sudoPassword.isEmpty()) {
-        if (!findExecutable(QStringLiteral("pkexec")).isEmpty()) {
-            program = QStringLiteral("pkexec");
-            arguments = {
-                QStringLiteral("sh"),
-                QStringLiteral("-c"),
-                QStringLiteral("printf '%%s\\n' '%1' > '%2'").arg(targetValue, m_batteryThresholdSysfsPath)
-            };
-        } else if (!findExecutable(QStringLiteral("sudo")).isEmpty()) {
-            program = QStringLiteral("sudo");
-            arguments = {
-                QStringLiteral("-n"),
-                QStringLiteral("sh"),
-                QStringLiteral("-c"),
-                QStringLiteral("printf '%%s\\n' '%1' > '%2'").arg(targetValue, m_batteryThresholdSysfsPath)
-            };
-        } else {
-            m_batteryThresholdBusy = false;
-            m_batteryThresholdError = QStringLiteral("pkexec or sudo is required to set battery threshold.");
-            emit batteryThresholdBusyChanged();
-            emit batteryThresholdFinished(false, m_batteryThresholdError);
-            return;
-        }
-    } else {
-        if (findExecutable(QStringLiteral("sudo")).isEmpty()) {
-            m_batteryThresholdBusy = false;
-            m_batteryThresholdError = QStringLiteral("sudo is not installed.");
-            emit batteryThresholdBusyChanged();
-            emit batteryThresholdFinished(false, m_batteryThresholdError);
-            return;
-        }
-        program = QStringLiteral("sudo");
+    if (!findExecutable(QStringLiteral("pkexec")).isEmpty()) {
+        program = QStringLiteral("pkexec");
         arguments = {
-            QStringLiteral("-S"),
-            QStringLiteral("-p"),
-            QString(),
             QStringLiteral("sh"),
             QStringLiteral("-c"),
             QStringLiteral("printf '%%s\\n' '%1' > '%2'").arg(targetValue, m_batteryThresholdSysfsPath)
         };
-        stdinData = (sudoPassword + QLatin1Char('\n')).toUtf8();
+    } else if (!findExecutable(QStringLiteral("sudo")).isEmpty()) {
+        program = QStringLiteral("sudo");
+        arguments = {
+            QStringLiteral("-n"),
+            QStringLiteral("sh"),
+            QStringLiteral("-c"),
+            QStringLiteral("printf '%%s\\n' '%1' > '%2'").arg(targetValue, m_batteryThresholdSysfsPath)
+        };
+    } else {
+        m_batteryThresholdBusy = false;
+        m_batteryThresholdError = QStringLiteral("pkexec or sudo is required to set battery threshold.");
+        emit batteryThresholdBusyChanged();
+        emit batteryThresholdFinished(false, m_batteryThresholdError);
+        return;
     }
 
     startCommand(program, arguments, 10000,
@@ -1942,8 +1857,7 @@ void SystemServices::applyBatteryThresholdValue(const QString &targetValue) {
                 emit batteryThresholdBusyChanged();
                 emit batteryThresholdFinished(false, m_batteryThresholdError);
             }
-        },
-        stdinData
+        }
     );
 }
 

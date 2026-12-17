@@ -13,14 +13,12 @@ class UserConfigBackend final : public QObject {
 
     Q_PROPERTY(QString userConfigPath READ userConfigPath CONSTANT FINAL)
     Q_PROPERTY(QString configError READ configError NOTIFY configErrorChanged FINAL)
-    Q_PROPERTY(QString defaultTlpSudoPassword READ defaultTlpSudoPassword WRITE setDefaultTlpSudoPassword NOTIFY defaultTlpSudoPasswordChanged FINAL)
 
     Q_PROPERTY(QString iconFontFamily READ iconFontFamily NOTIFY iconFontFamilyChanged FINAL)
     Q_PROPERTY(QString textFontFamily READ textFontFamily NOTIFY textFontFamilyChanged FINAL)
     Q_PROPERTY(QString heroFontFamily READ heroFontFamily NOTIFY heroFontFamilyChanged FINAL)
     Q_PROPERTY(QString timeFontFamily READ timeFontFamily NOTIFY timeFontFamilyChanged FINAL)
     Q_PROPERTY(QString clockFormat READ clockFormat NOTIFY clockFormatChanged FINAL)
-    Q_PROPERTY(QString tlpSudoPassword READ tlpSudoPassword NOTIFY tlpSudoPasswordChanged FINAL)
     Q_PROPERTY(QString tlpPermissionMode READ tlpPermissionMode NOTIFY tlpPermissionModeChanged FINAL)
     Q_PROPERTY(QString powerProfileDriver READ powerProfileDriver NOTIFY powerProfileDriverChanged FINAL)
 
@@ -78,13 +76,11 @@ public:
 
     QString userConfigPath() const;
     QString configError() const;
-    QString defaultTlpSudoPassword() const;
     QString iconFontFamily() const;
     QString textFontFamily() const;
     QString heroFontFamily() const;
     QString timeFontFamily() const;
     QString clockFormat() const;
-    QString tlpSudoPassword() const;
     QString tlpPermissionMode() const;
     QString powerProfileDriver() const;
     int dynamicIslandPrimaryButton() const;
@@ -130,7 +126,6 @@ public:
     void setAvatarPath(const QString &path);
     bool doNotDisturb() const;
     void setDoNotDisturb(bool enabled);
-    void setDefaultTlpSudoPassword(const QString &password);
 
     Q_INVOKABLE int mouseButton(const QVariant &button) const;
     Q_INVOKABLE int mouseButtonsMask(const QVariant &buttons) const;
@@ -138,13 +133,11 @@ public:
 
 signals:
     void configErrorChanged();
-    void defaultTlpSudoPasswordChanged();
     void iconFontFamilyChanged();
     void textFontFamilyChanged();
     void heroFontFamilyChanged();
     void timeFontFamilyChanged();
     void clockFormatChanged();
-    void tlpSudoPasswordChanged();
     void tlpPermissionModeChanged();
     void powerProfileDriverChanged();
     void dynamicIslandPrimaryButtonChanged();
@@ -198,13 +191,11 @@ private:
 
     QString m_userConfigPath;
     QString m_configError;
-    QString m_defaultTlpSudoPassword;
     QString m_iconFontFamily = QStringLiteral("JetBrainsMono Nerd Font");
     QString m_textFontFamily = QStringLiteral("Sans Serif");
     QString m_heroFontFamily = QStringLiteral("Sans Serif");
     QString m_timeFontFamily = QStringLiteral("Sans Serif");
     QString m_clockFormat = QStringLiteral("12");
-    QString m_tlpSudoPassword;
     QString m_tlpPermissionMode = QStringLiteral("skip");
     QString m_powerProfileDriver = QStringLiteral("auto");
     int m_dynamicIslandPrimaryButton = 1;
