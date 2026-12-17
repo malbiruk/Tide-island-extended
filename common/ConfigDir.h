@@ -14,7 +14,8 @@
 #include <QVariantMap>
 
 // The settings folder, $XDG_CONFIG_HOME/flotsam or ~/.config/flotsam. While it is missing, the
-// folder Tide Island used next to it is copied over before the path is returned.
+// folder Tide Island used next to it is copied over before the path is returned; while that
+// fails, the old folder is returned, so nothing creates the new one before a copy works.
 namespace ConfigDir {
 
 namespace Detail {
@@ -92,7 +93,7 @@ inline void migrate(const QString &oldDir, const QString &newDir)
     // Quiet when another program has made the copy meanwhile.
     const auto fail = [&](const QString &reason) {
         if (!QFileInfo::exists(newDir))
-            qWarning().noquote() << QStringLiteral("[Settings] Could not copy %1 to %2 (%3); trying again at the next start")
+            qWarning().noquote() << QStringLiteral("[Settings] Could not copy %1 to %2 (%3); using %1 and trying again at the next start")
                 .arg(oldDir, newDir, reason);
     };
     if (!staging.isValid())
@@ -146,8 +147,11 @@ inline QString path()
     const QString configHome = xdgConfigHome.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : xdgConfigHome;
     const QString dir = configHome + QStringLiteral("/flotsam");
     const QString oldDir = configHome + QStringLiteral("/tide-island");
-    if (!QFileInfo::exists(dir) && QFileInfo(oldDir).isDir())
+    if (!QFileInfo::exists(dir) && QFileInfo(oldDir).isDir()) {
         Detail::migrate(oldDir, dir);
+        if (!QFileInfo::exists(dir))
+            return oldDir;
+    }
     return dir;
 }
 

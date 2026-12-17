@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 // Invented, shaped like a long-used config: 44 keys of every kind the settings have.
@@ -240,6 +241,25 @@ private slots:
         QVERIFY(QFile::exists(moved.value(QStringLiteral("avatarPath")).toString()));
         QCOMPARE(moved.value(QStringLiteral("colorsFilePath")).toString(), QStringLiteral("~/.config/flotsam/colors.json"));
         QCOMPARE(moved.value(QStringLiteral("lockCommand")).toString(), QStringLiteral("~/.config/tide-island-scripts/lock"));
+    }
+
+    void aFailedCopyLeavesNothingAndKeepsTheOldFolderInUse()
+    {
+        if (::geteuid() == 0)
+            QSKIP("root reads unreadable files");
+        QVERIFY(writeFile(oldDir() + QStringLiteral("/userconfig.json"), kWithPassword));
+        QVERIFY(writeFile(oldDir() + QStringLiteral("/colors.json"), "{}"));
+        QCOMPARE(::chmod(QFile::encodeName(oldDir() + QStringLiteral("/colors.json")).constData(), 0), 0);
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Could not copy .*trying again at the next start")));
+
+        QCOMPARE(ConfigDir::path(), oldDir());
+
+        QCOMPARE(entries(config()), QStringList{QStringLiteral("tide-island")});
+        QCOMPARE(readFile(oldDir() + QStringLiteral("/userconfig.json")), kWithPassword);
+
+        QCOMPARE(::chmod(QFile::encodeName(oldDir() + QStringLiteral("/colors.json")).constData(), 0644), 0);
+        QCOMPARE(ConfigDir::path(), newDir());
+        QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")), kMovedPasswordConfig);
     }
 
     void anExistingNewFolderIsNeverTouched()
