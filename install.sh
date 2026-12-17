@@ -1391,7 +1391,7 @@ check_dependencies() {
     esac
   fi
   if ((${#unavailable[@]} > 0)); then
-    printf '\nYour package manager has no package for: %s\n' "${unavailable[*]}"
+    printf "\nYour package manager didn't find: %s (its package lists may be missing or old)\n" "${unavailable[*]}"
   fi
   if ((${#missing_optional[@]} == 0)); then
     printf '\nAll core and optional dependencies are satisfied! Flotsam is fully featured.\n'

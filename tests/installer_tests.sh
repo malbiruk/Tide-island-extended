@@ -585,7 +585,7 @@ check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" PATH="$(path_with
 command="$(grep -F "sudo dnf install" <<< "$check_output")"
 [[ "$command" == *cliphist* ]]
 refute gtklock "$command"
-grep -Fxq -- "Your package manager has no package for: gtklock" <<< "$check_output"
+grep -Fxq -- "Your package manager didn't find: gtklock (its package lists may be missing or old)" <<< "$check_output"
 rm "$FAKE_BIN/rpm"
 fake dnf
 
