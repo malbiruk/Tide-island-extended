@@ -1513,6 +1513,8 @@ uninstall_flotsam() {
   # What is still installed stays in the records, also after a removal that failed.
   mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
   mapfile -t runtime_pkgs < <(still_installed "$INSTALLED_RUNTIME_DEPS" distribution_runtime_libraries)
+  # For a later --remove-deps, which names them.
+  ((REMOVE_DEPS)) || runtime_pkgs+=("${libraries[@]}")
   # Quickshell's records stay with a kept Quickshell build.
   run sudo rm -f -- "$STATE_DIR"/install*.txt 2>/dev/null || true
   record_installed_packages build "${build_pkgs[@]}"

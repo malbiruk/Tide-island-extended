@@ -695,11 +695,11 @@ real_uninstall 1
 # Without --remove-deps and nobody to ask, everything stays installed and in the records, except
 # what the user removed by hand.
 printf 'cmake\nninja-build\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
-printf 'brightnessctl\n' >> "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+printf 'brightnessctl\nlibqt6svg6\n' >> "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 echo 'ninja-build brightnessctl' > "$TMP_DIR/removed"
 real_uninstall 0
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
-[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc\nlibqt6svg6' ]]
 # With only a kept Quickshell build left, it can still be removed.
 rm "$FLOTSAM_INSTALLER_STATE_DIR"/installed-*-deps.txt
 sed -i '2iecho "$*" >> "'"$TMP_DIR"'/calls"' "$FAKE_BIN/sudo"
