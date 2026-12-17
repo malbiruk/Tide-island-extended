@@ -7,6 +7,7 @@ Flickable {
 
     property string title: ""
     property bool shown: true
+    property Item focused
     default property alias cards: column.data
 
     anchors.fill: parent
@@ -17,6 +18,22 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     boundsMovement: Flickable.StopAtBounds
     interactive: false
+
+    // Tab also goes to the controls that are scrolled out of view. The page stays where it is when the window is
+    // focused again or the mouse gives the focus: a click could land on another control.
+    Window.onActiveFocusItemChanged: {
+        const item = Window.activeFocusItem
+        if (!item || item === focused)
+            return
+        focused = item
+        let ancestor = item
+        while (ancestor && ancestor !== column)
+            ancestor = ancestor.parent
+        if (!ancestor || item.focusReason === Qt.MouseFocusReason)
+            return
+        const top = column.y + item.mapToItem(column, 0, 0).y - 40
+        contentY = Math.max(0, Math.min(top, Math.max(contentY, top + item.height + 80 - height)))
+    }
 
     Behavior on opacity {
         NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.InOutQuad }

@@ -142,6 +142,36 @@ struct App {
         QTest::mouseClick(&window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
     }
 };
+
+// The settings app as it starts, at its first page.
+struct MainWindow {
+    Backend backend;
+    QQmlEngine engine;
+    std::unique_ptr<QObject> app;
+    QQuickWindow *window = nullptr;
+
+    MainWindow()
+    {
+        engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
+        QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/Main.qml")));
+        app.reset(component.create());
+        window = qobject_cast<QQuickWindow *>(app.get());
+        if (!window)
+            qCritical().noquote() << component.errorString();
+        else
+            window->requestActivate();
+    }
+
+    void showPage(int page)
+    {
+        window->setProperty("currentPage", page);
+        QTest::qWait(300); // The page before fades out above this one.
+    }
+
+    static QRectF area(QQuickItem *item) { return item->mapRectToScene(item->boundingRect()); }
+
+    void click(QQuickItem *item) { QTest::mouseClick(window, Qt::LeftButton, {}, area(item).center().toPoint()); }
+};
 } // namespace
 
 // The settings app reads userconfig.json with the island's own reader, and writes what that reads.
@@ -483,15 +513,9 @@ private slots:
     void pageChangeTakesTheKeyboard()
     {
         QVERIFY(writeConfig("{}"));
-        Backend backend;
-        QQmlEngine engine;
-        engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
-        QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/Main.qml")));
-        const std::unique_ptr<QObject> app(component.create());
-        auto *window = qobject_cast<QQuickWindow *>(app.get());
-        QVERIFY2(window, qPrintable(component.errorString()));
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        window->requestActivate();
+        MainWindow main;
+        QQuickWindow *window = main.window;
+        QVERIFY(window && QTest::qWaitForWindowActive(window));
         QQuickItem *slider = nullptr;
         QQuickItem *field = nullptr;
         for (QQuickItem *item : App::below(window->contentItem())) {
@@ -500,21 +524,17 @@ private slots:
             field = App::controls(item).first();
             slider = App::slider(item);
         }
-        const auto *island = engine.singletonInstance<UserConfigBackend *>("FlotsamSettings", "UserConfig");
-        const auto click = [window](QQuickItem *item) {
-            QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
-        };
+        const auto *island = main.engine.singletonInstance<UserConfigBackend *>("FlotsamSettings", "UserConfig");
 
-        click(slider);
+        main.click(slider);
         QTRY_COMPARE(island->islandHeight(), 70);
         window->setProperty("currentPage", 1);
         QTest::keyClick(window, Qt::Key_Right);
         QTest::qWait(200);
         QCOMPARE(island->islandHeight(), 70);
 
-        window->setProperty("currentPage", 0);
-        QTest::qWait(300); // The other page fades out above this one.
-        click(field);
+        main.showPage(0);
+        main.click(field);
         QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
         QTest::keyClick(window, '5');
         QTest::keyClick(window, '5');
@@ -539,6 +559,60 @@ private slots:
         QCOMPARE(access->role(), QAccessible::CheckBox);
         QCOMPARE(access->text(QAccessible::Name), QStringLiteral("Synced Lyrics"));
         QVERIFY(access->state().checked);
+    }
+
+    void tabScrollsToTheControl()
+    {
+        QVERIFY(writeConfig("{}"));
+        MainWindow main;
+        QQuickWindow *window = main.window;
+        QVERIFY(window && QTest::qWaitForWindowActive(window));
+        main.showPage(2);
+        const QRectF seen(0, 0, window->width(), window->height());
+        QList<QQuickItem *> controls;
+        for (;;) {
+            QTest::keyClick(window, Qt::Key_Tab);
+            QQuickItem *control = window->activeFocusItem();
+            QVERIFY2(seen.contains(MainWindow::area(control)), qPrintable(QStringLiteral("Tab %1").arg(controls.size() + 1)));
+            if (controls.contains(control))
+                break;
+            controls << control;
+        }
+        QVERIFY(controls.size() > 5);
+    }
+
+    // Else a click could land on another control.
+    void pageStaysUnderThePointer()
+    {
+        QVERIFY(writeConfig("{}"));
+        MainWindow main;
+        QQuickWindow *window = main.window;
+        QVERIFY(window && QTest::qWaitForWindowActive(window));
+        main.showPage(2);
+        QQuickItem *field = nullptr;
+        QQuickItem *page = nullptr;
+        for (QQuickItem *item : App::below(window->contentItem())) {
+            if (item->property("keyName") == QLatin1String("notificationTimeout"))
+                field = App::controls(item).first();
+            if (item->property("title") == QLatin1String("What it shows") && item->property("contentY").isValid())
+                page = item;
+        }
+        QVERIFY(field && page);
+
+        page->setProperty("contentY", MainWindow::area(field).top() - 10);
+        const QVariant position = page->property("contentY");
+        main.click(field);
+        QVERIFY(field->hasActiveFocus() || field->isAncestorOf(window->activeFocusItem()));
+        QCOMPARE(page->property("contentY"), position);
+
+        page->setProperty("contentY", 0);
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QTRY_VERIFY(!window->activeFocusItem());
+        window->requestActivate();
+        QTRY_VERIFY(window->activeFocusItem());
+        QCOMPARE(page->property("contentY"), QVariant(0.0));
     }
 
     void autoHideModes_data()
