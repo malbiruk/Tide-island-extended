@@ -259,7 +259,8 @@ reload the re-sent notifications start read.
 
 ### Compositor support
 
-Tide Island has no compositor-specific code. What it uses from the compositor:
+The only compositor-specific code is for auto-hide's When covered, which asks the compositor whether a window covers the island. Only driftwm
+answers for now. What Tide Island uses from every compositor:
 
 - **wlr-layer-shell** (required): the island and its panels are layer surfaces on the top and overlay layers, with an exclusive zone. GNOME/Mutter doesn't offer it, so Tide Island doesn't run there.
 - **Keyboard interactivity on layer surfaces** (exclusive and on-demand): `Escape`, keyboard navigation and text fields such as Wi-Fi passwords and calendar notes.
@@ -272,6 +273,13 @@ Tide Island has no compositor-specific code. What it uses from the compositor:
 
 Each output gets its own island (or only those in [`islandOutputs`](#configuration)), but the shell can't ask the compositor which output has focus, so a
 panel opened by IPC always appears on the first island.
+
+#### Another compositor
+
+For When covered on another compositor, write a subclass of `CoverSource` (`backend/CoverWatch.h`) and add one line for it to `startSource()` in
+`backend/CoverWatch.cpp`. Its `available()` says whether the compositor answered when the source was created, `covered(output, area)` whether a window
+covers that rectangle on that output (in the output's logical pixels), and `changed()` is emitted when the answer may have changed. The 80 ms and
+400 ms delays before hiding and showing are added for every source. `backend/DriftwmCoverSource.cpp` is the driftwm one.
 
 <br>
 
@@ -415,6 +423,7 @@ flotsam-settings
   - `lockCommand`: the screen locker for the power menu's Lock (e.g. `gtklock -d`); empty tries gtklock, `loginctl lock-session`, then swaylock. Any failure is shown as a notice.
   - `idleInhibitCommand`: adds the caffeine button; it is run as `<command> toggle` and `<command> status` (which prints `on` or `off`).
 - **Island edge**: `islandEdge` is `top` (default) or `bottom`.
+- **Auto-hide**: `islandAutoHideEnabled` is `"smart"`, `true` or `false` (When covered, Always and Never in the settings app). `"smart"`, the default, hides the island while a window covers it; only on driftwm for now, elsewhere it stays visible. `true` hides it until the pointer reaches the screen edge, `false` keeps it visible.
 - **Above fullscreen**: `islandAboveFullscreen` (default `false`) keeps the island on the overlay layer, so it stays visible over fullscreen windows ([if the compositor allows it](#compositor-support)).
 - **Outputs**: `islandOutputs` lists the outputs that get an island, by name (e.g. `["eDP-1"]`); its popups, OSD and notifications show there only. Empty (default) means every output, and so does a list none of whose outputs is connected.
 
