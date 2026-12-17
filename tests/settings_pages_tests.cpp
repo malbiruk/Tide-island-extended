@@ -615,6 +615,34 @@ private slots:
         QCOMPARE(page->property("contentY"), QVariant(0.0));
     }
 
+    void heldKeyWritesAsADragDoes()
+    {
+        QVERIFY(writeConfig("{}"));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        QQuickItem *row = app.row(QStringLiteral("islandWidth"));
+        app.showPageOf(row);
+        App::slider(row)->forceActiveFocus();
+        const int width = app.island()->islandWidth();
+        QSignalSpy writes(app.island(), &UserConfigBackend::islandWidthChanged);
+        const auto send = [&app](QEvent::Type type, bool repeat) {
+            QKeyEvent event(type, Qt::Key_Right, {}, {}, repeat);
+            QCoreApplication::sendEvent(&app.window, &event);
+        };
+
+        QElapsedTimer time;
+        time.start();
+        send(QEvent::KeyPress, false);
+        for (int i = 0; i < 30; ++i) { // As Qt repeats a key under Wayland.
+            QTest::qWait(10);
+            send(QEvent::KeyRelease, true);
+            send(QEvent::KeyPress, true);
+        }
+        send(QEvent::KeyRelease, false);
+        QCOMPARE(app.island()->islandWidth(), width + 31);
+        QVERIFY2(writes.count() <= time.elapsed() / 100 + 1, qPrintable(QString::number(writes.count())));
+    }
+
     void autoHideModes_data()
     {
         QTest::addColumn<QByteArray>("value");

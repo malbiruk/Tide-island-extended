@@ -20,6 +20,8 @@ NumberRow {
             if (!writeTimer.running)
                 writeTimer.start()
         }
+        // Under Wayland a held key is released and pressed again at each repeat.
+        Keys.onReleased: event => event.accepted = event.isAutoRepeat
         onPressedChanged: {
             if (!pressed && writeTimer.running) {
                 writeTimer.triggered()
