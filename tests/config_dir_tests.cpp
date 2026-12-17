@@ -37,7 +37,7 @@ const QByteArray kFullConfig = R"json({
     "iconFontSize": 17,
     "idleInhibitCommand": "systemd-inhibit --what=idle sleep infinity",
     "islandAboveFullscreen": false,
-    "islandAutoHideEnabled": true,
+    "islandAutoHideEnabled": false,
     "islandAutoHideKeepActivities": true,
     "islandBackgroundOpacity": 80,
     "islandBatteryMode": "threshold",
@@ -103,7 +103,7 @@ QJsonObject record(bool linked, const QString &password)
 }
 
 const QJsonObject kMovedPasswordConfig{{QStringLiteral("islandWidth"), 300}, {QStringLiteral("lyricsEnabled"), true},
-                                       {QStringLiteral("weatherEnabled"), true}};
+                                       {QStringLiteral("weatherEnabled"), true}, {QStringLiteral("islandAutoHideEnabled"), true}};
 }
 
 class ConfigDirTests : public QObject {
@@ -134,7 +134,7 @@ private slots:
 
         QCOMPARE(ConfigDir::path(), newDir());
 
-        // Lyrics were always on in Tide Island; weather keeps the value it has.
+        // Lyrics were always on in Tide Island; weather and auto-hide keep the values they have.
         expected.insert(QStringLiteral("lyricsEnabled"), true);
         QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")), expected);
         QCOMPARE(readFile(oldDir() + QStringLiteral("/userconfig.json")), kFullConfig);
@@ -211,7 +211,7 @@ private slots:
                  newDir() + QStringLiteral("/me.png"));
     }
 
-    void configsWithoutKeysGetBothOnlineFeatures_data()
+    void configsWithoutKeysKeepTideIslandsDefaults_data()
     {
         QTest::addColumn<QByteArray>("contents");
         QTest::addColumn<bool>("exists");
@@ -220,7 +220,7 @@ private slots:
         QTest::newRow("no file") << QByteArray() << false;
     }
 
-    void configsWithoutKeysGetBothOnlineFeatures()
+    void configsWithoutKeysKeepTideIslandsDefaults()
     {
         QFETCH(QByteArray, contents);
         QFETCH(bool, exists);
@@ -231,7 +231,8 @@ private slots:
         ConfigDir::path();
 
         QCOMPARE(readJson(newDir() + QStringLiteral("/userconfig.json")),
-                 (QJsonObject{{QStringLiteral("lyricsEnabled"), true}, {QStringLiteral("weatherEnabled"), true}}));
+                 (QJsonObject{{QStringLiteral("lyricsEnabled"), true}, {QStringLiteral("weatherEnabled"), true},
+                              {QStringLiteral("islandAutoHideEnabled"), true}}));
         QCOMPARE(readJson(newDir() + QStringLiteral("/updated.json")), record(false, QStringLiteral("none")));
     }
 

@@ -397,7 +397,7 @@ PanelWindow {
     readonly property bool autoHideRuntimeEnabled: !shellRootController
         || shellRootController.islandAutoHideRuntimeEnabled === undefined
         || !!shellRootController.islandAutoHideRuntimeEnabled
-    readonly property bool autoHideEnabled: userConfig.islandAutoHideEnabled && autoHideRuntimeEnabled
+    readonly property bool autoHideEnabled: userConfig.islandAutoHideMode === "always" && autoHideRuntimeEnabled
     readonly property bool autoHideRestingState: islandContainer.islandState === "normal"
     // With islandAutoHideKeepActivities, the music or battery section keeps the island revealed.
     readonly property bool restingActivityPinned: userConfig.islandAutoHideKeepActivities

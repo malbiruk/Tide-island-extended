@@ -32,7 +32,8 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(int dynamicIslandMiddleButton READ dynamicIslandMiddleButton NOTIFY dynamicIslandMiddleButtonChanged FINAL)
     Q_PROPERTY(QString dynamicIslandMiddleAction READ dynamicIslandMiddleAction NOTIFY dynamicIslandMiddleActionChanged FINAL)
     Q_PROPERTY(int hoverExpandAction READ hoverExpandAction NOTIFY hoverExpandActionChanged FINAL)
-    Q_PROPERTY(bool islandAutoHideEnabled READ islandAutoHideEnabled NOTIFY islandAutoHideEnabledChanged FINAL)
+    // From islandAutoHideEnabled: "always", "never", or "smart", hidden while a window covers it.
+    Q_PROPERTY(QString islandAutoHideMode READ islandAutoHideMode NOTIFY islandAutoHideModeChanged FINAL)
     Q_PROPERTY(int islandAutoHideDelayMs READ islandAutoHideDelayMs NOTIFY islandAutoHideDelayMsChanged FINAL)
     Q_PROPERTY(QString islandBatteryMode READ islandBatteryMode NOTIFY islandBatteryModeChanged FINAL)
     Q_PROPERTY(int islandBatteryThreshold READ islandBatteryThreshold NOTIFY islandBatteryThresholdChanged FINAL)
@@ -104,7 +105,7 @@ public:
     int notificationTimeoutLow() const;
     QStringList idleInhibitCommand() const;
     QStringList lockCommand() const;
-    bool islandAutoHideEnabled() const;
+    QString islandAutoHideMode() const;
     int islandAutoHideDelayMs() const;
     int islandWidth() const;
     int islandHeight() const;
@@ -165,7 +166,7 @@ signals:
     void idleInhibitCommandChanged();
     void lockCommandChanged();
     void hoverExpandActionChanged();
-    void islandAutoHideEnabledChanged();
+    void islandAutoHideModeChanged();
     void islandAutoHideDelayMsChanged();
     void islandWidthChanged();
     void islandHeightChanged();
@@ -223,7 +224,7 @@ private:
     QStringList m_idleInhibitCommand;
     QStringList m_lockCommand;
     int m_hoverExpandAction = 0;
-    bool m_islandAutoHideEnabled = true;
+    QString m_islandAutoHideMode = QStringLiteral("smart");
     int m_islandAutoHideDelayMs = 1000;
     int m_islandWidth = 140;
     int m_islandBackgroundOpacity = 60;

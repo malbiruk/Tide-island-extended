@@ -52,11 +52,12 @@ inline bool hasPassword(const QJsonObject &config)
     return !config.value(QStringLiteral("tlpSudoPassword")).toVariant().toString().isEmpty();
 }
 
-// Both online features were always on in Tide Island; paths into the old folder move along, also
-// inside commands.
+// Both online features were always on in Tide Island, and auto-hide was on unless switched off;
+// paths into the old folder move along, also inside commands.
 inline QJsonObject migratedUserConfig(QJsonObject config, const QString &oldDir, const QString &newDir)
 {
-    for (const QString &key : {QStringLiteral("lyricsEnabled"), QStringLiteral("weatherEnabled")}) {
+    for (const QString &key : {QStringLiteral("lyricsEnabled"), QStringLiteral("weatherEnabled"),
+                               QStringLiteral("islandAutoHideEnabled")}) {
         if (!config.contains(key))
             config.insert(key, true);
     }

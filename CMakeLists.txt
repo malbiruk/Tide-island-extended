@@ -339,6 +339,14 @@ if(BUILD_TESTING)
     add_test(NAME online_features COMMAND online_features_tests)
     set_tests_properties(online_features PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    add_executable(auto_hide_mode_tests tests/auto_hide_mode_tests.cpp backend/UserConfigBackend.h backend/UserConfigBackend.cpp
+        settings-app/backend.hpp settings-app/backend.cpp)
+    target_include_directories(auto_hide_mode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)
+    target_link_libraries(auto_hide_mode_tests PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(auto_hide_mode_tests PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME auto_hide_mode COMMAND auto_hide_mode_tests)
+    set_tests_properties(auto_hide_mode PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_test(NAME installer COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_tests.sh")
     add_test(NAME charge_limit COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/charge_limit_tests.sh")
     add_test(NAME launcher COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/launcher_tests.sh" "${CMAKE_CURRENT_BINARY_DIR}/flotsam")

@@ -22,6 +22,14 @@ PagePanel {
         { "label": "Disabled", "value": 0 },
         { "label": "Control Center", "value": 2 }
     ]
+    readonly property var autoHideModeOptions: [
+        { "label": "When covered", "value": 0, "mode": "smart",
+          "description": "Needs driftwm for now; elsewhere always visible" },
+        { "label": "Always", "value": 1, "mode": "always",
+          "description": "Hidden until the pointer reaches the screen edge" },
+        { "label": "Never", "value": 2, "mode": "never",
+          "description": "Always visible" }
+    ]
 
     property int revision: 0
 
@@ -102,13 +110,23 @@ PagePanel {
         revision += 1
     }
 
-    function islandAutoHideEnabled() {
+    // The shell reads islandAutoHideEnabled the same way (UserConfigBackend).
+    function islandAutoHideMode() {
         revision
-        return boolValue("islandAutoHideEnabled", true)
+        const value = ConfigStore.value("islandAutoHideEnabled", "smart")
+        if (value === true || value === "true" || value === "always")
+            return "always"
+        if (value === false || value === "false" || value === "never")
+            return "never"
+        return "smart"
     }
 
-    function setIslandAutoHideEnabled(enabled) {
-        ConfigStore.setValue("islandAutoHideEnabled", enabled)
+    function autoHideModeOption(mode) {
+        return autoHideModeOptions.find(option => option.mode === mode)
+    }
+
+    function setIslandAutoHideMode(mode) {
+        ConfigStore.setValue("islandAutoHideEnabled", mode === "always" ? true : mode === "never" ? false : "smart")
         ConfigStore.save()
         revision += 1
     }
@@ -587,26 +605,27 @@ PagePanel {
         }
 
         Text {
-            text: "Hide the island until the pointer reaches its screen edge"
+            text: root.autoHideModeOption(root.islandAutoHideMode()).description
             anchors.left: rowTitle.left
             anchors.top: rowTitle.bottom
             anchors.topMargin: 5
-            width: Math.max(80, parent.width - autoHideSwitch.width - 28)
+            width: Math.max(80, parent.width - autoHideGroup.width - 28)
             color: Theme.subtleTextColor
             elide: Text.ElideRight
             font.family: Theme.textFontFamily
             font.pixelSize: 14
         }
 
-        StyledSwitch {
-            id: autoHideSwitch
+        ButtonGroup {
+            id: autoHideGroup
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            checked: root.islandAutoHideEnabled()
+            options: root.autoHideModeOptions
+            selectedValue: root.autoHideModeOption(root.islandAutoHideMode()).value
 
-            onToggled: function(checked) {
-                root.setIslandAutoHideEnabled(checked)
+            onSelected: function(value) {
+                root.setIslandAutoHideMode(root.autoHideModeOptions[value].mode)
             }
         }
     }
@@ -615,7 +634,7 @@ PagePanel {
         id: row
         height: 49
 
-        enabled: root.islandAutoHideEnabled()
+        enabled: root.islandAutoHideMode() === "always"
         opacity: enabled ? 1.0 : 0.4
 
         Text {
@@ -657,6 +676,9 @@ PagePanel {
         id: row
 
         height: 49
+
+        enabled: root.islandAutoHideMode() !== "never"
+        opacity: enabled ? 1.0 : 0.4
 
         Text {
             id: rowTitle

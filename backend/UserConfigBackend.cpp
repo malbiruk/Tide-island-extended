@@ -132,6 +132,17 @@ bool jsonBool(const QJsonObject &object, QLatin1String key, bool fallback)
     return value.isBool() ? value.toBool() : fallback;
 }
 
+// The settings app reads islandAutoHideEnabled the same way.
+QString autoHideMode(const QJsonValue &value)
+{
+    const QString text = value.toString();
+    if (value == QJsonValue(true) || text == QLatin1String("true") || text == QLatin1String("always"))
+        return QStringLiteral("always");
+    if (value == QJsonValue(false) || text == QLatin1String("false") || text == QLatin1String("never"))
+        return QStringLiteral("never");
+    return QStringLiteral("smart");
+}
+
 // The non-empty strings of an array; anything else is skipped.
 QStringList jsonStringList(const QJsonObject &object, QLatin1String key)
 {
@@ -279,9 +290,9 @@ int UserConfigBackend::hoverExpandAction() const
     return m_hoverExpandAction;
 }
 
-bool UserConfigBackend::islandAutoHideEnabled() const
+QString UserConfigBackend::islandAutoHideMode() const
 {
-    return m_islandAutoHideEnabled;
+    return m_islandAutoHideMode;
 }
 
 
@@ -654,7 +665,7 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_hoverExpandAction,
                 jsonInt(configObject, QLatin1String("hoverExpandAction"), 0) == 2 ? 2 : 0,
                 &UserConfigBackend::hoverExpandActionChanged);
-    updateField(this, m_islandAutoHideEnabled, jsonBool(configObject, QLatin1String("islandAutoHideEnabled"), true), &UserConfigBackend::islandAutoHideEnabledChanged);
+    updateField(this, m_islandAutoHideMode, autoHideMode(configObject.value(QLatin1String("islandAutoHideEnabled"))), &UserConfigBackend::islandAutoHideModeChanged);
     updateField(this, m_islandAutoHideDelayMs, jsonBoundedInt(configObject, QLatin1String("islandAutoHideDelayMs"), 1000, 100, 10000), &UserConfigBackend::islandAutoHideDelayMsChanged);
     updateField(this, m_islandWidth, jsonBoundedInt(configObject, QLatin1String("islandWidth"), 140, 1, 1000), &UserConfigBackend::islandWidthChanged);
     updateField(this, m_islandBackgroundOpacity, jsonBoundedInt(configObject, QLatin1String("islandBackgroundOpacity"), 60, 0, 100), &UserConfigBackend::islandBackgroundOpacityChanged);
