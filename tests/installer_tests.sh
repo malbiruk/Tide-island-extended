@@ -22,6 +22,9 @@ export FLOTSAM_INSTALLER_SBIN="$TMP_DIR/sbin"
 export PATH="$FAKE_BIN:$PATH"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
+# Their real searches take seconds.
+fake dnf
+fake zypper
 
 # The output must not contain the text.
 refute() {
@@ -31,14 +34,14 @@ refute() {
   fi
 }
 
-# A PATH with the commands of this one, but not the named one.
+# A PATH with the commands of this one, but not the named ones.
 path_without() {
-  local dir="$TMP_DIR/without-$1" entries entry tool
+  local dir="$TMP_DIR/without-$*" entries entry tool
   mkdir -p "$dir"
   IFS=: read -ra entries <<< "$PATH"
   for entry in "${entries[@]}"; do
     for tool in "$entry"/*; do
-      if [[ -x "$tool" && "${tool##*/}" != "$1" && ! -e "$dir/${tool##*/}" ]]; then
+      if [[ -x "$tool" && " $* " != *" ${tool##*/} "* && ! -e "$dir/${tool##*/}" ]]; then
         ln -s "$tool" "$dir/"
       fi
     done
@@ -183,7 +186,8 @@ fake rpm 'exit 1'
 fake zypper 'printf "<solvable name=\"cava\"/>\n"; sleep 0.2; printf "</solvable-list>\n"'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=zypper; is_package_available cava' _ "$ROOT/install.sh"
-rm "$FAKE_BIN/rpm" "$FAKE_BIN/zypper"
+rm "$FAKE_BIN/rpm"
+fake zypper
 touch "$FLOTSAM_INSTALLER_OSTREE_MARKER"
 run_failure_case fedora "6.8.0" "/usr is read-only here" --force
 rm "$FLOTSAM_INSTALLER_OSTREE_MARKER"
@@ -217,7 +221,8 @@ fake rpm 'exit 1'
 fake dnf 'case "$*" in *mark*) exit 2 ;; esac'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
-rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/rpm" "$FAKE_BIN/dnf" "$FLOTSAM_INSTALLER_STATE_DIR"
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR"
+fake dnf
 
 if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev/null 2>&1; then
   printf 'Conflicting Quickshell options unexpectedly succeeded.\n' >&2
@@ -554,6 +559,22 @@ for case in ubuntu:rfkill fedora:util-linux; do
   check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/${case%%:*}" PATH="$(path_without rfkill)" "$ROOT/install.sh" --check-deps)"
   grep -Fq -- "soft-blocked (Optional, package: ${case#*:})" <<< "$check_output"
 done
+for case in ubuntu:network-manager fedora:NetworkManager arch:networkmanager; do
+  check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/${case%%:*}" PATH="$(path_without nmcli)" "$ROOT/install.sh" --check-deps)"
+  grep -Fq -- "connection manager (Optional, package: ${case#*:})" <<< "$check_output"
+done
+
+# It suggests only what the package manager has: another name would fail the whole command.
+fake rpm 'exit 1'
+fake dnf 'case "$*" in *gtklock*) exit 1 ;; esac'
+check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" PATH="$(path_without cliphist gtklock)" "$ROOT/install.sh" --check-deps)"
+command="$(grep -F "sudo dnf install" <<< "$check_output")"
+[[ "$command" == *cliphist* ]]
+refute gtklock "$command"
+grep -Fxq -- "Your package manager has no package for: gtklock" <<< "$check_output"
+rm "$FAKE_BIN/rpm"
+fake dnf
+
 # It counts as installed where a user's PATH doesn't have it, as on Debian.
 mkdir "$FLOTSAM_INSTALLER_SBIN"
 ln -s /bin/true "$FLOTSAM_INSTALLER_SBIN/rfkill"

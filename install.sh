@@ -1330,10 +1330,11 @@ check_dependencies() {
 
   # rfkill and tlp are here on Debian and openSUSE, where the launcher looks too.
   local PATH="$PATH:${FLOTSAM_INSTALLER_SBIN-/usr/sbin}"
-  local missing_optional=() pkexec_package=polkit rfkill_package=util-linux
+  local missing_optional=() pkexec_package=polkit rfkill_package=util-linux nmcli_package=NetworkManager
   # Debian and openSUSE ship pkexec on its own, Debian also rfkill.
   [[ "$DISTRO_FAMILY" != apt && "$DISTRO_FAMILY" != zypper ]] || pkexec_package=pkexec
-  [[ "$DISTRO_FAMILY" != apt ]] || rfkill_package=rfkill
+  [[ "$DISTRO_FAMILY" != apt ]] || rfkill_package=rfkill nmcli_package=network-manager
+  [[ "$DISTRO_FAMILY" != arch ]] || nmcli_package=networkmanager
 
   printf '\nCore Runtime Dependencies (Mandatory):\n'
   check_tool "quickshell" "quickshell" "Wayland desktop shell runtime host" 1
@@ -1355,29 +1356,43 @@ check_dependencies() {
   check_power_profile
   check_feature "bluetoothctl" "bluez" "Bluetooth device pairing & control"
   check_feature "rfkill" "$rfkill_package" "Turns Bluetooth on when it is rfkill soft-blocked"
-  check_feature "nmcli" "networkmanager" "Wi-Fi scanning & connection manager"
+  check_feature "nmcli" "$nmcli_package" "Wi-Fi scanning & connection manager"
   check_feature "pkexec" "$pkexec_package" "Privileged elevation (battery limit, TLP modes)"
 
-  if ((${#missing_optional[@]} > 0)); then
+  # One name the package manager doesn't know would fail the whole command.
+  local package available=() unavailable=()
+  for package in "${missing_optional[@]}"; do
+    if is_package_available "$package"; then
+      available+=("$package")
+    else
+      unavailable+=("$package")
+    fi
+  done
+
+  if ((${#available[@]} > 0)); then
     printf '\nOptional packages can be installed to unlock full features:\n'
     case "$DISTRO_FAMILY" in
       arch)
-        printf '  sudo pacman -S --needed %s\n' "${missing_optional[*]}"
+        printf '  sudo pacman -S --needed %s\n' "${available[*]}"
         ;;
       apt)
-        printf '  sudo apt-get install -y %s\n' "${missing_optional[*]}"
+        printf '  sudo apt-get install -y %s\n' "${available[*]}"
         ;;
       dnf)
-        printf '  sudo dnf install -y %s\n' "${missing_optional[*]}"
+        printf '  sudo dnf install -y %s\n' "${available[*]}"
         ;;
       zypper)
-        printf '  sudo zypper install %s\n' "${missing_optional[*]}"
+        printf '  sudo zypper install %s\n' "${available[*]}"
         ;;
       *)
-        printf '  Packages: %s\n' "${missing_optional[*]}"
+        printf '  Packages: %s\n' "${available[*]}"
         ;;
     esac
-  else
+  fi
+  if ((${#unavailable[@]} > 0)); then
+    printf '\nYour package manager has no package for: %s\n' "${unavailable[*]}"
+  fi
+  if ((${#missing_optional[@]} == 0)); then
     printf '\nAll core and optional dependencies are satisfied! Flotsam is fully featured.\n'
   fi
 }
