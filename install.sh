@@ -355,16 +355,10 @@ record_installed_packages() {
 
 # The packages nothing else installed needs: apt-get and dnf remove would take along what needs
 # them. (pacman -Ru keeps those itself.) Not checked for this run's own packages: what needs them
-# came in with them. On apt, what came in as a dependency doesn't count either: apt-get also
-# names what needs that.
+# came in with them.
 packages_nothing_else_needs() {
-  local -A removable=() dependents=() automatic=()
+  local -A removable=() dependents=()
   local pkg dependent changed=1 kept=()
-  if [[ "$DISTRO_FAMILY" == "apt" ]]; then
-    while IFS= read -r pkg; do
-      automatic[${pkg%%:*}]=1
-    done < <(apt-mark showauto 2>/dev/null || true)
-  fi
   for pkg in "$@"; do
     removable[$pkg]=1
     [[ " ${NEW_BUILD_PACKAGES[*]} " != *" $pkg "* ]] || continue
@@ -382,7 +376,7 @@ packages_nothing_else_needs() {
     changed=0
     for pkg in "${!removable[@]}"; do
       for dependent in ${dependents[$pkg]:-}; do
-        if [[ -z "${removable[$dependent]:-}" && -z "${automatic[$dependent]:-}" ]]; then
+        if [[ -z "${removable[$dependent]:-}" ]]; then
           unset "removable[$pkg]"
           changed=1
           break

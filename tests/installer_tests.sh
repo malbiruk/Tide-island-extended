@@ -497,10 +497,9 @@ grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
 fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRemv git [2.47]\n' ;; \"-s remove\"*) ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == git ]]
-# What came in as a dependency doesn't count: apt-get names what needs that too.
+# Also when git-lfs came in as a dependency: what only recommends it is not in apt-get's list.
 fake apt-mark 'echo git-lfs:amd64'
-[[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y git cmake" ]]
-[[ ! -e "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt" ]]
+[[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 rm "$FAKE_BIN/apt-mark"
 fake rpm
 fake apt-get "[ \"\$1\" = -s ] || echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
@@ -536,8 +535,8 @@ fake apt-get 'case "$*" in
 esac'
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" "$ROOT/install.sh" --dry-run --uninstall --remove-deps --force)"
 grep -Fxq -- "  + sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y brightnessctl" <<< "$uninstall_output"
-# For real, not --dry-run: what stays is written back to the record, and what needs psmisc came
-# in as a dependency, so psmisc goes.
+# For real, not --dry-run: what stays is written back to the record, also a package needed by one
+# that came in as a dependency.
 cat > "$FAKE_BIN/sudo" <<'EOF'
 #!/bin/sh
 [ "$1" = -v ] && exit 0
@@ -557,8 +556,8 @@ esac'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; require_regular_user() { :; }; DISTRO_FAMILY=apt; REMOVE_DEPS=1; uninstall_flotsam' \
   _ "$ROOT/install.sh" > /dev/null
-[[ "$(< "$TMP_DIR/removed")" == "apt-get remove -y psmisc brightnessctl" ]]
-[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == cava ]]
+[[ "$(< "$TMP_DIR/removed")" == "apt-get remove -y brightnessctl" ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")" == $'cava\npsmisc' ]]
 rm "$FAKE_BIN/rpm" "$FAKE_BIN/apt-get" "$FAKE_BIN/apt-mark" "$FAKE_BIN/sudo" "$FAKE_BIN/systemctl" \
   "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
