@@ -633,6 +633,8 @@ case "$1 $2 $3" in
 esac'
 uninstall_output="$(LC_ALL='' LANG=de_DE.UTF-8 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 brightnessctl" <<< "$uninstall_output"
+# It says how to remove the rest: the libraries, and what came with the packages.
+[[ "$(tail -n 2 <<< "$uninstall_output")" == $'  sudo dnf remove qt6-qtdeclarative\n  sudo dnf autoremove' ]]
 printf 'libqt6svg6\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 fake apt-get 'case "$*" in
   "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;

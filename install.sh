@@ -1388,6 +1388,23 @@ clean_installer_directories() {
   fi
 }
 
+# print_leftover_packages <library>...: how to remove what --remove-deps leaves.
+print_leftover_packages() {
+  local remove autoremove
+  # shellcheck disable=SC2016 # The user's shell expands them.
+  case "$DISTRO_FAMILY" in
+    arch) remove="pacman -Rsu" autoremove='pacman -Rns $(pacman -Qdtq)' ;;
+    apt) remove="apt remove" autoremove="apt autoremove" ;;
+    dnf) remove="dnf remove" autoremove="dnf autoremove" ;;
+    zypper) remove="zypper remove --clean-deps" autoremove="zypper remove --clean-deps \$(zypper packages --unneeded | awk -F'|' '/^i/ {print \$3}')" ;;
+    *) return 0 ;;
+  esac
+  printf '\nStill installed: what came with these packages%s.\n' "${1:+, and libraries that programs you built yourself may need}"
+  printf 'To remove that too (look at the list before you agree):\n'
+  (($# == 0)) || printf '  sudo %s %s\n' "$remove" "$*"
+  printf '  sudo %s\n' "$autoremove"
+}
+
 uninstall_flotsam() {
   require_regular_user
   sudo_init
@@ -1476,6 +1493,8 @@ uninstall_flotsam() {
 
   clean_installer_directories
 
+  local libraries=()
+  mapfile -t libraries < <(still_installed "$INSTALLED_RUNTIME_DEPS" : | grep -xF -f <(distribution_runtime_libraries) || true)
   # What is still installed stays in the records, also after a removal that failed.
   mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
   mapfile -t runtime_pkgs < <(still_installed "$INSTALLED_RUNTIME_DEPS" distribution_runtime_libraries)
@@ -1487,6 +1506,7 @@ uninstall_flotsam() {
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
   log "Flotsam uninstallation complete."
   printf 'Note: Your user configuration in %s has been preserved.\n' "${XDG_CONFIG_HOME:-$HOME/.config}/flotsam"
+  ((!REMOVE_DEPS)) || print_leftover_packages "${libraries[@]}"
 }
 
 main() {
