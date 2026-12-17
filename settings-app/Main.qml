@@ -137,7 +137,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Qt.openUrlExternally("https://github.com/Bimbok/Tide-island-extended")
+                onClicked: Qt.openUrlExternally("https://github.com/malbiruk/flotsam")
             }
         }
 
