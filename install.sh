@@ -893,10 +893,23 @@ remove_manifest_files() {
 
 remove_empty_directories() {
   local dir
-  for dir in "$PREFIX/share/tide-island" "$PREFIX/share/fonts/tide-island" \
+  for dir in "$PREFIX/share/tide-island" "$PREFIX/share/fonts/tide-island" "$PREFIX/libexec/tide-island" \
       "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/TideIsland; do
     if [[ -d "$dir" ]]; then
       run sudo find "$dir" -depth -type d -empty -delete
+    fi
+  done
+}
+
+# Older versions made the charge-limit files writable for everyone with a tmpfiles rule;
+# without the rule they stay so until the next boot.
+reset_battery_permissions() {
+  grep -Fqx /usr/lib/tmpfiles.d/tide-island-battery.conf "$1" 2>/dev/null || return 0
+  local file
+  for file in /sys/bus/platform/drivers/ideapad_acpi/VPC2004:00/conservation_mode \
+      /sys/class/power_supply/BAT*/charge_control_end_threshold; do
+    if [[ -f "$file" && "$(stat -c %a "$file")" == "666" ]]; then
+      run sudo chmod 0644 "$file"
     fi
   done
 }
@@ -950,9 +963,7 @@ build_tide_island() {
   run sudo rm -f -- "/usr/bin/tide-island-lock" "/usr/share/applications/tide-island-lock.desktop"
   run sudo install -d -m 0755 "$STATE_DIR"
   run sudo install -m 0644 "$build_dir/install_manifest.txt" "$INSTALL_MANIFEST"
-  if command -v systemd-tmpfiles >/dev/null 2>&1; then
-    run sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/tide-island-battery.conf 2>/dev/null || true
-  fi
+  reset_battery_permissions "$previous_manifest"
 }
 
 configure_service() {
@@ -1115,6 +1126,7 @@ uninstall_tide_island() {
     log "Stopping and disabling Tide Island user service"
     run systemctl --user disable --now tide-island.service || true
   fi
+  reset_battery_permissions "$INSTALL_MANIFEST"
   remove_manifest_files
   remove_empty_directories
   run sudo rm -f -- "$INSTALL_MANIFEST"

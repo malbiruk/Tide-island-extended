@@ -1,0 +1,36 @@
+#!/bin/sh
+# Writes a battery charge limit for Tide Island. Runs as root through pkexec, so it accepts
+# only the charge-limit files and values the island writes.
+# Usage: charge-limit <sysfs file> <value>
+refuse() {
+  echo "charge-limit: refused: $*" >&2
+  exit 2
+}
+
+[ "$#" -eq 2 ] || refuse "expected <sysfs file> <value>"
+path=$1
+value=$2
+
+# A * in a case pattern also matches "/", so names with a slash are refused first.
+case $path in
+  *..* | \
+  /sys/bus/platform/drivers/ideapad_acpi/*/*/conservation_mode | \
+  /sys/class/power_supply/*/*/charge_control_end_threshold)
+    refuse "$path" ;;
+  /sys/bus/platform/drivers/ideapad_acpi/[!/]*/conservation_mode | \
+  /sys/devices/platform/ideapad_acpi/conservation_mode)
+    case $value in
+      0 | 1) ;;
+      *) refuse "value $value" ;;
+    esac ;;
+  /sys/class/power_supply/[!/]*/charge_control_end_threshold | \
+  /sys/devices/platform/asus-nb-wmi/charge_control_end_threshold)
+    case $value in
+      [4-9][0-9] | 100) ;;
+      *) refuse "value $value" ;;
+    esac ;;
+  *)
+    refuse "$path" ;;
+esac
+
+printf '%s\n' "$value" > "$path"

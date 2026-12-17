@@ -1737,7 +1737,9 @@ void SystemServices::requestBatteryThresholdState() {
     updateBatteryMetrics();
 
     // Without write access the UI shows the limit read-only instead of offering presets.
-    m_batteryThresholdWritable = BatteryStatusUtils::isWritableByUser(m_batteryThresholdSysfsPath);
+    m_batteryThresholdWritable = BatteryStatusUtils::isWritableByUser(m_batteryThresholdSysfsPath)
+        || (QFileInfo(QStringLiteral(CHARGE_LIMIT_HELPER)).isExecutable()
+            && !findExecutable(QStringLiteral("pkexec")).isEmpty());
 
     if (!m_batteryThresholdSupported || m_batteryThresholdSysfsPath.isEmpty()) {
         emit batteryThresholdChanged();
@@ -1800,7 +1802,7 @@ void SystemServices::applyBatteryThresholdValue(const QString &targetValue) {
     m_batteryThresholdError.clear();
     emit batteryThresholdBusyChanged();
 
-    // 1. Direct write (works with 0ms latency when tmpfiles/udev permissions are set)
+    // 1. Direct write (works when udev rules or the like make the file writable)
     QFile file(m_batteryThresholdSysfsPath);
     if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         const QByteArray bytes = targetValue.toUtf8() + "\n";
@@ -1815,34 +1817,17 @@ void SystemServices::applyBatteryThresholdValue(const QString &targetValue) {
         return;
     }
 
-    // 2. Fallback to elevated pkexec or sudo
-    QString program;
-    QStringList arguments;
-
-    if (!findExecutable(QStringLiteral("pkexec")).isEmpty()) {
-        program = QStringLiteral("pkexec");
-        arguments = {
-            QStringLiteral("sh"),
-            QStringLiteral("-c"),
-            QStringLiteral("printf '%%s\\n' '%1' > '%2'").arg(targetValue, m_batteryThresholdSysfsPath)
-        };
-    } else if (!findExecutable(QStringLiteral("sudo")).isEmpty()) {
-        program = QStringLiteral("sudo");
-        arguments = {
-            QStringLiteral("-n"),
-            QStringLiteral("sh"),
-            QStringLiteral("-c"),
-            QStringLiteral("printf '%%s\\n' '%1' > '%2'").arg(targetValue, m_batteryThresholdSysfsPath)
-        };
-    } else {
+    // 2. The root helper through pkexec; no timeout, pkexec may wait for the user.
+    const QString program = QStringLiteral("pkexec");
+    if (findExecutable(program).isEmpty()) {
         m_batteryThresholdBusy = false;
-        m_batteryThresholdError = QStringLiteral("pkexec or sudo is required to set battery threshold.");
+        m_batteryThresholdError = QStringLiteral("pkexec is not installed.");
         emit batteryThresholdBusyChanged();
         emit batteryThresholdFinished(false, m_batteryThresholdError);
         return;
     }
 
-    startCommand(program, arguments, 10000,
+    startCommand(program, {QStringLiteral(CHARGE_LIMIT_HELPER), m_batteryThresholdSysfsPath, targetValue}, 0,
         [this, program](const CommandResult &result) {
             m_batteryThresholdBusy = false;
             if (result.exitCode == 0 && result.exitStatus == QProcess::NormalExit) {

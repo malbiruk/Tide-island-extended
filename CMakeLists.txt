@@ -310,6 +310,7 @@ if(BUILD_TESTING)
     set_tests_properties(icon_font PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_test(NAME installer COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_tests.sh")
+    add_test(NAME charge_limit COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/charge_limit_tests.sh")
 endif()
 
 add_subdirectory(Tide-island-app)
@@ -431,6 +432,12 @@ install(FILES tide-island.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applicati
 # Install systemd user service
 install(FILES tide-island.service DESTINATION lib/systemd/user)
 
-# Install systemd tmpfiles rule for battery threshold permissions
-install(FILES templates/tide-island-battery.conf DESTINATION lib/tmpfiles.d)
+# Battery charge limit: a root helper that pkexec runs, allowed by its own polkit action.
+set(CHARGE_LIMIT_HELPER "${CMAKE_INSTALL_FULL_LIBEXECDIR}/tide-island/charge-limit")
+target_compile_definitions(IslandBackend PRIVATE CHARGE_LIMIT_HELPER="${CHARGE_LIMIT_HELPER}")
+install(PROGRAMS scripts/charge-limit DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/tide-island)
+configure_file(templates/com.tideisland.charge-limit.policy.in
+    ${CMAKE_CURRENT_BINARY_DIR}/com.tideisland.charge-limit.policy @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/com.tideisland.charge-limit.policy
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
 

@@ -198,7 +198,7 @@ Compared with [Bimbok/Tide-island-extended](https://github.com/Bimbok/Tide-islan
   - **Generic Laptop Charge End Threshold**: Automatic support for standard Linux battery threshold interfaces (`charge_control_end_threshold`) with preset pills (`80%`, `85%`, `90%`, `100%`).
   - **Dedicated Battery Flyout Panel**: Opened by clicking the battery pill in the Control Center header, or the battery section of the resting island (as a standalone popup under the capsule).
   - **Live Battery Telemetry**: Real-time display of battery charge status, health percentage (`batteryHealthPercent`), cycle count (`batteryCycleCount`), and an active `80% Cap` badge.
-  - **Zero-Latency Non-Blocking Control**: Asynchronous C++ backend paired with automated `systemd-tmpfiles` permissions (`tide-island-battery.conf`) for instantaneous toggling without root password prompts or UI freezes.
+  - **Polkit Helper**: A small root helper writes only the charge-limit files, through pkexec. In your active local session it needs no password.
 - **Symmetrical Flyout Architecture & Mutual Exclusivity**:
   - All side panels (Wi-Fi, Bluetooth, Audio, Battery) are 318 px wide and fit their content up to 404 px tall (longer lists scroll), with unified typography.
   - Clean mutual exclusivity automatically dismisses active sibling panels when a new flyout is opened, eliminating clutter.
@@ -393,7 +393,7 @@ tide-island-config-app
 - **Battery Health & Charge Limit (Conservation Mode)**:
   - Protect laptop battery longevity when connected to AC power. On supported hardware (such as Lenovo IdeaPads with `ideapad_acpi` or generic laptops supporting `charge_control_end_threshold`), toggle between **80% Conservation** mode and **100% Full Charge** directly in the dedicated Battery flyout panel.
   - Open the panel anytime by clicking the battery indicator pill in the Control Center header or the battery section of the resting island.
-  - The installer automatically configures `/usr/lib/tmpfiles.d/tide-island-battery.conf`, enabling instantaneous, passwordless switching without root prompts.
+  - The limit is written by a root helper (`/usr/libexec/tide-island/charge-limit`) through pkexec; its polkit action allows your active local session without a password.
 - **Audio Device Switcher & Application Mixer**:
   - Click the `›` chevron on either the Sound or Microphone card in the Control Center to reveal the Audio flyout panel.
   - Instantly switch default output endpoints (Speakers, Headphones, HDMI, Bluetooth earbuds) and active microphone sources in real time.
