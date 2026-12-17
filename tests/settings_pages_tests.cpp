@@ -326,7 +326,7 @@ private slots:
         QTest::mouseRelease(&app.window, Qt::LeftButton, {}, at(0.777));
         const int last = qRound(slider->property("value").toReal());
         QVERIFY2(qAbs(last - (40 + 0.777 * 560)) < 4, qPrintable(QString::number(last)));
-        QTRY_COMPARE(app.island()->islandWidth(), last);
+        QCOMPARE(app.island()->islandWidth(), last);
         QCOMPARE(QJsonDocument::fromJson(config())[QStringLiteral("islandWidth")].toDouble(), double(last));
         QCOMPARE(App::shown(app.row(QStringLiteral("islandWidth"))).toInt(), last);
 

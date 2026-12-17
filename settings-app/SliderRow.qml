@@ -20,6 +20,12 @@ NumberRow {
             if (!writeTimer.running)
                 writeTimer.start()
         }
+        onPressedChanged: {
+            if (!pressed && writeTimer.running) {
+                writeTimer.triggered()
+                writeTimer.stop()
+            }
+        }
 
         background: Rectangle {
             radius: 12
@@ -63,7 +69,7 @@ NumberRow {
             restoreMode: Binding.RestoreNone
         }
 
-        // Started by a move, so the last one is always written, and not more than ten a second.
+        // Started by a move, so that a drag writes at most ten times a second.
         Timer {
             id: writeTimer
 
