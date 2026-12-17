@@ -94,10 +94,10 @@ Scope {
         onFileChanged: reload()
     }
 
-    // The watch only follows a file that existed when it was loaded, and voxtype creates it only
-    // at its first recording after starting: poll often enough not to miss a short one.
+    // The watch sees the file appear only while its folder exists: voxtype makes both when it
+    // starts, so this poll is for that folder.
     Timer {
-        interval: 300
+        interval: 5000
         repeat: true
         running: shellRoot.dictationStateMissing
         onTriggered: dictationStateFile.reload()
