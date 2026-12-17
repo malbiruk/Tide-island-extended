@@ -6,7 +6,7 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 FAKE_BIN="$TMP_DIR/bin"
 mkdir "$FAKE_BIN"
-export TIDE_INSTALLER_OSTREE_MARKER="$TMP_DIR/ostree-booted"
+export FLOTSAM_INSTALLER_OSTREE_MARKER="$TMP_DIR/ostree-booted"
 
 # fake <command> [script]: a command in FAKE_BIN that runs the script (default: succeed).
 fake() {
@@ -15,7 +15,7 @@ fake() {
 }
 
 # The installer's state, cache and Quickshell are fakes, not this machine's.
-export TIDE_INSTALLER_STATE_DIR="$TMP_DIR/state"
+export FLOTSAM_INSTALLER_STATE_DIR="$TMP_DIR/state"
 export XDG_CACHE_HOME="$TMP_DIR/cache"
 export PATH="$FAKE_BIN:$PATH"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
@@ -62,8 +62,8 @@ run_case() {
   shift 3
   local output
   output="$(
-    TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/$name" \
-      TIDE_INSTALLER_QT_VERSION="6.8.0" \
+    FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/$name" \
+      FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
       "$ROOT/install.sh" \
         --dry-run \
         --force-build-quickshell \
@@ -94,8 +94,8 @@ run_failure_case() {
   shift 3
   local output
   if output="$(
-    TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/$name" \
-      TIDE_INSTALLER_QT_VERSION="$qt_version" \
+    FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/$name" \
+      FLOTSAM_INSTALLER_QT_VERSION="$qt_version" \
       "$ROOT/install.sh" --dry-run --yes "$@" 2>&1
   )"; then
     printf 'Expected installer failure for %s, but it succeeded.\n' "$name" >&2
@@ -120,7 +120,7 @@ run_case opensuse "sudo zypper --non-interactive install" " dbus-1 " " libjemall
 run_case arch "sudo pacman -S --needed" " wireplumber " " cli11 " " jemalloc "
 # Arch installs the distribution's quickshell, but not over one that is there.
 arch_install_command() {
-  PATH="$1" TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/arch" TIDE_INSTALLER_QT_VERSION="6.8.0" \
+  PATH="$1" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
     "$ROOT/install.sh" --dry-run --no-service --force --yes | grep -F -- "+ sudo pacman -S"
 }
 grep -Eq " quickshell( |$)" <<< "$(arch_install_command "$(path_without quickshell)")"
@@ -137,9 +137,9 @@ else
 fi'
 LANG=de_DE.UTF-8 run_failure_case ubuntu "6.8.0" "Ubuntu 24.04 and older: not supported" --force
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
-touch "$TIDE_INSTALLER_OSTREE_MARKER"
+touch "$FLOTSAM_INSTALLER_OSTREE_MARKER"
 run_failure_case fedora "6.8.0" "/usr is read-only here" --force
-rm "$TIDE_INSTALLER_OSTREE_MARKER"
+rm "$FLOTSAM_INSTALLER_OSTREE_MARKER"
 # A packaged Quickshell older than 0.3.0 (Fedora 45 has 0.2.1) is refused; an own build would be rebuilt instead.
 fake quickshell 'echo "quickshell 0.2.1, revision dacfa9d, distributed by: Fedora"'
 run_failure_case fedora "6.8.0" "Quickshell 0.2.1 ($FAKE_BIN/quickshell) is older than 0.3.0" --force
@@ -159,7 +159,7 @@ if output="$(PATH="$FAKE_BIN:$(path_without quickshell)" bash -c 'source "$1"; D
   exit 1
 fi
 grep -Fq -- "Quickshell 0.2.1" <<< "$output"
-rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/quickshell" "$TIDE_INSTALLER_STATE_DIR"
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/quickshell" "$FLOTSAM_INSTALLER_STATE_DIR"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
 if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev/null 2>&1; then
@@ -168,18 +168,18 @@ if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev
 fi
 
 # An update leaves a disabled service disabled (it may never have been enabled) and says how to enable it.
-mkdir -p "$TIDE_INSTALLER_STATE_DIR"
-: > "$TIDE_INSTALLER_STATE_DIR/install-manifest.txt"
+mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
+: > "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 fake systemctl 'case "$*" in *is-enabled*) exit 1 ;; esac'
-service_output="$(TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" TIDE_INSTALLER_QT_VERSION="6.8.0" \
+service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
   "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell)"
-grep -Fq -- "enable it with: systemctl --user enable --now tide-island.service" <<< "$service_output"
+grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "$service_output"
 refute "+ systemctl --user enable" "$service_output"
-rm "$FAKE_BIN/systemctl" "$TIDE_INSTALLER_STATE_DIR/install-manifest.txt"
+rm "$FAKE_BIN/systemctl" "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 
 # Verify --check-deps outputs dependency reporting
 check_output="$("$ROOT/install.sh" --check-deps)"
-grep -Fq -- "Tide Island Dependency Status" <<< "$check_output"
+grep -Fq -- "Flotsam Dependency Status" <<< "$check_output"
 grep -Fq -- "Core Runtime Dependencies" <<< "$check_output"
 grep -Fq -- "Feature-Specific Dependencies" <<< "$check_output"
 
@@ -200,19 +200,19 @@ rm "$FAKE_BIN/dbus-send"
 
 # Verify dry-run uninstall executes cleanly
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall)"
-grep -Fq -- "Tide Island uninstallation complete" <<< "$uninstall_output"
+grep -Fq -- "Flotsam uninstallation complete" <<< "$uninstall_output"
 grep -Fq -- "preserved" <<< "$uninstall_output"
 
 # Clean-up and uninstall keep build packages that are runtime packages too: in both lists, or
 # recorded as build-only by an older installer.
-mkdir -p "$TIDE_INSTALLER_STATE_DIR"
+mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 # shellcheck disable=SC2016
 fake sudo '"$@"'
 for manager in pacman apt-get dnf; do
   fake "$manager" "echo $manager \"\$*\" >> '$TMP_DIR/removed'"
 done
 clean_up() {
-  printf '%s\n' "${@:2}" > "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
+  printf '%s\n' "${@:2}" > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
   : > "$TMP_DIR/removed"
   # shellcheck disable=SC2016
   bash -c 'source "$1"; DISTRO_FAMILY="$2"; CLEAN_BUILD_DEPS=1; clean_build_dependencies' \
@@ -222,17 +222,17 @@ clean_up() {
 grep -Fxq -- "apt-get remove -y qt6-base-dev" <<< "$(clean_up apt qt6-base-dev qt6-wayland libqt6svg6)"
 grep -Fxq -- "pacman -Ru --noconfirm cli11" <<< "$(clean_up arch cli11 jemalloc)"
 grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
-printf 'cli11\njemalloc\n' > "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
-uninstall_output="$(TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
+printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
-rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
+rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 
 # Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
-touch "$TIDE_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" "$TIDE_INSTALLER_STATE_DIR/quickshell-source-build.txt"
+touch "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" "$FLOTSAM_INSTALLER_STATE_DIR/quickshell-source-build.txt"
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall --yes)"
 refute "quickshell-source-build.txt" "$uninstall_output"
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fq -- "quickshell-source-build.txt" <<< "$uninstall_output"
-rm -r "$TIDE_INSTALLER_STATE_DIR"
+rm -r "$FLOTSAM_INSTALLER_STATE_DIR"
 
 printf 'Installer tests passed.\n'

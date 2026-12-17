@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import TideIsland 1.0
+import FlotsamSettings 1.0
 
 PagePanel {
     id: root

@@ -494,7 +494,7 @@ void LyricsMprisApp::retryCurrentTrack() {
     m_currentPlayer = latestPlayer;
     // A fresh process also gets a fresh QNetworkAccessManager. Clear its
     // long-lived connection/auth state before retrying to provide the same
-    // recovery without restarting Tide Island.
+    // recovery without restarting Flotsam.
     m_network.clearAccessCache();
     m_network.clearConnectionCache();
     startSearchAttempt();
@@ -696,7 +696,7 @@ void LyricsMprisApp::startMusixmatch() {
 
 QNetworkReply *LyricsMprisApp::get(const QUrl &url, const QString &provider, const QString &stage) {
     QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("lyricsmpris-cpp/2.1 TideIsland"));
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("lyricsmpris-cpp/2.1 flotsam"));
     request.setRawHeader("Accept", "application/json,text/plain,*/*");
     applyProviderNetworkPolicy(request, provider);
     request.setTransferTimeout(kNetworkTimeoutMs);

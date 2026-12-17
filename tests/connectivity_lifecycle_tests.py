@@ -42,12 +42,12 @@ def main():
             env = os.environ.copy()
             env.update(
                 DBUS_SESSION_BUS_ADDRESS=address, DBUS_SYSTEM_BUS_ADDRESS=address,
-                TIDE_ISLAND_WIFI_TEST_ISOLATED="1", QT_QPA_PLATFORM="wayland",
+                FLOTSAM_WIFI_TEST_ISOLATED="1", QT_QPA_PLATFORM="wayland",
                 QML_IMPORT_PATH=str(build), XDG_CONFIG_HOME=str(directory / "config"),
                 XDG_CACHE_HOME=str(directory / "cache"), XDG_STATE_HOME=str(directory / "state"),
                 QT_QUICK_CONTROLS_STYLE="Basic",
             )
-            settings = directory / "config" / "tide-island"
+            settings = directory / "config" / "flotsam"
             settings.mkdir(parents=True)
             (settings / "userconfig.json").write_text("{}")
             fixture = directory / "fixture"

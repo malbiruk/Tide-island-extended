@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/tide-island/cliphist-imgs"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/flotsam/cliphist-imgs"
 mkdir -p "$CACHE_DIR"
 
 ACTION="${1:-list}"
@@ -11,7 +11,7 @@ case "$ACTION" in
         command -v cliphist >/dev/null 2>&1 || exit 127
         command -v wl-paste >/dev/null 2>&1 || exit 127
 
-        LOCK_FILE="${XDG_RUNTIME_DIR:-$CACHE_DIR}/tide-island-clipboard.lock"
+        LOCK_FILE="${XDG_RUNTIME_DIR:-$CACHE_DIR}/flotsam-clipboard.lock"
         exec 9>"$LOCK_FILE"
         flock -n 9 || exit 0
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(TideIsland VERSION 1.1.1 LANGUAGES C CXX)
+project(Flotsam VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -79,7 +79,7 @@ if(BUILD_TESTING)
     find_program(DBUS_RUN_SESSION_EXECUTABLE NAMES dbus-run-session REQUIRED)
     add_test(NAME wifi_controller
         COMMAND "${DBUS_RUN_SESSION_EXECUTABLE}" -- "${CMAKE_COMMAND}" -E env
-            TIDE_ISLAND_WIFI_TEST_ISOLATED=1 "$<TARGET_FILE:wifi_controller_tests>"
+            FLOTSAM_WIFI_TEST_ISOLATED=1 "$<TARGET_FILE:wifi_controller_tests>"
     )
     set_tests_properties(wifi_controller PROPERTIES TIMEOUT 40)
 
@@ -214,13 +214,13 @@ if(BUILD_TESTING)
             tests/user_config_backend_tests.cpp
             backend/UserConfigBackend.h
             backend/UserConfigBackend.cpp
-            Tide-island-app/backend.hpp
-            Tide-island-app/backend.cpp
+            settings-app/backend.hpp
+            settings-app/backend.cpp
         )
 
         target_include_directories(user_config_backend_tests PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/backend
-            ${CMAKE_CURRENT_SOURCE_DIR}/Tide-island-app
+            ${CMAKE_CURRENT_SOURCE_DIR}/settings-app
         )
 
         target_link_libraries(user_config_backend_tests PRIVATE
@@ -299,7 +299,7 @@ if(BUILD_TESTING)
             NAME lyricsmpris_runtime
             COMMAND "${DBUS_RUN_SESSION_EXECUTABLE}" --
                 "${CMAKE_COMMAND}" -E env
-                TIDE_ISLAND_RUNTIME_TEST_ISOLATED=1
+                FLOTSAM_RUNTIME_TEST_ISOLATED=1
                 "LYRICSMPRIS_TEST_EXECUTABLE=$<TARGET_FILE:lyricsmpris>"
                 "$<TARGET_FILE:lyricsmpris_runtime_tests>"
         )
@@ -317,10 +317,10 @@ if(BUILD_TESTING)
 
     add_test(NAME installer COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_tests.sh")
     add_test(NAME charge_limit COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/charge_limit_tests.sh")
-    add_test(NAME launcher COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/launcher_tests.sh" "${CMAKE_CURRENT_BINARY_DIR}/tide-island")
+    add_test(NAME launcher COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/launcher_tests.sh" "${CMAKE_CURRENT_BINARY_DIR}/flotsam")
 endif()
 
-add_subdirectory(Tide-island-app)
+add_subdirectory(settings-app)
 
 # Main Backend Module (Combining all C++ components)
 qt_add_qml_module(IslandBackend
@@ -383,14 +383,14 @@ target_link_libraries(IslandBackend PRIVATE
 # Installation Rules
 include(GNUInstallDirs)
 
-# Install Quickshell entry points and QML component folders to /usr/share/tide-island
+# Install Quickshell entry points and QML component folders to /usr/share/flotsam
 install(FILES
     shell.qml
     DynamicIslandWindow.qml
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/tide-island
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/flotsam
 )
 install(DIRECTORY qml
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/tide-island
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/flotsam
     FILES_MATCHING
         PATTERN "*.qml"
         PATTERN "*.js"
@@ -416,35 +416,32 @@ install(FILES
 
 
 # Install launcher
-configure_file(tide-island-launcher ${CMAKE_CURRENT_BINARY_DIR}/tide-island @ONLY)
-install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/tide-island DESTINATION ${CMAKE_INSTALL_BINDIR})
-# The lockscreen is gone; remove the symlink and desktop entry older versions installed.
-install(CODE "file(REMOVE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/tide-island-lock\"
-                          \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}/applications/tide-island-lock.desktop\")")
+configure_file(flotsam-launcher ${CMAKE_CURRENT_BINARY_DIR}/flotsam @ONLY)
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/flotsam DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 # Install helper executables and scripts
 install(TARGETS lyricsmpris
-    RUNTIME DESTINATION ${CMAKE_INSTALL_DATADIR}/tide-island/bin
+    RUNTIME DESTINATION ${CMAKE_INSTALL_DATADIR}/flotsam/bin
 )
 install(PROGRAMS scripts/cliphist-helper.sh
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/tide-island/scripts
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/flotsam/scripts
 )
 
 # Icons fall back to this font when the configured icon font is missing.
-install(FILES fonts/SymbolsNerdFont-Regular.ttf fonts/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/fonts/tide-island)
+install(FILES fonts/SymbolsNerdFont-Regular.ttf fonts/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/fonts/flotsam)
 
 # Install desktop entry
-install(FILES tide-island.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES flotsam.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 # Install systemd user service
-install(FILES tide-island.service DESTINATION lib/systemd/user)
+install(FILES flotsam.service DESTINATION lib/systemd/user)
 
 # Battery charge limit: a root helper that pkexec runs, allowed by its own polkit action.
-set(CHARGE_LIMIT_HELPER "${CMAKE_INSTALL_FULL_LIBEXECDIR}/tide-island/charge-limit")
+set(CHARGE_LIMIT_HELPER "${CMAKE_INSTALL_FULL_LIBEXECDIR}/flotsam/charge-limit")
 target_compile_definitions(IslandBackend PRIVATE CHARGE_LIMIT_HELPER="${CHARGE_LIMIT_HELPER}")
-install(PROGRAMS scripts/charge-limit DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/tide-island)
-configure_file(templates/com.tideisland.charge-limit.policy.in
-    ${CMAKE_CURRENT_BINARY_DIR}/com.tideisland.charge-limit.policy @ONLY)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/com.tideisland.charge-limit.policy
+install(PROGRAMS scripts/charge-limit DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/flotsam)
+configure_file(templates/io.github.malbiruk.flotsam.charge-limit.policy.in
+    ${CMAKE_CURRENT_BINARY_DIR}/io.github.malbiruk.flotsam.charge-limit.policy @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.malbiruk.flotsam.charge-limit.policy
     DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
 

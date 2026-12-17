@@ -284,7 +284,7 @@ void SystemServices::startBusMonitor() {
     m_busMonitor = new QProcess(this);
     m_busMonitor->setProcessChannelMode(QProcess::MergedChannels);
     m_busMonitor->setProgram(executable);
-    // tide-island owns org.freedesktop.Notifications (shell.qml), so only the ScreenCast portal is watched.
+    // flotsam owns org.freedesktop.Notifications (shell.qml), so only the ScreenCast portal is watched.
     m_busMonitor->setArguments({
         QStringLiteral("--session"),
         QStringLiteral("type='method_call',interface='org.freedesktop.portal.ScreenCast'"),
@@ -374,7 +374,7 @@ void SystemServices::logNotificationDaemonOwner() const {
     const QString name = QStringLiteral("org.freedesktop.Notifications");
     const QDBusReply<uint> pidReply = bus->servicePid(name);
     if (!pidReply.isValid()) {
-        qWarning() << "[Notifications]" << name << "has no owner; tide-island's notification server is not registered";
+        qWarning() << "[Notifications]" << name << "has no owner; flotsam's notification server is not registered";
         return;
     }
 
@@ -385,16 +385,16 @@ void SystemServices::logNotificationDaemonOwner() const {
         const QString owner = bus->serviceOwner(name).value();
         const QString ours = QDBusConnection::sessionBus().baseService();
         if (owner == ours)
-            qInfo() << "[Notifications] tide-island owns" << name << "on its session-bus connection" << ours;
+            qInfo() << "[Notifications] flotsam owns" << name << "on its session-bus connection" << ours;
         else
-            qWarning() << "[Notifications] tide-island owns" << name << "as" << owner
+            qWarning() << "[Notifications] flotsam owns" << name << "as" << owner
                        << "but signals go out as" << ours << "- activation tokens will not match the daemon";
         return;
     }
 
     QFile comm(QStringLiteral("/proc/%1/comm").arg(ownerPid));
     const QString owner = comm.open(QIODevice::ReadOnly) ? QString::fromUtf8(comm.readAll()).trimmed() : QStringLiteral("?");
-    qWarning().noquote() << QStringLiteral("[Notifications] %1 is owned by %2 (pid %3); tide-island will take it over "
+    qWarning().noquote() << QStringLiteral("[Notifications] %1 is owned by %2 (pid %3); flotsam will take it over "
                                            "once that process releases the name").arg(name, owner).arg(ownerPid);
 }
 
@@ -823,9 +823,9 @@ void SystemServices::ensureUserConfigAvailable() {
     if (configInfo.exists() && config.configError().isEmpty())
         return;
 
-    const QString configAppPath = findExecutable(QStringLiteral("tide-island-config-app"));
+    const QString configAppPath = findExecutable(QStringLiteral("flotsam-settings"));
     if (configAppPath.isEmpty()) {
-        qWarning() << "[SystemServices] Could not find tide-island-config-app for missing or invalid user config:"
+        qWarning() << "[SystemServices] Could not find flotsam-settings for missing or invalid user config:"
                    << config.userConfigPath()
                    << config.configError();
         return;

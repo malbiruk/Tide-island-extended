@@ -24,7 +24,7 @@ Scope {
         const candidate = Qt.resolvedUrl("scripts/cliphist-helper.sh").toString();
         return candidate.startsWith("file://")
             ? decodeURIComponent(candidate.substring(7))
-            : "/usr/share/tide-island/scripts/cliphist-helper.sh";
+            : "/usr/share/flotsam/scripts/cliphist-helper.sh";
     }
 
     // Keep clipboard history recording for the lifetime of the shell, even
@@ -369,7 +369,7 @@ Scope {
         return otherActive;
     }
 
-    // tide-island owns org.freedesktop.Notifications. Every notification stays tracked (and in
+    // flotsam owns org.freedesktop.Notifications. Every notification stays tracked (and in
     // the history) until it is dismissed in tide or closed by the sending app; a popup timing
     // out only hides the popup. Transient notifications only pop up and then expire.
     readonly property int maxTrackedNotifications: 50
@@ -1309,7 +1309,7 @@ Scope {
             }
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "tide-island-outside-click"
+            WlrLayershell.namespace: "flotsam-outside-click"
 
             MouseArea {
                 anchors.fill: parent

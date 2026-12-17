@@ -1,4 +1,4 @@
-import TideIsland 1.0
+import FlotsamSettings 1.0
 import QtQuick.Controls
 import QtQuick
 import QtCore
@@ -954,7 +954,7 @@ PagePanel {
             if (disp && String(disp).trim().length > 0)
                 return resolveAvatarUrl(String(disp));
 
-            return "file://" + cleanHome() + "/.config/tide-island/avatar.png";
+            return "file://" + cleanHome() + "/.config/flotsam/avatar.png";
         }
 
         DropArea {

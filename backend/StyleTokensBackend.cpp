@@ -144,12 +144,12 @@ QString StyleTokensBackend::resolveConfigHome() const
 
 QString StyleTokensBackend::defaultColorsFilePath() const
 {
-    return resolveConfigHome() + QStringLiteral("/tide-island/colors.json");
+    return resolveConfigHome() + QStringLiteral("/flotsam/colors.json");
 }
 
 QString StyleTokensBackend::effectiveColorsFilePath() const
 {
-    const QString userConfigPath = resolveConfigHome() + QStringLiteral("/tide-island/userconfig.json");
+    const QString userConfigPath = resolveConfigHome() + QStringLiteral("/flotsam/userconfig.json");
     QFile file(userConfigPath);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         const QByteArray data = JsonComments::strip(file.readAll());
@@ -187,7 +187,7 @@ void StyleTokensBackend::updateWatchedPaths()
         m_watcher.removePaths(currentDirs);
 
     const QString cfgHome = resolveConfigHome();
-    const QString tideDir = cfgHome + QStringLiteral("/tide-island");
+    const QString tideDir = cfgHome + QStringLiteral("/flotsam");
     if (QDir(tideDir).exists()) {
         m_watcher.addPath(tideDir);
     }
@@ -211,7 +211,7 @@ void StyleTokensBackend::updateWatchedPaths()
 void StyleTokensBackend::loadPalette()
 {
     const QString cfgHome = resolveConfigHome();
-    const QString userConfigPath = cfgHome + QStringLiteral("/tide-island/userconfig.json");
+    const QString userConfigPath = cfgHome + QStringLiteral("/flotsam/userconfig.json");
 
     bool paletteEnabledByUser = true;
     QFile userConfigFile(userConfigPath);

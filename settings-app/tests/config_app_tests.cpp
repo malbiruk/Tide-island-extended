@@ -125,7 +125,7 @@ void ConfigAppTests::saveWritesOnlyChangedKeysOverCurrentFile()
     QVERIFY(configHome.isValid());
     qputenv("XDG_CONFIG_HOME", configHome.path().toLocal8Bit());
 
-    const QString configPath = configHome.path() + QStringLiteral("/tide-island/userconfig.json");
+    const QString configPath = configHome.path() + QStringLiteral("/flotsam/userconfig.json");
     QVERIFY(writeTextFile(configPath,
         "{ \"doNotDisturb\": false, \"islandWidth\": 140, \"avatarPath\": \"/a.png\" }\n"));
 
@@ -155,7 +155,7 @@ void ConfigAppTests::saveRefusesToOverwriteInvalidConfig()
     QVERIFY(configHome.isValid());
     qputenv("XDG_CONFIG_HOME", configHome.path().toLocal8Bit());
 
-    const QString configPath = configHome.path() + QStringLiteral("/tide-island/userconfig.json");
+    const QString configPath = configHome.path() + QStringLiteral("/flotsam/userconfig.json");
     const QByteArray broken = "{ \"doNotDisturb\": true,\n";
     QVERIFY(writeTextFile(configPath, broken));
 
@@ -175,7 +175,7 @@ void ConfigAppTests::followsChangesToTheFile()
     QVERIFY(configHome.isValid());
     qputenv("XDG_CONFIG_HOME", configHome.path().toLocal8Bit());
 
-    const QString configPath = configHome.path() + QStringLiteral("/tide-island/userconfig.json");
+    const QString configPath = configHome.path() + QStringLiteral("/flotsam/userconfig.json");
     QVERIFY(writeTextFile(configPath, "{ \"doNotDisturb\": false }\n"));
     Backend backend;
     QCOMPARE(backend.userConfig().value(QStringLiteral("doNotDisturb")).toBool(), false);
@@ -200,7 +200,7 @@ void ConfigAppTests::saveKeepsAnOwnerOnlyFileOwnerOnly()
     QVERIFY(configHome.isValid());
     qputenv("XDG_CONFIG_HOME", configHome.path().toLocal8Bit());
 
-    const QString configPath = configHome.path() + QStringLiteral("/tide-island/userconfig.json");
+    const QString configPath = configHome.path() + QStringLiteral("/flotsam/userconfig.json");
     QVERIFY(writeTextFile(configPath, "{}\n", QFileDevice::ReadOwner | QFileDevice::WriteOwner));
 
     Backend backend;

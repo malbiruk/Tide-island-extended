@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=Tide Island Extended
+Name=Flotsam
 Comment=Dynamic Island for Wayland
-Exec=/usr/bin/tide-island
+Exec=/usr/bin/flotsam
 Icon=preferences-desktop-notification
 Terminal=false
 Type=Application

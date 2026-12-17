@@ -157,7 +157,7 @@ void updateField(Owner *owner, T &field, T nextValue, Signal signal)
 
 UserConfigBackend::UserConfigBackend(QObject *parent)
     : QObject(parent)
-    , m_userConfigPath(configHome() + QStringLiteral("/tide-island/userconfig.json"))
+    , m_userConfigPath(configHome() + QStringLiteral("/flotsam/userconfig.json"))
 {
     m_reloadTimer.setSingleShot(true);
     m_reloadTimer.setInterval(50);
@@ -690,9 +690,9 @@ void UserConfigBackend::loadConfig()
     }
     if (nextAvatarPath.isEmpty()) {
         const QStringList candidates = {
-            home + QStringLiteral("/.config/tide-island/avatar.png"),
-            home + QStringLiteral("/.config/tide-island/avatar.jpg"),
-            home + QStringLiteral("/.config/tide-island/avatar.jpeg"),
+            home + QStringLiteral("/.config/flotsam/avatar.png"),
+            home + QStringLiteral("/.config/flotsam/avatar.jpg"),
+            home + QStringLiteral("/.config/flotsam/avatar.jpeg"),
             home + QStringLiteral("/.pfp.png"),
             home + QStringLiteral("/.pfp.jpg"),
             home + QStringLiteral("/.pfp.jpeg"),

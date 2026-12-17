@@ -100,7 +100,7 @@ private slots:
         file.write("dummy avatar data");
         file.close();
 
-        QFile config(m_tempConfigDir.filePath(QStringLiteral("tide-island/userconfig.json")));
+        QFile config(m_tempConfigDir.filePath(QStringLiteral("flotsam/userconfig.json")));
         QVERIFY(config.open(QIODevice::WriteOnly));
         config.write("// set from the glance\n{ \"avatarPath\": \"" + testPath.toUtf8() + "\" }\n");
         config.close();

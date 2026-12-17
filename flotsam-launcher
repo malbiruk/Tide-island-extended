@@ -1,5 +1,5 @@
 #!/bin/bash
-# Launcher for Tide Island Quickshell component
+# Launcher for Flotsam Quickshell component
 
 # The user service's ExecCondition: desktops with their own panel don't get the island at login.
 if [[ "${1:-}" == "--autostart-check" ]]; then
@@ -14,7 +14,7 @@ if [[ "${1:-}" == "--autostart-check" ]]; then
 fi
 
 if [[ "${1:-}" == "--version" ]]; then
-  echo "tide-island @PROJECT_VERSION@"
+  echo "flotsam @PROJECT_VERSION@"
   exit 0
 fi
 
@@ -22,7 +22,7 @@ fi
 # installs under /usr and unprivileged installs under ~/.local self-contained.
 LAUNCHER_PATH="$(readlink -f "$0")"
 INSTALL_PREFIX="$(dirname "$(dirname "$LAUNCHER_PATH")")"
-QML_PATH="${TIDE_ISLAND_QML_PATH:-$INSTALL_PREFIX/share/tide-island}"
+QML_PATH="${FLOTSAM_QML_PATH:-$INSTALL_PREFIX/share/flotsam}"
 QML_MODULE_PATH="$INSTALL_PREFIX/@CMAKE_INSTALL_LIBDIR@/qt6/qml"
 if [[ "$QML_MODULE_PATH" == *"@CMAKE_INSTALL_LIBDIR@"* ]]; then
   if [[ -d "$INSTALL_PREFIX/lib/qt6/qml" ]]; then
@@ -30,17 +30,17 @@ if [[ "$QML_MODULE_PATH" == *"@CMAKE_INSTALL_LIBDIR@"* ]]; then
   elif [[ -d "$INSTALL_PREFIX/lib64/qt6/qml" ]]; then
     QML_MODULE_PATH="$INSTALL_PREFIX/lib64/qt6/qml"
   else
-    QML_MODULE_PATH="${TIDE_ISLAND_QML_MODULE_PATH:-}"
+    QML_MODULE_PATH="${FLOTSAM_QML_MODULE_PATH:-}"
   fi
 fi
 
 # Programs the shell starts for you get your own values of these back (see ScopedLaunch.h).
-export TIDE_ISLAND_LAUNCHER=1
+export FLOTSAM_LAUNCHER=1
 for name in MALLOC_CONF QML_IMPORT_PATH QUICKSHELL_LYRICS_BACKEND; do
   if [[ -v $name ]]; then
-    export "TIDE_ISLAND_ORIGINAL_$name=${!name}"
+    export "FLOTSAM_ORIGINAL_$name=${!name}"
   else
-    unset "TIDE_ISLAND_ORIGINAL_$name"
+    unset "FLOTSAM_ORIGINAL_$name"
   fi
 done
 
@@ -51,19 +51,8 @@ export QUICKSHELL_LYRICS_BACKEND="${QUICKSHELL_LYRICS_BACKEND:-$QML_PATH/bin/lyr
 # arena and a smaller thread cache keep the idle heap ~1.5 MB smaller.
 export MALLOC_CONF="${MALLOC_CONF:-narenas:1,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0,tcache_max:1024}"
 
-# The built-in lockscreen was removed; a stale lock binding must fail, not start a second shell.
-if [[ "$(basename "$0")" == "tide-island-lock" || "${1:-}" == "--lock" || "${1:-}" == "-l" || "${1:-}" == "lock" ]]; then
-  message="the built-in lockscreen was removed; run your screen locker (e.g. gtklock) directly"
-  echo "tide-island: $message" >&2
-  # A key binding has no terminal to show stderr in.
-  if command -v notify-send >/dev/null 2>&1; then
-    notify-send --app-name="Tide Island" "Screen not locked" "${message^}." >/dev/null 2>&1 || true
-  fi
-  exit 2
-fi
-
 if ! command -v quickshell >/dev/null 2>&1; then
-  echo "tide-island: quickshell was not found; install it or run the Tide Island installer again" >&2
+  echo "flotsam: quickshell was not found; install it or run the Flotsam installer again" >&2
   exit 127
 fi
 

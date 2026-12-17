@@ -1,12 +1,12 @@
 [Unit]
-Description=Tide Island Extended Dynamic Island
+Description=Flotsam
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
 Type=simple
-ExecCondition=/usr/bin/tide-island --autostart-check
-ExecStart=/usr/bin/tide-island
+ExecCondition=/usr/bin/flotsam --autostart-check
+ExecStart=/usr/bin/flotsam
 Restart=on-failure
 RestartSec=3
 # The launcher's exit code when quickshell is missing: restarting would not help.

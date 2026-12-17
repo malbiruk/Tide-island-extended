@@ -104,11 +104,11 @@ private slots:
         // Set XDG_CONFIG_HOME to tempDir so StyleTokensBackend picks it up
         qputenv("XDG_CONFIG_HOME", tempDir.path().toLocal8Bit());
 
-        // Create ~/.config/tide-island/ symlink or directory structure in tempDir
-        QDir tideDir(tempDir.path() + QStringLiteral("/tide-island"));
+        // Create ~/.config/flotsam/ symlink or directory structure in tempDir
+        QDir tideDir(tempDir.path() + QStringLiteral("/flotsam"));
         QVERIFY(tideDir.mkpath(QStringLiteral(".")));
 
-        // Copy userconfig.json to tempDir/tide-island/userconfig.json
+        // Copy userconfig.json to tempDir/flotsam/userconfig.json
         QFile::copy(userConfigPath, tideDir.filePath(QStringLiteral("userconfig.json")));
 
         StyleTokensBackend backend;
@@ -148,7 +148,7 @@ private slots:
         QVERIFY(tempDir.isValid());
 
         qputenv("XDG_CONFIG_HOME", tempDir.path().toLocal8Bit());
-        QDir tideDir(tempDir.path() + QStringLiteral("/tide-island"));
+        QDir tideDir(tempDir.path() + QStringLiteral("/flotsam"));
         QVERIFY(tideDir.mkpath(QStringLiteral(".")));
 
         // Create userconfig with colorPaletteEnabled = false

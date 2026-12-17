@@ -1,5 +1,5 @@
 #include "UserConfigBackend.h"
-#include "../Tide-island-app/backend.hpp"
+#include "../settings-app/backend.hpp"
 #include "../common/JsonComments.h"
 
 #include <QDir>
@@ -12,8 +12,8 @@
 
 namespace {
 bool writeConfig(const QString &home, const QByteArray &contents) {
-    if (!QDir().mkpath(home + "/tide-island")) return false;
-    QFile file(home + "/tide-island/userconfig.json");
+    if (!QDir().mkpath(home + "/flotsam")) return false;
+    QFile file(home + "/flotsam/userconfig.json");
     return file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
 }
 }
@@ -145,7 +145,7 @@ private slots:
             QCOMPARE(spy.count(), 1);
         }
 
-        QFile file(directory.path() + "/tide-island/userconfig.json");
+        QFile file(directory.path() + "/flotsam/userconfig.json");
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QJsonObject saved = QJsonDocument::fromJson(file.readAll()).object();
         file.close();
@@ -170,7 +170,7 @@ private slots:
         QCOMPARE(runtime.configError(), QString());
         runtime.setDoNotDisturb(true);
 
-        QFile file(directory.path() + "/tide-island/userconfig.json");
+        QFile file(directory.path() + "/flotsam/userconfig.json");
         QVERIFY(file.open(QIODevice::ReadOnly));
         QJsonParseError error;
         const QJsonObject saved = QJsonDocument::fromJson(file.readAll(), &error).object();
@@ -192,7 +192,7 @@ private slots:
         runtime.setDoNotDisturb(true);
         QCOMPARE(runtime.doNotDisturb(), true);
 
-        QFile file(directory.path() + "/tide-island/userconfig.json");
+        QFile file(directory.path() + "/flotsam/userconfig.json");
         QVERIFY(file.open(QIODevice::ReadOnly));
         QCOMPARE(file.readAll(), broken);
     }
@@ -434,7 +434,7 @@ private slots:
         QVERIFY(directory.isValid());
         qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
         QVERIFY(writeConfig(directory.path(), "{\"doNotDisturb\": false}"));
-        const QString path = directory.path() + QStringLiteral("/tide-island/userconfig.json");
+        const QString path = directory.path() + QStringLiteral("/flotsam/userconfig.json");
         QVERIFY(QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
 
         UserConfigBackend runtime;

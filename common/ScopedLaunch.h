@@ -14,7 +14,7 @@
 #include <memory>
 
 // User-facing programs (apps, lockers, the recorder) run in their own transient systemd scope,
-// outside tide-island.service's cgroup, so restarting or stopping the shell never takes them
+// outside flotsam.service's cgroup, so restarting or stopping the shell never takes them
 // down. `systemd-run --scope` execs the program in place: the PID, exit code and signals are the
 // program's own. Scopes are used only once a probe scope has worked; until then, or without a
 // user manager, programs start as plain children.
@@ -45,22 +45,22 @@ inline const QStringList &launcherVariables()
     return names;
 }
 
-// The launcher sets TIDE_ISLAND_LAUNCHER=1 and keeps a variable's previous value, if it had one,
-// in TIDE_ISLAND_ORIGINAL_<name>.
+// The launcher sets FLOTSAM_LAUNCHER=1 and keeps a variable's previous value, if it had one,
+// in FLOTSAM_ORIGINAL_<name>.
 inline QProcessEnvironment childEnvironment(QProcessEnvironment environment)
 {
     for (const QString &name : serviceVariables())
         environment.remove(name);
-    if (environment.contains(QStringLiteral("TIDE_ISLAND_LAUNCHER"))) {
+    if (environment.contains(QStringLiteral("FLOTSAM_LAUNCHER"))) {
         for (const QString &name : launcherVariables()) {
-            const QString original = QStringLiteral("TIDE_ISLAND_ORIGINAL_") + name;
+            const QString original = QStringLiteral("FLOTSAM_ORIGINAL_") + name;
             if (environment.contains(original))
                 environment.insert(name, environment.value(original));
             else
                 environment.remove(name);
             environment.remove(original);
         }
-        environment.remove(QStringLiteral("TIDE_ISLAND_LAUNCHER"));
+        environment.remove(QStringLiteral("FLOTSAM_LAUNCHER"));
     }
     return environment;
 }
@@ -177,7 +177,7 @@ inline void probe()
         const QRegularExpressionMatch match = versionPattern.match(QString::fromUtf8(output));
         // A fixed description: the default one is the command line, URLs and file names included.
         QStringList prefix{systemdRun, QStringLiteral("--user"), QStringLiteral("--scope"), QStringLiteral("--quiet"),
-                           QStringLiteral("--collect"), QStringLiteral("--description=Tide Island launch")};
+                           QStringLiteral("--collect"), QStringLiteral("--description=Flotsam launch")};
         if (match.hasMatch() && match.captured(1).toInt() >= 254)
             prefix << QStringLiteral("--expand-environment=no");
         prefix << QStringLiteral("--");

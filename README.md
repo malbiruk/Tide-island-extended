@@ -213,7 +213,7 @@ Compared with [Bimbok/Tide-island-extended](https://github.com/Bimbok/Tide-islan
 - **On-Demand System Glance Capsule & Dashboard**:
   - **Dynamic Island Mini Dashboard**: The island expands into a system glance dashboard displaying a circular avatar / profile picture (with auto-detection from ChillPill-Shell `displayPicture`, `userconfig.json` `"avatarPath"`, image drag-and-drop, or click-to-browse), hostname, system uptime, kernel release, rich multi-metric battery telemetry (`⚡ 71% • 80% Cap • 100% Health` with power wattage and full diagnostics tooltip), real-time network throughput (`↓ 5.2 MB/s`, `↑ 240 KB/s`), CPU load & core temperature, RAM utilization (`GB` and `%`), and GPU / Storage meters (storage shows `/` and your home, as two rows when home is a separate filesystem).
   - **100% On-Demand Sampling**: Sampling timers only run when the glance layer is visibly mounted; zero CPU overhead when hidden. No third-party monitor dependencies (e.g. `nusmon`), extracting metrics directly from standard Linux `/proc` and `/sys` interfaces.
-  - **Intuitive Triggers & Controls**: Sleek modern aesthetic without intrusive close buttons — open it by swiping down on the resting island (a mouse drag, or two fingers on a touchscreen; swipe up when the island sits at the bottom edge), with a horizontal touchpad swipe from the Control Center, or with `quickshell ipc -p /usr/share/tide-island call tide toggleGlance` (bind it in your compositor); dismiss with `Escape`, a click outside, or the same toggle.
+  - **Intuitive Triggers & Controls**: Sleek modern aesthetic without intrusive close buttons — open it by swiping down on the resting island (a mouse drag, or two fingers on a touchscreen; swipe up when the island sits at the bottom edge), with a horizontal touchpad swipe from the Control Center, or with `quickshell ipc -p /usr/share/flotsam call tide toggleGlance` (bind it in your compositor); dismiss with `Escape`, a click outside, or the same toggle.
 
 ### Core Features
 
@@ -340,7 +340,7 @@ Useful installer options:
 | `--clean-build-deps` | Automatically uninstalls build-only dependencies (compilers, `-dev` headers) post-build. | Only removes packages installed by this script; protects pre-existing tools. |
 | `--keep-build-deps` | Retains build-only dependencies post-build without prompting. | Keeps them tracked for future uninstall. |
 | `--remove-deps` | Used with `--uninstall` to automatically remove dependencies installed by Tide Island. | Never removes pre-existing tools (like `cmake` or `wl-clipboard`). |
-| `--no-service` | Installs Tide Island without enabling or starting the `tide-island.service` user service. | Startup can be managed manually in compositor config. |
+| `--no-service` | Installs Tide Island without enabling or starting the `flotsam.service` user service. | Startup can be managed manually in compositor config. |
 | `--uninstall` | Completely removes Tide Island binaries, libraries, caches, and build files. | Prompts for dependency cleanup; user config is strictly preserved. |
 | `--dry-run` | Simulates actions and prints commands without making any changes to the system. | Safe for testing installation or uninstallation. |
 | `--force` | Allows overriding package manager conflicts and overwrites existing files. | Use when replacing manual or AUR packages. |
@@ -365,16 +365,16 @@ Tide Island provides a systemd user service.
 Enable and start it immediately (Recommended):
 
 ```bash
-systemctl --user enable --now tide-island.service
+systemctl --user enable --now flotsam.service
 ```
 
 The service starts with `graphical-session.target`, so your session must start that target and pass
 `WAYLAND_DISPLAY` to the systemd user manager. If it doesn't, or you want to manage startup
-manually, start `tide-island` from your compositor's autostart instead.
+manually, start `flotsam` from your compositor's autostart instead.
 
 The service does not start in desktops that have their own panel (GNOME, KDE, COSMIC, Cinnamon,
 XFCE, MATE, LXQt, LXDE, Budgie, Pantheon, Unity, Deepin). To use the island there, start
-`tide-island` yourself, or turn the check off: run `systemctl --user edit tide-island.service` and
+`flotsam` yourself, or turn the check off: run `systemctl --user edit flotsam.service` and
 add
 
 ```ini
@@ -386,15 +386,15 @@ ExecCondition=
 
 ## Configuration
 
-Search `Tide Island Settings` in any application launcher, or run:
+Search `Flotsam Settings` in any application launcher, or run:
 
 ```bash
-tide-island-config-app
+flotsam-settings
 ```
 
 - **Interaction**: Left, middle and right click actions for the clock area of the island (e.g. Control Center, Clipboard History, or None). The bell, battery and music sections always open the notification center, the battery popup and the player.
 - **Weather**: Configure auto-detection or custom city name, temperature units (°C or °F), and refresh interval.
-- **Calendar**: Quick month view with week numbers and relative date indicators. Click the date in the Control Center or use `quickshell ipc -p /usr/share/tide-island call tide toggleCalendar`; the scroll wheel / arrow keys browse months, `Home` returns to today and `Esc` closes.
+- **Calendar**: Quick month view with week numbers and relative date indicators. Click the date in the Control Center or use `quickshell ipc -p /usr/share/flotsam call tide toggleCalendar`; the scroll wheel / arrow keys browse months, `Home` returns to today and `Esc` closes.
 - **Screen Recorder**:
   - While recording, the active recording card appears in the Control Center with a live timer.
 - **System Tray (SNI)**:
@@ -403,15 +403,15 @@ tide-island-config-app
 - **Battery Health & Charge Limit (Conservation Mode)**:
   - Protect laptop battery longevity when connected to AC power. On supported hardware (such as Lenovo IdeaPads with `ideapad_acpi` or generic laptops supporting `charge_control_end_threshold`), toggle between **80% Conservation** mode and **100% Full Charge** directly in the dedicated Battery flyout panel.
   - Open the panel anytime by clicking the battery indicator pill in the Control Center header or the battery section of the resting island.
-  - The limit is written by a root helper (`/usr/libexec/tide-island/charge-limit`) through pkexec; its polkit action allows your active local session without a password.
+  - The limit is written by a root helper (`/usr/libexec/flotsam/charge-limit`) through pkexec; its polkit action allows your active local session without a password.
 - **Audio Device Switcher & Application Mixer**:
   - Click the `›` chevron on either the Sound or Microphone card in the Control Center to reveal the Audio flyout panel.
   - Instantly switch default output endpoints (Speakers, Headphones, HDMI, Bluetooth earbuds) and active microphone sources in real time.
   - Switch to the **Mixer** tab to adjust individual per-application volume sliders and toggle mute status, complete with freedesktop application icons.
-- **Color Palette**: Tide Island reads its palette from `~/.config/tide-island/colors.json` (any generator can write it).
+- **Color Palette**: Tide Island reads its palette from `~/.config/flotsam/colors.json` (any generator can write it).
   - **Live Auto-Reload**: Palette updates on disk are automatically detected and reloaded instantly via `QFileSystemWatcher` without restarting the service.
   - **Transparency Preserved**: Island capsule background transparency (`islandBackgroundOpacity`) continues to work seamlessly alongside dynamic palette tints.
-- **Commands** (`~/.config/tide-island/userconfig.json`, also in the settings app): split into words like a shell would, but never run through one: `'…'` and `"…"` quoting, backslash escapes, and a leading `~/` in any word for your home directory; no variables, globs or pipes (wrap those in a script).
+- **Commands** (`~/.config/flotsam/userconfig.json`, also in the settings app): split into words like a shell would, but never run through one: `'…'` and `"…"` quoting, backslash escapes, and a leading `~/` in any word for your home directory; no variables, globs or pipes (wrap those in a script).
   - `lockCommand`: the screen locker for the power menu's Lock (e.g. `gtklock -d`); empty tries gtklock, `loginctl lock-session`, then swaylock. Any failure is shown as a notice.
   - `idleInhibitCommand`: adds the caffeine button; it is run as `<command> toggle` and `<command> status` (which prints `on` or `off`).
 - **Island edge**: `islandEdge` is `top` (default) or `bottom`.
@@ -427,61 +427,61 @@ Saving from the island (e.g. Do Not Disturb, the avatar) or the settings app rew
 #### Restart after editing the configuration:
 
 ```bash
-systemctl --user restart tide-island
+systemctl --user restart flotsam
 ```
 
 #### Stop Tide Island:
 
 ```bash
-systemctl --user stop tide-island
+systemctl --user stop flotsam
 ```
 
 #### View logs:
 
 ```bash
-journalctl --user -u tide-island -f
+journalctl --user -u flotsam -f
 ```
 
 #### IPC Commands
 
-Tide Island runs from `/usr/share/tide-island`, so IPC calls need `-p /usr/share/tide-island`.
-`quickshell ipc -p /usr/share/tide-island show` lists every target and function.
+Tide Island runs from `/usr/share/flotsam`, so IPC calls need `-p /usr/share/flotsam`.
+`quickshell ipc -p /usr/share/flotsam show` lists every target and function.
 
 | Command | Action |
 | --- | --- |
-| `quickshell ipc -p /usr/share/tide-island call tide togglePlayer` | Open or close music player |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleControlCenter` | Open or close control center |
-| `quickshell ipc -p /usr/share/tide-island call tide togglePowerMenu` | Open or close power menu |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleFileShelf` | Open or close file shelf |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleCalendar` | Open or close calendar view |
-| `quickshell ipc -p /usr/share/tide-island call tide openCalendar` | Open calendar view |
-| `quickshell ipc -p /usr/share/tide-island call tide closeCalendar` | Close calendar view |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleWeather` | Open or close weather view |
-| `quickshell ipc -p /usr/share/tide-island call tide openWeather` | Open weather view |
-| `quickshell ipc -p /usr/share/tide-island call tide closeWeather` | Close weather view |
-| `quickshell ipc -p /usr/share/tide-island call weather refresh` | Refresh weather data immediately |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleClipboard` | Open or close clipboard history |
-| `quickshell ipc -p /usr/share/tide-island call tide openClipboard` | Open clipboard history |
-| `quickshell ipc -p /usr/share/tide-island call tide closeClipboard` | Close clipboard history |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleNotificationCenter` | Open or close notification center |
-| `quickshell ipc -p /usr/share/tide-island call tide toggleGlance` | Open or close the system glance |
-| `quickshell ipc -p /usr/share/tide-island call tide showTimer` | Open the timer |
-| `quickshell ipc -p /usr/share/tide-island call tide togglePrivacy` | Open or close Privacy & Media Activity HUD |
-| `quickshell ipc -p /usr/share/tide-island call tide openPrivacy` | Open Privacy & Media Activity HUD |
-| `quickshell ipc -p /usr/share/tide-island call tide closePrivacy` | Close Privacy & Media Activity HUD |
-| `quickshell ipc -p /usr/share/tide-island call privacy toggle` | Open or close Privacy & Media Activity HUD |
-| `quickshell ipc -p /usr/share/tide-island call privacy show` | Open Privacy & Media Activity HUD |
-| `quickshell ipc -p /usr/share/tide-island call privacy close` | Close Privacy & Media Activity HUD |
-| `quickshell ipc -p /usr/share/tide-island call island toggle` | Toggle dynamic island capsules |
-| `quickshell ipc -p /usr/share/tide-island call island show` | Show dynamic island capsules |
-| `quickshell ipc -p /usr/share/tide-island call island hide` | Hide dynamic island capsules |
-| `quickshell ipc -p /usr/share/tide-island call recorder toggle` | Start or stop screen recording |
-| `quickshell ipc -p /usr/share/tide-island call recorder start` | Start screen recording |
-| `quickshell ipc -p /usr/share/tide-island call recorder stop` | Stop screen recording |
-| `quickshell ipc -p /usr/share/tide-island call recorder toggleMic` | Toggle microphone audio capture |
-| `quickshell ipc -p /usr/share/tide-island call recorder openRecordings` | Open recordings folder in file manager |
-| `quickshell ipc -p /usr/share/tide-island call tide reloadColors` | Reload color palette from colors.json |
-| `quickshell ipc -p /usr/share/tide-island call theme reload` | Reload color palette from colors.json |
+| `quickshell ipc -p /usr/share/flotsam call tide togglePlayer` | Open or close music player |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleControlCenter` | Open or close control center |
+| `quickshell ipc -p /usr/share/flotsam call tide togglePowerMenu` | Open or close power menu |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleFileShelf` | Open or close file shelf |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleCalendar` | Open or close calendar view |
+| `quickshell ipc -p /usr/share/flotsam call tide openCalendar` | Open calendar view |
+| `quickshell ipc -p /usr/share/flotsam call tide closeCalendar` | Close calendar view |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleWeather` | Open or close weather view |
+| `quickshell ipc -p /usr/share/flotsam call tide openWeather` | Open weather view |
+| `quickshell ipc -p /usr/share/flotsam call tide closeWeather` | Close weather view |
+| `quickshell ipc -p /usr/share/flotsam call weather refresh` | Refresh weather data immediately |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleClipboard` | Open or close clipboard history |
+| `quickshell ipc -p /usr/share/flotsam call tide openClipboard` | Open clipboard history |
+| `quickshell ipc -p /usr/share/flotsam call tide closeClipboard` | Close clipboard history |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleNotificationCenter` | Open or close notification center |
+| `quickshell ipc -p /usr/share/flotsam call tide toggleGlance` | Open or close the system glance |
+| `quickshell ipc -p /usr/share/flotsam call tide showTimer` | Open the timer |
+| `quickshell ipc -p /usr/share/flotsam call tide togglePrivacy` | Open or close Privacy & Media Activity HUD |
+| `quickshell ipc -p /usr/share/flotsam call tide openPrivacy` | Open Privacy & Media Activity HUD |
+| `quickshell ipc -p /usr/share/flotsam call tide closePrivacy` | Close Privacy & Media Activity HUD |
+| `quickshell ipc -p /usr/share/flotsam call privacy toggle` | Open or close Privacy & Media Activity HUD |
+| `quickshell ipc -p /usr/share/flotsam call privacy show` | Open Privacy & Media Activity HUD |
+| `quickshell ipc -p /usr/share/flotsam call privacy close` | Close Privacy & Media Activity HUD |
+| `quickshell ipc -p /usr/share/flotsam call island toggle` | Toggle dynamic island capsules |
+| `quickshell ipc -p /usr/share/flotsam call island show` | Show dynamic island capsules |
+| `quickshell ipc -p /usr/share/flotsam call island hide` | Hide dynamic island capsules |
+| `quickshell ipc -p /usr/share/flotsam call recorder toggle` | Start or stop screen recording |
+| `quickshell ipc -p /usr/share/flotsam call recorder start` | Start screen recording |
+| `quickshell ipc -p /usr/share/flotsam call recorder stop` | Stop screen recording |
+| `quickshell ipc -p /usr/share/flotsam call recorder toggleMic` | Toggle microphone audio capture |
+| `quickshell ipc -p /usr/share/flotsam call recorder openRecordings` | Open recordings folder in file manager |
+| `quickshell ipc -p /usr/share/flotsam call tide reloadColors` | Reload color palette from colors.json |
+| `quickshell ipc -p /usr/share/flotsam call theme reload` | Reload color palette from colors.json |
 
 <br>
 

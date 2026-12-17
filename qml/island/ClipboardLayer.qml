@@ -32,7 +32,7 @@ FocusScope {
         if (candidate.startsWith("file://")) {
             return decodeURIComponent(candidate.substring(7));
         }
-        return "/usr/share/tide-island/scripts/cliphist-helper.sh";
+        return "/usr/share/flotsam/scripts/cliphist-helper.sh";
     }
 
     focus: showCondition

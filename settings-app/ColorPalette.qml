@@ -1,4 +1,4 @@
-import TideIsland 1.0
+import FlotsamSettings 1.0
 import QtQuick
 import QtQuick.Controls
 
@@ -80,7 +80,7 @@ Rectangle {
             }
 
             Text {
-                text: "Custom colors.json path (empty for ~/.config/tide-island/colors.json)"
+                text: "Custom colors.json path (empty for ~/.config/flotsam/colors.json)"
                 font.family: Theme.textFontFamily
                 font.pixelSize: 14
                 anchors.top: colorsPathTitle.bottom
@@ -95,7 +95,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 260
                 height: 36
-                placeholderText: "~/.config/tide-island/colors.json"
+                placeholderText: "~/.config/flotsam/colors.json"
                 savedText: String(ConfigStore.value("colorsFilePath", ""))
 
                 onCommitted: commit()

@@ -27,7 +27,7 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationVersion(QStringLiteral("2.1.0-cpp"));
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Lightweight MPRIS lyrics helper for Tide Island"));
+    parser.setApplicationDescription(QStringLiteral("Lightweight MPRIS lyrics helper for Flotsam"));
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("[PLAYER_SERVICE]"), QStringLiteral("Optional preferred MPRIS player service"));

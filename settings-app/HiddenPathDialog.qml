@@ -1,4 +1,4 @@
-import TideIsland 1.0
+import FlotsamSettings 1.0
 import QtCore
 import QtQuick
 import QtQuick.Controls

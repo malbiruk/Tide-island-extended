@@ -41,7 +41,7 @@ echo "$*" >> "$QUICKSHELL_LOG"
 FAKE_QUICKSHELL
 chmod +x "$FAKE/quickshell"
 export QUICKSHELL_LOG="$TMP_DIR/quickshell.log"
-export TIDE_ISLAND_QML_PATH="$TMP_DIR/share/tide-island"
+export FLOTSAM_QML_PATH="$TMP_DIR/share/flotsam"
 
 launch() {
   : > "$QUICKSHELL_LOG"
@@ -49,11 +49,11 @@ launch() {
 }
 
 launch "$FAKE:$TOOLS" || fail "the launcher failed with quickshell there"
-[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show
--p $TIDE_ISLAND_QML_PATH --some-flag" ]] || fail "unexpected quickshell calls: $(cat "$QUICKSHELL_LOG")"
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $FLOTSAM_QML_PATH call island show
+-p $FLOTSAM_QML_PATH --some-flag" ]] || fail "unexpected quickshell calls: $(cat "$QUICKSHELL_LOG")"
 
 launch "$FAKE:$TOOLS" ISLAND_RUNS=1 || fail "the launcher failed with an island running"
-[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show" ]] \
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $FLOTSAM_QML_PATH call island show" ]] \
   || fail "a second island was started: $(cat "$QUICKSHELL_LOG")"
 
 # Also from the user service (systemd sets SYSTEMD_EXEC_PID to the launcher's PID).
@@ -61,7 +61,7 @@ launch "$FAKE:$TOOLS" ISLAND_RUNS=1 || fail "the launcher failed with an island 
 # shellcheck disable=SC2016 # $$ is the PID that exec hands on to the launcher.
 env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 "$TOOLS/bash" -c 'SYSTEMD_EXEC_PID=$$ exec "$0" "$1"' "$TOOLS/bash" "$LAUNCHER" \
   || fail "the launcher failed in the service with an island running"
-[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $TIDE_ISLAND_QML_PATH call island show" ]] \
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $FLOTSAM_QML_PATH call island show" ]] \
   || fail "the service started a second island: $(cat "$QUICKSHELL_LOG")"
 
 status=0
@@ -69,7 +69,7 @@ error="$(launch "$TOOLS" 2>&1)" || status=$?
 ((status == 127)) || fail "exit code $status without quickshell, expected 127"
 grep -Fq "quickshell was not found" <<< "$error" || fail "no message without quickshell: $error"
 
-[[ "$(bash "$LAUNCHER" --version)" =~ ^tide-island\ [0-9]+\.[0-9]+\.[0-9]+$ ]] \
+[[ "$(bash "$LAUNCHER" --version)" =~ ^flotsam\ [0-9]+\.[0-9]+\.[0-9]+$ ]] \
   || fail "unexpected --version output: $(bash "$LAUNCHER" --version)"
 
 echo "Launcher tests passed."

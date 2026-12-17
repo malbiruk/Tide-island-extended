@@ -221,14 +221,14 @@ private:
 };
 
 void LyricsMprisRuntimeTests::initTestCase() {
-    QVERIFY2(qEnvironmentVariableIsSet("TIDE_ISLAND_RUNTIME_TEST_ISOLATED"),
+    QVERIFY2(qEnvironmentVariableIsSet("FLOTSAM_RUNTIME_TEST_ISOLATED"),
              "Run this test through CTest/dbus-run-session; refusing to use the real session bus");
     QVERIFY2(QDBusConnection::sessionBus().isConnected(), "No isolated D-Bus session is available");
 }
 
 void LyricsMprisRuntimeTests::init() {
     static int serviceCounter = 0;
-    m_serviceName = QStringLiteral("org.mpris.MediaPlayer2.tideislandruntime%1x%2")
+    m_serviceName = QStringLiteral("org.mpris.MediaPlayer2.flotsamruntime%1x%2")
         .arg(QCoreApplication::applicationPid())
         .arg(++serviceCounter);
 
@@ -255,7 +255,7 @@ void LyricsMprisRuntimeTests::cleanup() {
 QVariantMap LyricsMprisRuntimeTests::metadata(const QString &url, const QString &inlineLyrics) const {
     QVariantMap value;
     value.insert(QStringLiteral("mpris:trackid"),
-                 QVariant::fromValue(QDBusObjectPath(QStringLiteral("/org/tideisland/runtime/track"))));
+                 QVariant::fromValue(QDBusObjectPath(QStringLiteral("/io/github/malbiruk/flotsam/runtime/track"))));
     value.insert(QStringLiteral("mpris:length"), qlonglong(120000000));
     value.insert(QStringLiteral("xesam:title"), QStringLiteral("Runtime Track"));
     value.insert(QStringLiteral("xesam:artist"), QStringList({QStringLiteral("Runtime Artist")}));

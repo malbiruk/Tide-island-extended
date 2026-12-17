@@ -58,16 +58,16 @@ jobs:
       - name: Test installer branches
         run: tests/installer_tests.sh
 
-      - name: Configure Tide Island
+      - name: Configure Flotsam
         run: |
           cmake -GNinja -S . -B build-release-ci \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr
 
-      - name: Build Tide Island
+      - name: Build Flotsam
         run: cmake --build build-release-ci --parallel 2
 
-      - name: Test Tide Island
+      - name: Test Flotsam
         run: |
           ctest --test-dir build-release-ci --output-on-failure
 
@@ -75,21 +75,21 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          stage="$RUNNER_TEMP/tide-island-stage"
+          stage="$RUNNER_TEMP/flotsam-stage"
           libdir="$(sed -n 's/^CMAKE_INSTALL_LIBDIR:PATH=//p' build-release-ci/CMakeCache.txt)"
           test -n "$libdir"
           DESTDIR="$stage" cmake --install build-release-ci
-          test -x "$stage/usr/bin/tide-island"
-          test -x "$stage/usr/bin/tide-island-config-app"
-          test -f "$stage/usr/share/tide-island/shell.qml"
+          test -x "$stage/usr/bin/flotsam"
+          test -x "$stage/usr/bin/flotsam-settings"
+          test -f "$stage/usr/share/flotsam/shell.qml"
           test -f "$stage/usr/$libdir/libIslandBackend.so"
           test -f "$stage/usr/$libdir/qt6/qml/IslandBackend/libIslandBackendplugin.so"
-          test -f "$stage/usr/lib/systemd/user/tide-island.service"
-          test ! -e "$stage/usr/$libdir/qt6/qml/TideIsland/Document.qml"
+          test -f "$stage/usr/lib/systemd/user/flotsam.service"
+          test ! -e "$stage/usr/$libdir/qt6/qml/FlotsamSettings/Document.qml"
           test -z "$(find "$stage" -name '*qml_module_dir_map.qrc' -print -quit)"
-          grep -Fq "/$libdir/qt6/qml\"" "$stage/usr/bin/tide-island"
-          grep -Fq "prefer :/qt/qml/TideIsland/" "$stage/usr/$libdir/qt6/qml/TideIsland/qmldir"
-          QT_QPA_PLATFORM=offscreen "$stage/usr/bin/tide-island-config-app" --validate-qml
+          grep -Fq "/$libdir/qt6/qml\"" "$stage/usr/bin/flotsam"
+          grep -Fq "prefer :/qt/qml/FlotsamSettings/" "$stage/usr/$libdir/qt6/qml/FlotsamSettings/qmldir"
+          QT_QPA_PLATFORM=offscreen "$stage/usr/bin/flotsam-settings" --validate-qml
 
   source-release:
     name: Publish source release
@@ -107,7 +107,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           version="${GITHUB_REF_NAME#v}"
-          cmake_version="$(sed -nE 's/^project\(TideIsland VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"
+          cmake_version="$(sed -nE 's/^project\(Flotsam VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"
           test -n "$version"
           test "$version" = "$cmake_version"
 
@@ -118,12 +118,12 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           git archive \
             --format=tar \
-            --prefix="Tide-island-${version}/" \
+            --prefix="flotsam-${version}/" \
             "$GITHUB_SHA" \
-            | xz -9e > tide-island-source.tar.xz
-          sha256sum tide-island-source.tar.xz > SHA256SUMS
-          tar -tf tide-island-source.tar.xz \
-            "Tide-island-${version}/install.sh" >/dev/null
+            | xz -9e > flotsam-source.tar.xz
+          sha256sum flotsam-source.tar.xz > SHA256SUMS
+          tar -tf flotsam-source.tar.xz \
+            "flotsam-${version}/install.sh" >/dev/null
           sha256sum --check SHA256SUMS
 
       - name: Publish GitHub Release
@@ -134,11 +134,11 @@ jobs:
           set -Eeuo pipefail
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" \
-              tide-island-source.tar.xz SHA256SUMS --clobber
+              flotsam-source.tar.xz SHA256SUMS --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
-              tide-island-source.tar.xz SHA256SUMS \
+              flotsam-source.tar.xz SHA256SUMS \
               --verify-tag \
               --generate-notes \
-              --title "Tide Island Extended ${GITHUB_REF_NAME#v}"
+              --title "Flotsam ${GITHUB_REF_NAME#v}"
           fi

@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Controls
-import TideIsland 1.0
+import FlotsamSettings 1.0
 
 ApplicationWindow {
     id: window
     visible: true
     width: 1000
     height: 600
-    title: "Tide Island Extended Settings"
+    title: "Flotsam Settings"
     color: Theme.totalBgColor
     palette.window: Theme.totalBgColor
     palette.windowText: Theme.textColor
@@ -112,7 +112,7 @@ ApplicationWindow {
                     id: title
                     anchors.horizontalCenter: parent.horizontalCenter
                     color: titleMouse.containsMouse ? Theme.selectedColor : Theme.textColor
-                    text: mainSplitLine.x < 110 ? "T" : "Tide Island"
+                    text: mainSplitLine.x < 110 ? "F" : "Flotsam"
                     font.pixelSize: 22
                     font.family: Theme.titleFontFamily
 
@@ -124,7 +124,7 @@ ApplicationWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: mainSplitLine.x >= 110
                     color: Theme.selectedColor
-                    text: "Extended"
+                    text: "Settings"
                     font.pixelSize: 13
                     font.family: Theme.titleFontFamily
                     font.weight: Font.DemiBold

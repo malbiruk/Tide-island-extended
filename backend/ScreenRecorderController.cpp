@@ -135,7 +135,7 @@ QString ScreenRecorderController::lastSavedFile() const {
 QString ScreenRecorderController::stateDir() const {
     if (!m_stateDirResolved) {
         const QString runtimeDir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-        m_stateDir = runtimeDir.isEmpty() ? QString() : runtimeDir + QStringLiteral("/tide-island-recorder");
+        m_stateDir = runtimeDir.isEmpty() ? QString() : runtimeDir + QStringLiteral("/flotsam-recorder");
         m_stateDirResolved = true;
     }
     return m_stateDir;

@@ -4,7 +4,7 @@ set -Eeuo pipefail
 SCRIPT_NAME="$(basename "$0")"
 readonly SCRIPT_NAME
 readonly PREFIX="/usr"
-readonly STATE_DIR="${TIDE_INSTALLER_STATE_DIR:-/var/lib/tide-island}"
+readonly STATE_DIR="${FLOTSAM_INSTALLER_STATE_DIR:-/var/lib/flotsam}"
 readonly INSTALL_MANIFEST="$STATE_DIR/install-manifest.txt"
 readonly QUICKSHELL_BUILD_INFO="$STATE_DIR/quickshell-source-build.txt"
 readonly QUICKSHELL_INSTALL_MANIFEST="$STATE_DIR/quickshell-install-manifest.txt"
@@ -35,7 +35,7 @@ restore_service_after_error() {
   local status=$?
   trap - ERR
   if ((SERVICE_WAS_ACTIVE)) && command -v systemctl >/dev/null 2>&1; then
-    systemctl --user start tide-island.service >/dev/null 2>&1 || true
+    systemctl --user start flotsam.service >/dev/null 2>&1 || true
   fi
   exit "$status"
 }
@@ -73,7 +73,7 @@ usage() {
   cat <<EOF
 Usage: $SCRIPT_NAME [options]
 
-Build, install, check dependencies, and manage Tide Island from source to /usr.
+Build, install, check dependencies, and manage Flotsam from source to /usr.
 Run this script as a regular desktop user; it requests sudo when needed.
 
 Options:
@@ -86,7 +86,7 @@ Options:
   --keep-build-deps       Keep build-only dependencies without prompting.
   --remove-deps           With --uninstall: automatically remove installed dependencies.
   --no-service            Do not enable or start the systemd user service.
-  --uninstall             Remove the source-installed Tide Island files and clean up.
+  --uninstall             Remove the source-installed Flotsam files and clean up.
   --dry-run               Print actions without changing the system.
   --force                 Allow Arch/source-package conflicts and overwrite.
   -y, --yes               Do not ask for confirmation.
@@ -163,7 +163,7 @@ repo_root() {
 }
 
 load_os_release() {
-  local os_release="${TIDE_INSTALLER_OS_RELEASE:-/etc/os-release}"
+  local os_release="${FLOTSAM_INSTALLER_OS_RELEASE:-/etc/os-release}"
   [[ -r "$os_release" ]] || die "cannot read $os_release"
 
   ID=""
@@ -207,7 +207,7 @@ load_os_release() {
 confirm() {
   ((ASSUME_YES || DRY_RUN)) && return 0
   [[ -t 0 ]] || die "confirmation requires a terminal; rerun with --yes"
-  printf 'Install Tide Island to /usr on %s %s? [y/N] ' "$ID" "${VERSION_ID:-}"
+  printf 'Install Flotsam to /usr on %s %s? [y/N] ' "$ID" "${VERSION_ID:-}"
   local answer
   read -r answer
   [[ "$answer" == "y" || "$answer" == "Y" ]] || die "installation canceled"
@@ -215,7 +215,7 @@ confirm() {
 
 # Systems the installer can't serve, refused before anything is installed.
 check_supported_system() {
-  [[ ! -e "${TIDE_INSTALLER_OSTREE_MARKER:-/run/ostree-booted}" ]] \
+  [[ ! -e "${FLOTSAM_INSTALLER_OSTREE_MARKER:-/run/ostree-booted}" ]] \
     || die "/usr is read-only here (Silverblue, Bazzite, ...): not supported"
   if [[ "$DISTRO_FAMILY" == "apt" ]] && ((INSTALL_DEPENDENCIES)); then
     local qt
@@ -244,15 +244,15 @@ sudo_init() {
 package_install_conflict() {
   ((FORCE || DRY_RUN)) && return 0
 
-  if command -v pacman >/dev/null 2>&1 && pacman -Q tide-island >/dev/null 2>&1; then
-    die "the pacman/AUR tide-island package is installed; remove it first (e.g. sudo pacman -R tide-island) or use --force"
+  if command -v pacman >/dev/null 2>&1 && pacman -Q flotsam >/dev/null 2>&1; then
+    die "the pacman/AUR flotsam package is installed; remove it first (e.g. sudo pacman -R flotsam) or use --force"
   fi
   if command -v dpkg-query >/dev/null 2>&1 \
-      && dpkg-query -W -f='${Status}' tide-island 2>/dev/null | grep -q 'install ok installed'; then
-    die "a dpkg-managed tide-island package is installed; remove it first (or use --force)"
+      && dpkg-query -W -f='${Status}' flotsam 2>/dev/null | grep -q 'install ok installed'; then
+    die "a dpkg-managed flotsam package is installed; remove it first (or use --force)"
   fi
-  if command -v rpm >/dev/null 2>&1 && rpm -q tide-island >/dev/null 2>&1; then
-    die "an RPM-managed tide-island package is installed; remove it first (or use --force)"
+  if command -v rpm >/dev/null 2>&1 && rpm -q flotsam >/dev/null 2>&1; then
+    die "an RPM-managed flotsam package is installed; remove it first (or use --force)"
   fi
 }
 
@@ -723,8 +723,8 @@ install_dependencies() {
 
 qt_version() {
   local version=""
-  if [[ -n "${TIDE_INSTALLER_QT_VERSION:-}" ]]; then
-    printf '%s\n' "$TIDE_INSTALLER_QT_VERSION"
+  if [[ -n "${FLOTSAM_INSTALLER_QT_VERSION:-}" ]]; then
+    printf '%s\n' "$FLOTSAM_INSTALLER_QT_VERSION"
     return
   fi
   if command -v pkg-config >/dev/null 2>&1; then
@@ -757,12 +757,12 @@ verify_build_tools() {
   version="$(qt_version)"
   [[ -n "$version" ]] || die "Qt 6 development files were not detected"
   version_at_least "$version" "6.6.0" \
-    || die "Qt $version is too old; Tide Island's pinned Quickshell requires Qt 6.6 or newer"
+    || die "Qt $version is too old; Flotsam's pinned Quickshell requires Qt 6.6 or newer"
   log "Detected Qt $version"
 }
 
 installer_cache_dir() {
-  printf '%s/tide-island-installer\n' "${XDG_CACHE_HOME:-$HOME/.cache}"
+  printf '%s/flotsam-installer\n' "${XDG_CACHE_HOME:-$HOME/.cache}"
 }
 
 prepare_quickshell_source() {
@@ -827,7 +827,7 @@ build_quickshell() {
   local cache_dir source_dir build_dir
   cache_dir="$(installer_cache_dir)"
   source_dir="$cache_dir/quickshell-$QUICKSHELL_VERSION"
-  build_dir="$source_dir/build-tide-island"
+  build_dir="$source_dir/build-flotsam"
 
   log "Preparing pinned Quickshell $QUICKSHELL_VERSION ($QUICKSHELL_COMMIT)"
   if ((DRY_RUN)); then
@@ -840,7 +840,7 @@ build_quickshell() {
   run cmake -GNinja -S "$source_dir" -B "$build_dir" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-    -DDISTRIBUTOR="Tide Island source installer" \
+    -DDISTRIBUTOR="Flotsam source installer" \
     -DCRASH_HANDLER=OFF \
     -DX11=OFF \
     -DSERVICE_PIPEWIRE=OFF \
@@ -893,8 +893,8 @@ remove_manifest_files() {
 
 remove_empty_directories() {
   local dir
-  for dir in "$PREFIX/share/tide-island" "$PREFIX/share/fonts/tide-island" "$PREFIX/libexec/tide-island" \
-      "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/TideIsland; do
+  for dir in "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/libexec/flotsam" \
+      "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/FlotsamSettings; do
     if [[ -d "$dir" ]]; then
       run sudo find "$dir" -depth -type d -empty -delete
     fi
@@ -919,7 +919,7 @@ remove_obsolete_manifest_files() {
   local next_manifest="$2"
   [[ -f "$previous_manifest" ]] || return 0
 
-  log "Removing obsolete files from the previous Tide Island version"
+  log "Removing obsolete files from the previous Flotsam version"
   local path
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
@@ -928,23 +928,23 @@ remove_obsolete_manifest_files() {
   done < "$previous_manifest"
 }
 
-build_tide_island() {
+build_flotsam() {
   local root cache_dir build_dir
   root="$(repo_root)"
   cache_dir="$(installer_cache_dir)"
   build_dir="$root/build-release-installer"
   mkdir -p "$cache_dir"
 
-  log "Configuring Tide Island"
+  log "Configuring Flotsam"
   run cmake -U CMAKE_INSTALL_LIBDIR -GNinja -S "$root" -B "$build_dir" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" \
     -DBUILD_TESTING=OFF
   run cmake --build "$build_dir" --parallel
 
-  if systemctl --user is-active --quiet tide-island.service 2>/dev/null; then
+  if systemctl --user is-active --quiet flotsam.service 2>/dev/null; then
     SERVICE_WAS_ACTIVE=1
-    run systemctl --user stop tide-island.service
+    run systemctl --user stop flotsam.service
   fi
 
   local previous_manifest="$cache_dir/previous-install-manifest.txt"
@@ -954,13 +954,11 @@ build_tide_island() {
     : > "$previous_manifest"
   fi
 
-  log "Installing Tide Island to /usr"
+  log "Installing Flotsam to /usr"
   run sudo cmake --install "$build_dir"
   if ((!DRY_RUN)); then
     remove_obsolete_manifest_files "$previous_manifest" "$build_dir/install_manifest.txt"
   fi
-  # Left behind by versions that shipped the lockscreen (the symlink was never in a manifest).
-  run sudo rm -f -- "/usr/bin/tide-island-lock" "/usr/share/applications/tide-island-lock.desktop"
   run sudo install -d -m 0755 "$STATE_DIR"
   run sudo install -m 0644 "$build_dir/install_manifest.txt" "$INSTALL_MANIFEST"
   reset_battery_permissions "$previous_manifest"
@@ -970,32 +968,32 @@ configure_service() {
   if ((ENABLE_SERVICE == 0)); then
     log "Skipping systemd user service setup"
     if ((SERVICE_WAS_ACTIVE)); then
-      run systemctl --user start tide-island.service
+      run systemctl --user start flotsam.service
       SERVICE_WAS_ACTIVE=0
     fi
     return
   fi
 
   if ! command -v systemctl >/dev/null 2>&1; then
-    warn "systemctl was not found; start Tide Island manually with /usr/bin/tide-island"
+    warn "systemctl was not found; start Flotsam manually with /usr/bin/flotsam"
     return
   fi
   if ! systemctl --user show-environment >/dev/null 2>&1; then
-    warn "a systemd user session is not available; start Tide Island manually with /usr/bin/tide-island"
+    warn "a systemd user session is not available; start Flotsam manually with /usr/bin/flotsam"
     return
   fi
 
   run systemctl --user daemon-reload
-  if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet tide-island.service 2>/dev/null; then
-    log "Leaving the Tide Island user service disabled; enable it with: systemctl --user enable --now tide-island.service"
+  if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
+    log "Leaving the Flotsam user service disabled; enable it with: systemctl --user enable --now flotsam.service"
     if ((SERVICE_WAS_ACTIVE)); then
-      run systemctl --user start tide-island.service
+      run systemctl --user start flotsam.service
       SERVICE_WAS_ACTIVE=0
     fi
     return
   fi
-  log "Enabling and starting the Tide Island user service"
-  run systemctl --user enable --now tide-island.service
+  log "Enabling and starting the Flotsam user service"
+  run systemctl --user enable --now flotsam.service
   SERVICE_WAS_ACTIVE=0
 }
 
@@ -1047,7 +1045,7 @@ check_power_profile() {
 }
 
 check_dependencies() {
-  log "Tide Island Dependency Status"
+  log "Flotsam Dependency Status"
 
   local missing_optional=()
 
@@ -1094,7 +1092,7 @@ check_dependencies() {
         ;;
     esac
   else
-    printf '\nAll core and optional dependencies are satisfied! Tide Island is fully featured.\n'
+    printf '\nAll core and optional dependencies are satisfied! Flotsam is fully featured.\n'
   fi
 }
 
@@ -1113,35 +1111,34 @@ clean_installer_directories() {
     run rm -rf -- "$root/build-release-installer"
   fi
 
-  local app_cache="${XDG_CACHE_HOME:-$HOME/.cache}/tide-island"
+  local app_cache="${XDG_CACHE_HOME:-$HOME/.cache}/flotsam"
   if [[ -d "$app_cache" ]]; then
     log "Removing runtime cache ($app_cache)"
     run rm -rf -- "$app_cache"
   fi
 }
 
-uninstall_tide_island() {
+uninstall_flotsam() {
   require_regular_user
   sudo_init
   [[ -f "$INSTALL_MANIFEST" || $DRY_RUN -eq 1 ]] \
     || die "no source installation manifest was found at $INSTALL_MANIFEST"
 
   if command -v systemctl >/dev/null 2>&1; then
-    log "Stopping and disabling Tide Island user service"
-    run systemctl --user disable --now tide-island.service || true
+    log "Stopping and disabling Flotsam user service"
+    run systemctl --user disable --now flotsam.service || true
   fi
   reset_battery_permissions "$INSTALL_MANIFEST"
   remove_manifest_files
   remove_empty_directories
   run sudo rm -f -- "$INSTALL_MANIFEST"
-  run sudo rm -f -- "/usr/bin/tide-island-lock" "/usr/share/applications/tide-island-lock.desktop"
 
   if [[ -f "$QUICKSHELL_INSTALL_MANIFEST" ]]; then
     local remove_qs=0
     if ((REMOVE_DEPS)); then
       remove_qs=1
     elif [[ -t 0 && ASSUME_YES -eq 0 ]]; then
-      printf 'Quickshell was built and installed from source by Tide Island. Uninstall Quickshell? [y/N] '
+      printf 'Quickshell was built and installed from source by Flotsam. Uninstall Quickshell? [y/N] '
       local answer
       read -r answer
       [[ "$answer" == "y" || "$answer" == "Y" ]] && remove_qs=1
@@ -1167,7 +1164,7 @@ uninstall_tide_island() {
       if ((REMOVE_DEPS || ASSUME_YES)); then
         remove_b=1
       elif [[ -t 0 ]]; then
-        printf 'Uninstall build dependencies installed by Tide Island (%s)? [y/N] ' "${build_pkgs[*]}"
+        printf 'Uninstall build dependencies installed by Flotsam (%s)? [y/N] ' "${build_pkgs[*]}"
         local answer
         read -r answer
         [[ "$answer" == "y" || "$answer" == "Y" ]] && remove_b=1
@@ -1196,7 +1193,7 @@ uninstall_tide_island() {
           fi
         done
         if ((${#still_installed[@]} > 0)); then
-          log "Left installed, other programs may use them (installed for Tide Island): ${still_installed[*]}"
+          log "Left installed, other programs may use them (installed for Flotsam): ${still_installed[*]}"
         fi
       fi
     fi
@@ -1208,8 +1205,8 @@ uninstall_tide_island() {
   run sudo rm -f -- "$STATE_DIR"/install*.txt 2>/dev/null || true
   run sudo rmdir --ignore-fail-on-non-empty "$STATE_DIR" 2>/dev/null || true
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
-  log "Tide Island uninstallation complete."
-  printf 'Note: Your user configuration in %s has been preserved.\n' "${XDG_CONFIG_HOME:-$HOME/.config}/tide-island"
+  log "Flotsam uninstallation complete."
+  printf 'Note: Your user configuration in %s has been preserved.\n' "${XDG_CONFIG_HOME:-$HOME/.config}/flotsam"
 }
 
 main() {
@@ -1222,7 +1219,7 @@ main() {
   fi
 
   if ((UNINSTALL)); then
-    uninstall_tide_island
+    uninstall_flotsam
     return
   fi
 
@@ -1236,16 +1233,16 @@ main() {
   verify_build_tools
   build_quickshell
   [[ ! -f "$INSTALL_MANIFEST" ]] || PREVIOUS_INSTALL=1
-  build_tide_island
+  build_flotsam
   configure_service
   clean_build_dependencies
   run /usr/bin/quickshell --version || die "the installed Quickshell does not start (see above)"
   check_dependencies
   SERVICE_WAS_ACTIVE=0
 
-  log "Tide Island installation completed"
-  printf '  Config app: /usr/bin/tide-island-config-app\n'
-  printf '  Logs:       journalctl --user -u tide-island -f\n'
+  log "Flotsam installation completed"
+  printf '  Config app: /usr/bin/flotsam-settings\n'
+  printf '  Logs:       journalctl --user -u flotsam -f\n'
   printf '  Uninstall:  ./%s --uninstall\n' "$SCRIPT_NAME"
 }
 

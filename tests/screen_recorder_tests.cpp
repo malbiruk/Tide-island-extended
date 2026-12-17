@@ -30,7 +30,7 @@ private slots:
     void aScopeThatNeverStartsTheRecorderIsGivenUp();
 
 private:
-    QString stateDir() const { return m_tempDir->path() + QStringLiteral("/tide-island-recorder"); }
+    QString stateDir() const { return m_tempDir->path() + QStringLiteral("/flotsam-recorder"); }
     void writeState(qint64 pid, const QString &output) const;
 
     std::unique_ptr<QTemporaryDir> m_tempDir;

@@ -25,8 +25,8 @@ QString resolveUserConfigDir()
 {
     const QString xdg = qEnvironmentVariable("XDG_CONFIG_HOME").trimmed();
     if (!xdg.isEmpty())
-        return xdg + QStringLiteral("/tide-island");
-    return QDir::homePath() + QStringLiteral("/.config/tide-island");
+        return xdg + QStringLiteral("/flotsam");
+    return QDir::homePath() + QStringLiteral("/.config/flotsam");
 }
 
 QString resolveUserConfigPath()

@@ -100,7 +100,7 @@ PanelWindow {
         : (fallbackWeatherServiceLoader.item || null)
 
     color: StyleTokens.transparent
-    WlrLayershell.namespace: "tide-island"
+    WlrLayershell.namespace: "flotsam"
     anchors { top: !root.atBottom; bottom: root.atBottom; left: true; right: true }
 
     // Blur only the visible material, never the full-width layer surface or

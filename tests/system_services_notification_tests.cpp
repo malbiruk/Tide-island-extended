@@ -134,10 +134,10 @@ private slots:
         launched.insert(QStringLiteral("HOME"), QStringLiteral("/home/someone"));
         launched.insert(QStringLiteral("INVOCATION_ID"), QStringLiteral("abc"));
         launched.insert(QStringLiteral("JOURNAL_STREAM"), QStringLiteral("8:1"));
-        launched.insert(QStringLiteral("TIDE_ISLAND_LAUNCHER"), QStringLiteral("1"));
+        launched.insert(QStringLiteral("FLOTSAM_LAUNCHER"), QStringLiteral("1"));
         launched.insert(QStringLiteral("MALLOC_CONF"), QStringLiteral("narenas:1"));
         launched.insert(QStringLiteral("QML_IMPORT_PATH"), QStringLiteral("/usr/lib/qt6/qml:/mine"));
-        launched.insert(QStringLiteral("TIDE_ISLAND_ORIGINAL_QML_IMPORT_PATH"), QStringLiteral("/mine"));
+        launched.insert(QStringLiteral("FLOTSAM_ORIGINAL_QML_IMPORT_PATH"), QStringLiteral("/mine"));
         launched.insert(QStringLiteral("QUICKSHELL_LYRICS_BACKEND"), QStringLiteral("/usr/share/x"));
         launched.insert(QStringLiteral("QS_ICON_THEME"), QStringLiteral("Papirus"));
 
@@ -146,7 +146,7 @@ private slots:
         QCOMPARE(child.value(QStringLiteral("QS_ICON_THEME")), QStringLiteral("Papirus"));
         QCOMPARE(child.value(QStringLiteral("QML_IMPORT_PATH")), QStringLiteral("/mine"));
         for (const char *gone : {"INVOCATION_ID", "JOURNAL_STREAM", "MALLOC_CONF", "QUICKSHELL_LYRICS_BACKEND",
-                                 "TIDE_ISLAND_LAUNCHER", "TIDE_ISLAND_ORIGINAL_QML_IMPORT_PATH"})
+                                 "FLOTSAM_LAUNCHER", "FLOTSAM_ORIGINAL_QML_IMPORT_PATH"})
             QVERIFY2(!child.contains(QString::fromLatin1(gone)), gone);
 
         // Not started by the launcher: a user's own MALLOC_CONF is not touched.
@@ -221,7 +221,7 @@ private slots:
             QVERIFY2(!launch.contains(QStringLiteral("/bin/sh -c")), qPrintable(launch));
             return;
         }
-        QVERIFY2(launch.startsWith(QStringLiteral("--user --scope --quiet --collect --description=Tide Island launch ")),
+        QVERIFY2(launch.startsWith(QStringLiteral("--user --scope --quiet --collect --description=Flotsam launch ")),
                  qPrintable(launch));
         QCOMPARE(launch.contains(QStringLiteral("--expand-environment=no")), expectExpandFlag);
         QVERIFY2(launch.contains(QStringLiteral(" -- /bin/sh -c ")), qPrintable(launch));

@@ -31,7 +31,7 @@ constexpr auto nmPath = "/org/freedesktop/NetworkManager";
 constexpr auto nmDevice = "/org/freedesktop/NetworkManager/Devices/1";
 constexpr auto nmAp = "/org/freedesktop/NetworkManager/AccessPoint/";
 constexpr auto propertiesInterface = "org.freedesktop.DBus.Properties";
-constexpr auto testInterface = "org.tideisland.Test";
+constexpr auto testInterface = "io.github.malbiruk.flotsam.Test";
 
 // A separate process owns the fake services so delayed replies exercise real
 // D-Bus dispatch, rather than Qt's same-process method-call shortcut.
@@ -187,8 +187,8 @@ private slots:
     void initTestCase() {
         // Use the same declarative registration as the production QML plugin.
         // Registering a prebuilt instance would hide broken QML annotations.
-        qmlRegisterTypesAndRevisions<WifiController>("TideIsland.ConnectivityTests", 1);
-        qmlRegisterTypesAndRevisions<BluetoothPairingAgent>("TideIsland.ConnectivityTests", 1);
+        qmlRegisterTypesAndRevisions<WifiController>("Flotsam.ConnectivityTests", 1);
+        qmlRegisterTypesAndRevisions<BluetoothPairingAgent>("Flotsam.ConnectivityTests", 1);
     }
 
     void qmlSingletonIsUsable_data() {
@@ -208,7 +208,7 @@ private slots:
         QQmlComponent component(&engine);
         component.setData(QString(R"(
             import QtQml
-            import TideIsland.ConnectivityTests 1.0
+            import Flotsam.ConnectivityTests 1.0
             QtObject {
                 readonly property var controller: %1
                 readonly property var state: controller.%2
@@ -406,7 +406,7 @@ private slots:
 };
 
 int main(int argc, char **argv) {
-    if (qgetenv("TIDE_ISLAND_WIFI_TEST_ISOLATED") != "1" || qgetenv("DBUS_SESSION_BUS_ADDRESS").isEmpty()) {
+    if (qgetenv("FLOTSAM_WIFI_TEST_ISOLATED") != "1" || qgetenv("DBUS_SESSION_BUS_ADDRESS").isEmpty()) {
         std::fprintf(stderr, "Run this test on an isolated bus via CTest.\n");
         return 1;
     }

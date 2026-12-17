@@ -165,7 +165,7 @@ FocusScope {
     FileView {
         id: notesFile
         path: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation)
-            + "/tide-island/calendar-notes.json"
+            + "/flotsam/calendar-notes.json"
         preload: true
         atomicWrites: true
         printErrors: false

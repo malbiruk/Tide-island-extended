@@ -52,7 +52,7 @@ __pycache__/
 # Arch Linux packaging
 pkg/
 src/
-Tide-island/
+flotsam/
 *.pkg.tar*
 *.src.tar*
 *.tar.gz

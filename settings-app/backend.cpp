@@ -30,7 +30,7 @@ QString configHome()
 
 QString configAppSettingsPath()
 {
-    return configHome() + QStringLiteral("/tide-island/config-app.ini");
+    return configHome() + QStringLiteral("/flotsam/config-app.ini");
 }
 
 QString normalizedColorScheme(const QString &colorScheme)
@@ -57,7 +57,7 @@ std::size_t QStringHash::operator()(const QString &key) const noexcept{
 
 Backend::Backend(QObject *parent)
     : QObject(parent)
-    , m_userConfigPath(configHome() + QStringLiteral("/tide-island/userconfig.json"))
+    , m_userConfigPath(configHome() + QStringLiteral("/flotsam/userconfig.json"))
 {
     QSettings settings(configAppSettingsPath(), QSettings::IniFormat);
     m_colorScheme = normalizedColorScheme(

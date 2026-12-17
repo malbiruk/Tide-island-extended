@@ -83,8 +83,8 @@ class PowerProfilesTests : public QObject {
     }
 
     void writeConfig(const QByteArray &contents) {
-        QVERIFY(QDir().mkpath(m_config.filePath(QStringLiteral("tide-island"))));
-        QFile file(m_config.filePath(QStringLiteral("tide-island/userconfig.json")));
+        QVERIFY(QDir().mkpath(m_config.filePath(QStringLiteral("flotsam"))));
+        QFile file(m_config.filePath(QStringLiteral("flotsam/userconfig.json")));
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(contents);
     }
