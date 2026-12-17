@@ -48,6 +48,24 @@ ShellRoot {
         island.presentNotificationRecord({ id: 7, appName: "Test", summary: "Hello", body: "", expireTimeoutMs: timeoutMs }, "popup");
     }
 
+    // Hidden by IPC, the island shows for these and is gone again after them.
+    readonly property var panelsWhileHidden: [
+        ["toggleGlanceWindow", "closeGlanceWindow"], ["showGlanceWindow", "closeGlanceWindow"],
+        ["togglePrivacyHudWindow", "closePrivacyHudWindow"], ["showPrivacyHudWindow", "closePrivacyHudWindow"]
+    ].reduce((steps, [open, close]) => steps.concat([
+        [450, () => island[open]()],
+        [300, () => { check(shown(), "hidden by IPC: shown by " + open); island[close](); }],
+        [450, () => check(!shown(), "a hide by IPC holds after " + open)],
+    ]), [[50, () => island.hideIslandWindow()]]).concat([
+        [50, () => { island.toggleControlCenterWindow(); island.controlCenterRef.wifiPendingPasswordSsid = "Test"; }],
+        [300, () => {
+            check(shown(), "hidden by IPC: the control center shows with a password prompt");
+            island.controlCenterRef.wifiPendingPasswordSsid = "";
+            island.toggleControlCenterWindow();
+        }],
+        [450, () => check(!shown(), "a hide by IPC holds after a password prompt")],
+    ])
+
     // Each step runs the given time after the one before.
     readonly property var scenarios: ({
         "smart": [
@@ -121,7 +139,7 @@ ShellRoot {
             }],
             [450, () => { check(!shown(), "covered: closing slides the island away"); cover(false); }],
             [50, () => check(!shown(), "a hide by IPC while covered holds after a hovered panel and uncovering")],
-        ],
+        ].concat(panelsWhileHidden),
         "covered-at-start": [
             [400, () => {
                 check(!shown() && progressAtStart === 0 && progressChanges === 0, "covered at start: hidden from the first frame");
@@ -141,7 +159,7 @@ ShellRoot {
             }],
             [400, () => check(shown() && island.exclusiveZoneTargetActive && island.autoHideRevealHeight === 0,
                 "no source: covering changes nothing")],
-        ],
+        ].concat(panelsWhileHidden),
         "always": [
             [300, () => {
                 check(!watch().active, "always: no cover watch");
@@ -165,7 +183,7 @@ ShellRoot {
                 check(!watch().active, "never: no cover watch");
                 check(shown() && zoneAtStart > 0, "never: shown with reserved space");
             }],
-        ],
+        ].concat(panelsWhileHidden),
     })
 
     FileView {

@@ -511,8 +511,8 @@ PanelWindow {
         if (islandContainer.transientSlideOut)
             islandContainer.finishTransientSlideOut();
         setAutoHideRevealSource(source);
-        // With When covered, a hide by IPC outlasts a panel and the pointer on it, as without auto-hide.
-        if (!smartAutoHide || ["edge", "manual", "drag"].indexOf(source) !== -1)
+        // A hide by IPC outlasts a panel and the pointer on it, except in Always, which hides again by itself.
+        if (autoHideMode === "always" || ["edge", "manual", "drag"].indexOf(source) !== -1)
             autoHideForcedHidden = false;
         if (!autoHideEnabled) {
             autoHideHideTimer.stop();
@@ -904,15 +904,12 @@ PanelWindow {
     function togglePrivacyHudWindow() {
         if (islandContainer.openState === "privacy_hud")
             islandContainer.smartRestoreState();
-        else {
+        else
             islandContainer.showPrivacyHud();
-            showIslandWindow();
-        }
     }
 
     function showPrivacyHudWindow() {
         islandContainer.showPrivacyHud();
-        showIslandWindow();
     }
 
     function closePrivacyHudWindow() {
@@ -923,15 +920,12 @@ PanelWindow {
     function toggleGlanceWindow() {
         if (islandContainer.openState === "glance")
             islandContainer.smartRestoreState();
-        else {
+        else
             islandContainer.showGlance();
-            showIslandWindow();
-        }
     }
 
     function showGlanceWindow() {
         islandContainer.showGlance();
-        showIslandWindow();
     }
 
     function closeGlanceWindow() {
