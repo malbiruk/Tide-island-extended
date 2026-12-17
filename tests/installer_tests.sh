@@ -272,6 +272,12 @@ grep -Fq -- "Feature-Specific Dependencies" <<< "$check_output"
 check_output="$(PATH="$(path_without cliphist)" "$ROOT/install.sh" --check-deps)"
 grep -Fq -- "cliphist               - Clipboard history (Optional, package: cliphist)" <<< "$check_output"
 
+# The package to install for pkexec is one the distribution has.
+for case in ubuntu:pkexec opensuse:pkexec fedora:polkit arch:polkit; do
+  check_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/${case%%:*}" PATH="$(path_without pkexec)" "$ROOT/install.sh" --check-deps)"
+  grep -Fq -- "(battery limit, TLP modes) (Optional, package: ${case#*:})" <<< "$check_output"
+done
+
 # A power profiles service the system bus can start (tuned-ppd, found without its command)
 # counts; power-profiles-daemon would conflict with it.
 fake dbus-send 'case "$*" in *ListActivatableNames*) echo "      string \"net.hadess.PowerProfiles\"";; esac'

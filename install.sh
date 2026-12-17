@@ -1140,7 +1140,9 @@ check_power_profile() {
 check_dependencies() {
   log "Flotsam Dependency Status"
 
-  local missing_optional=()
+  local missing_optional=() pkexec_package=polkit
+  # Debian and openSUSE ship pkexec on its own.
+  [[ "$DISTRO_FAMILY" != apt && "$DISTRO_FAMILY" != zypper ]] || pkexec_package=pkexec
 
   printf '\nCore Runtime Dependencies (Mandatory):\n'
   check_tool "quickshell" "quickshell" "Wayland desktop shell runtime host" 1
@@ -1163,7 +1165,7 @@ check_dependencies() {
   check_feature "bluetoothctl" "bluez" "Bluetooth device pairing & control"
   check_feature "rfkill" "util-linux" "Turns Bluetooth on when it is rfkill soft-blocked"
   check_feature "nmcli" "networkmanager" "Wi-Fi scanning & connection manager"
-  check_feature "pkexec" "polkit" "Privileged elevation (battery limit, TLP modes)"
+  check_feature "pkexec" "$pkexec_package" "Privileged elevation (battery limit, TLP modes)"
 
   if ((${#missing_optional[@]} > 0)); then
     printf '\nOptional packages can be installed to unlock full features:\n'
