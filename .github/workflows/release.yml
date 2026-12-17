@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: Check out tagged source
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
@@ -44,9 +44,9 @@ jobs:
             --format=tar \
             --prefix="flotsam-${version}/" \
             "$GITHUB_SHA" \
-            | xz -9e > flotsam-source.tar.xz
-          sha256sum flotsam-source.tar.xz > SHA256SUMS
-          tar -tf flotsam-source.tar.xz \
+            | xz -9e > "flotsam-${version}.tar.xz"
+          sha256sum "flotsam-${version}.tar.xz" > SHA256SUMS
+          tar -tf "flotsam-${version}.tar.xz" \
             "flotsam-${version}/install.sh" >/dev/null
           sha256sum --check SHA256SUMS
 
@@ -56,13 +56,10 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" \
-              flotsam-source.tar.xz SHA256SUMS --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" \
-              flotsam-source.tar.xz SHA256SUMS \
-              --verify-tag \
-              --generate-notes \
-              --title "Flotsam ${GITHUB_REF_NAME#v}"
-          fi
+          version="${GITHUB_REF_NAME#v}"
+          # Fails if the release exists: its files never change.
+          gh release create "$GITHUB_REF_NAME" \
+            "flotsam-${version}.tar.xz" SHA256SUMS \
+            --verify-tag \
+            --generate-notes \
+            --title "Flotsam ${version}"
