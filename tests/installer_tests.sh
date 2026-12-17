@@ -171,6 +171,8 @@ if output="$(PATH="$FAKE_BIN:$(path_without quickshell)" bash -c 'source "$1"; D
   exit 1
 fi
 grep -Fq -- "Quickshell 0.2.1" <<< "$output"
+# Without the option the next run would install the same package again.
+grep -Fq -- "run this installer again with --force-build-quickshell" <<< "$output"
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/quickshell" "$FLOTSAM_INSTALLER_STATE_DIR"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 # dnf4's mark has no --skip-unavailable: the install goes on after the packages are in.

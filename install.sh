@@ -941,7 +941,7 @@ check_packaged_quickshell() {
   local version
   version="$(quickshell --version 2>/dev/null | sed -nE 's/^[Qq]uickshell v?([0-9]+(\.[0-9]+)*).*/\1/p' | head -n1)" || true
   [[ -z "$version" ]] || version_at_least "$version" "0.3.0" \
-    || die "Quickshell $version ($(command -v quickshell)) is older than 0.3.0; remove its package and run this installer again, it then builds Quickshell $QUICKSHELL_VERSION"
+    || die "Quickshell $version ($(command -v quickshell)) is older than 0.3.0; remove its package and run this installer again with --force-build-quickshell, it then builds Quickshell $QUICKSHELL_VERSION"
 }
 
 remove_manifest_files() {
