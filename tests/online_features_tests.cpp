@@ -30,6 +30,16 @@ bool switchOn(QObject *object)
     return false;
 }
 
+// The settings page's row for the key.
+QObject *settingsRow(QObject *page, const QString &key)
+{
+    for (QObject *child : page->findChildren<QObject *>()) {
+        if (child->property("keyName").toString() == key)
+            return child;
+    }
+    return nullptr;
+}
+
 bool running(qint64 pid)
 {
     return pid > 0 && ::kill(pid_t(pid), 0) == 0;
@@ -102,6 +112,11 @@ private slots:
         const auto weather = create(engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/WeatherSettings.qml")));
         QVERIFY(weather);
         QCOMPARE(switchOn(weather.get()), on);
+        const auto general = create(engine, QUrl::fromLocalFile(QStringLiteral(SOURCE_DIR "/settings-app/General.qml")));
+        QVERIFY(general);
+        QObject *lyrics = settingsRow(general.get(), QStringLiteral("lyricsEnabled"));
+        QVERIFY(lyrics);
+        QCOMPARE(switchOn(lyrics), on);
     }
 
     void switchingLyricsOffStopsTheDaemon()

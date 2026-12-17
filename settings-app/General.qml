@@ -537,9 +537,53 @@ PagePanel {
             }
 
             Text {
+                id: lyricsTitle
+                text: "Synced Lyrics"
+                anchors.top: tlpPanel.bottom
+                anchors.topMargin: 34
+                anchors.left: parent.left
+                anchors.leftMargin: 32
+                anchors.right: parent.right
+                anchors.rightMargin: 40
+                font.family: Theme.titleFontFamily
+                font.pixelSize: 23
+                color: Theme.textColor
+            }
+
+            Rectangle {
+                id: lyricsPanel
+                color: Theme.cardBgColor
+                radius: 16
+                border.width: 1
+                border.color: Theme.splitLineColor
+
+                anchors.top: lyricsTitle.bottom
+                anchors.topMargin: 15
+                anchors.left: parent.left
+                anchors.leftMargin: 30
+                anchors.right: parent.right
+                anchors.rightMargin: 40
+                height: lyricsRow.height + 36
+
+                SwitchRow {
+                    id: lyricsRow
+                    anchors.top: parent.top
+                    anchors.topMargin: 18
+                    anchors.left: parent.left
+                    anchors.leftMargin: 18
+                    anchors.right: parent.right
+                    anchors.rightMargin: 18
+                    title: "Enable Synced Lyrics"
+                    description: "Sends title, artist, album and length of each track to lrclib.net and lrc.cx. If they have no synced lyrics, title and artist go to NetEase, QQ Music and Kugou."
+                    keyName: "lyricsEnabled"
+                    fallbackValue: false
+                }
+            }
+
+            Text {
                 id: weatherTitle
                 text: "Weather"
-                anchors.top: tlpPanel.bottom
+                anchors.top: lyricsPanel.bottom
                 anchors.topMargin: 34
                 anchors.left: parent.left
                 anchors.leftMargin: 32
@@ -1159,7 +1203,7 @@ PagePanel {
         property string keyName: ""
         property bool fallbackValue: true
 
-        height: 49
+        height: Math.max(49, switchTitle.height + 5 + switchDescription.height)
 
         Text {
             id: switchTitle
@@ -1172,6 +1216,7 @@ PagePanel {
         }
 
         Text {
+            id: switchDescription
             text: row.description
             font.family: Theme.textFontFamily
             font.pixelSize: 14
@@ -1180,7 +1225,7 @@ PagePanel {
             anchors.left: switchTitle.left
             width: Math.max(80, parent.width - sw.width - 28)
             color: Theme.subtleTextColor
-            elide: Text.ElideRight
+            wrapMode: Text.Wrap
         }
 
         StyledSwitch {

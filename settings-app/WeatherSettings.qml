@@ -40,10 +40,13 @@ Rectangle {
         // 1. Enable Weather Toggle
         Item {
             width: parent.width
-            height: 49
+            height: Math.max(49, weatherLabels.implicitHeight)
 
             Column {
+                id: weatherLabels
                 anchors.left: parent.left
+                anchors.right: weatherSwitch.left
+                anchors.rightMargin: 18
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
@@ -55,10 +58,12 @@ Rectangle {
                 }
 
                 Text {
-                    text: "Display real-time weather and 3-day forecast in Island and Control Center"
+                    width: parent.width
+                    text: "Gets the weather and a 3-day forecast from wttr.in at start and at each refresh interval. wttr.in sees the town you set below or, without one, your IP address."
                     font.family: Theme.textFontFamily
                     font.pixelSize: 14
                     color: Theme.subtleTextColor
+                    wrapMode: Text.Wrap
                 }
             }
 
