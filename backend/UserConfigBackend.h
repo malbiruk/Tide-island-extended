@@ -59,6 +59,7 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(int titleFontSize READ titleFontSize NOTIFY titleFontSizeChanged FINAL)
     Q_PROPERTY(int iconFontSize READ iconFontSize NOTIFY iconFontSizeChanged FINAL)
 
+    Q_PROPERTY(bool lyricsEnabled READ lyricsEnabled NOTIFY lyricsEnabledChanged FINAL)
     Q_PROPERTY(bool weatherEnabled READ weatherEnabled NOTIFY weatherEnabledChanged FINAL)
     Q_PROPERTY(QString weatherLocation READ weatherLocation NOTIFY weatherLocationChanged FINAL)
     Q_PROPERTY(QString weatherUnits READ weatherUnits NOTIFY weatherUnitsChanged FINAL)
@@ -115,6 +116,7 @@ public:
     int bodyFontSize() const;
     int titleFontSize() const;
     int iconFontSize() const;
+    bool lyricsEnabled() const;
     bool weatherEnabled() const;
     QString weatherLocation() const;
     QString weatherUnits() const;
@@ -174,6 +176,7 @@ signals:
     void bodyFontSizeChanged();
     void titleFontSizeChanged();
     void iconFontSizeChanged();
+    void lyricsEnabledChanged();
     void weatherEnabledChanged();
     void weatherLocationChanged();
     void weatherUnitsChanged();
@@ -231,7 +234,8 @@ private:
     int m_bodyFontSize = 16;
     int m_titleFontSize = 20;
     int m_iconFontSize = 18;
-    bool m_weatherEnabled = true;
+    bool m_lyricsEnabled = false;
+    bool m_weatherEnabled = false;
     QString m_weatherLocation;
     QString m_weatherUnits = QStringLiteral("metric");
     int m_weatherRefreshInterval = 1800000;

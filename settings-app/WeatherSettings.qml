@@ -66,7 +66,7 @@ Rectangle {
                 id: weatherSwitch
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                checked: root.boolValue("weatherEnabled", true)
+                checked: root.boolValue("weatherEnabled", false)
                 onToggled: function(val) {
                     ConfigStore.setValue("weatherEnabled", val);
                     ConfigStore.save();

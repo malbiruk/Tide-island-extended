@@ -87,7 +87,7 @@ PanelWindow {
     Loader {
         id: fallbackWeatherServiceLoader
         active: (!root.shellRootController || !root.shellRootController.weatherService)
-            && (userConfig ? userConfig.weatherEnabled : true)
+            && (userConfig ? userConfig.weatherEnabled : false)
         sourceComponent: Component {
             WeatherService {
                 weatherEnabled: true

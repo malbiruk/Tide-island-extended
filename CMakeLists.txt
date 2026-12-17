@@ -321,6 +321,18 @@ if(BUILD_TESTING)
     add_test(NAME icon_font COMMAND icon_font_tests)
     set_tests_properties(icon_font PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    # Loads the shell's and the settings app's QML; the shell's IslandBackend from the build.
+    add_executable(online_features_tests tests/online_features_tests.cpp settings-app/backend.hpp settings-app/backend.cpp)
+    target_include_directories(online_features_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)
+    target_link_libraries(online_features_tests PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(online_features_tests PRIVATE
+        SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+        BUILD_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+    )
+    add_dependencies(online_features_tests IslandBackendplugin)
+    add_test(NAME online_features COMMAND online_features_tests)
+    set_tests_properties(online_features PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_test(NAME installer COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_tests.sh")
     add_test(NAME charge_limit COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/charge_limit_tests.sh")
     add_test(NAME launcher COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/launcher_tests.sh" "${CMAKE_CURRENT_BINARY_DIR}/flotsam")

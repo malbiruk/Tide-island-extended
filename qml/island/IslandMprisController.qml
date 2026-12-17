@@ -31,6 +31,8 @@ Item {
         }
     }
     onLyricsWantedChanged: syncLyricsBackend()
+    readonly property bool lyricsEnabled: UserConfig.lyricsEnabled
+    onLyricsEnabledChanged: syncLyricsBackend()
 
     Timer {
         id: lyricsIdleTimer
@@ -116,7 +118,7 @@ Item {
             SysBackend.setLyricsClientActive(registeredLyricsClientId, false);
 
         registeredLyricsClientId = nextClientId;
-        SysBackend.setLyricsClientActive(registeredLyricsClientId, activePlayer !== null && lyricsWanted);
+        SysBackend.setLyricsClientActive(registeredLyricsClientId, activePlayer !== null && lyricsWanted && lyricsEnabled);
     }
 
     function formatTime(value) {

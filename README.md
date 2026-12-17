@@ -45,7 +45,7 @@ by [@enhaoswen](https://github.com/enhaoswen). It has no compositor-specific cod
 [Compositor support](#compositor-support) for what it needs and [How this fork differs](#how-this-fork-differs)
 for what changed.
 
-When nothing much is going on, it sits compactly at the top (or bottom) edge of the screen, staying out of the way: the clock, the playing track with its synced lyric, an unread-notification bell and, when wanted, the battery. When you need more, it expands into interactive panels to adjust system settings, check notifications, view weather or the calendar, and more.
+When nothing much is going on, it sits compactly at the top (or bottom) edge of the screen, staying out of the way: the clock, the playing track (with its synced lyric, if you switch lyrics on), an unread-notification bell and, when wanted, the battery. When you need more, it expands into interactive panels to adjust system settings, check notifications, view weather or the calendar, and more.
 
 It is built with Quickshell, QML, and C++/Qt 6. Animations are tuned to be fluid and responsive while keeping resource usage minimal.
 
@@ -225,10 +225,10 @@ Compared with [Bimbok/Tide-island-extended](https://github.com/Bimbok/Tide-islan
 - Microphone control & mute toggle
 - Battery health & charge limit (conservation mode)
 - Timer (click the clock in the Control Center header)
-- Synced lyrics in the resting island
+- Synced lyrics in the resting island (off until you switch them on)
 - File shelf
 - Clipboard history manager
-- Weather & Forecast
+- Weather & Forecast (off until you switch it on)
 - Calendar
 - Notification Center
 - Power menu
@@ -286,8 +286,8 @@ center, file shelf, clipboard, weather, calendar, privacy HUD, glance) are compi
 Background helpers: `dbus-monitor` (ScreenCast portal only; Tide Island is the notification
 server itself), `pw-mon` (privacy indicators), `pactl subscribe` (volume OSD) and the
 `cliphist` watcher. `cava` runs only while the resting music section, or the expanded player's
-music page during playback, is on screen, and the `lyricsmpris` lyrics daemon only while a player
-is playing (plus a minute after it pauses).
+music page during playback, is on screen, and the `lyricsmpris` lyrics daemon only while lyrics are
+on and a player is playing (plus a minute after it pauses).
 
 ### Architectural Optimizations
 - **Direct Telemetry**: The glance reads `/proc` and `/sys` directly instead of spawning `free`, `df` or `top`.

@@ -391,6 +391,11 @@ int UserConfigBackend::iconFontSize() const
     return m_iconFontSize;
 }
 
+bool UserConfigBackend::lyricsEnabled() const
+{
+    return m_lyricsEnabled;
+}
+
 bool UserConfigBackend::weatherEnabled() const
 {
     return m_weatherEnabled;
@@ -656,7 +661,8 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_bodyFontSize, jsonInt(configObject, QLatin1String("bodyFontSize"), 16), &UserConfigBackend::bodyFontSizeChanged);
     updateField(this, m_titleFontSize, jsonInt(configObject, QLatin1String("titleFontSize"), 20), &UserConfigBackend::titleFontSizeChanged);
     updateField(this, m_iconFontSize, jsonInt(configObject, QLatin1String("iconFontSize"), 18), &UserConfigBackend::iconFontSizeChanged);
-    updateField(this, m_weatherEnabled, jsonBool(configObject, QLatin1String("weatherEnabled"), true), &UserConfigBackend::weatherEnabledChanged);
+    updateField(this, m_lyricsEnabled, jsonBool(configObject, QLatin1String("lyricsEnabled"), false), &UserConfigBackend::lyricsEnabledChanged);
+    updateField(this, m_weatherEnabled, jsonBool(configObject, QLatin1String("weatherEnabled"), false), &UserConfigBackend::weatherEnabledChanged);
     updateField(this, m_weatherLocation, jsonString(configObject, QLatin1String("weatherLocation"), QString()), &UserConfigBackend::weatherLocationChanged);
     updateField(this, m_weatherUnits, jsonString(configObject, QLatin1String("weatherUnits"), QStringLiteral("metric")), &UserConfigBackend::weatherUnitsChanged);
     updateField(this, m_weatherRefreshInterval, jsonBoundedInt(configObject, QLatin1String("weatherRefreshInterval"), 1800000, 60000, 86400000), &UserConfigBackend::weatherRefreshIntervalChanged);

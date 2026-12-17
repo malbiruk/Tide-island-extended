@@ -8,7 +8,7 @@ Item {
 
     readonly property var userConfig: UserConfig
 
-    property bool weatherEnabled: userConfig ? userConfig.weatherEnabled : true
+    property bool weatherEnabled: userConfig ? userConfig.weatherEnabled : false
     property string location: userConfig ? userConfig.weatherLocation : ""
     property string units: userConfig ? userConfig.weatherUnits : "metric"
     property int refreshInterval: userConfig ? userConfig.weatherRefreshInterval : 1800000
