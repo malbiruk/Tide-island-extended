@@ -329,6 +329,7 @@ PanelWindow {
     onRequestedWindowHeightChanged: root.reconcileWindowHeight()
     Component.onCompleted: {
         root.retainedWindowHeight = root.requestedWindowHeight;
+        autoHideVisible = !autoHideEnabled;
         // Created mid-dictation (shell restart, new screen).
         if (root.dictationShowing)
             islandContainer.showDictationCapsule();
@@ -397,12 +398,16 @@ PanelWindow {
     readonly property bool autoHideRuntimeEnabled: !shellRootController
         || shellRootController.islandAutoHideRuntimeEnabled === undefined
         || !!shellRootController.islandAutoHideRuntimeEnabled
-    readonly property bool autoHideEnabled: userConfig.islandAutoHideMode === "always" && autoHideRuntimeEnabled
+    // "When covered" with a compositor that tells: auto-hide only while a window covers the island.
+    readonly property bool smartAutoHide: coverWatch.active && coverWatch.available
+    readonly property bool autoHideEnabled: autoHideRuntimeEnabled
+        && (userConfig.islandAutoHideMode === "always" || smartAutoHide && coverWatch.covered)
     readonly property bool autoHideRestingState: islandContainer.islandState === "normal"
     // With islandAutoHideKeepActivities, the music or battery section keeps the island revealed.
-    readonly property bool restingActivityPinned: userConfig.islandAutoHideKeepActivities
-        && islandContainer.islandState === "normal"
+    readonly property bool activitiesKeepIsland: userConfig.islandAutoHideMode === "always"
+        && userConfig.islandAutoHideKeepActivities
         && (islandContainer.restingMusicVisible || islandContainer.restingBatteryVisible)
+    readonly property bool restingActivityPinned: activitiesKeepIsland && islandContainer.islandState === "normal"
     // A connectivity popup keeps the island up while open, not while it fades out after closing.
     readonly property bool autoHideCanHideNow: autoHideEnabled
         && !restingActivityPinned
@@ -418,12 +423,16 @@ PanelWindow {
     readonly property bool autoHideSuppressesTransientReveal: (autoHideEnabled || autoHideForcedHidden)
         && !autoHideTargetVisible
     property real autoHideProgress: autoHideTargetVisible ? 1 : 0
-    readonly property bool exclusiveZoneTargetActive: (!autoHideEnabled && autoHideTargetVisible)
-        || (autoHideRevealSource === "edge" && autoHideTargetVisible)
-        || (islandContainer.notificationLayerVisible && !islandContainer.transientSlideOut)
+    // Never with smart auto-hide: windows kept out of the island's strip would never cover it.
+    readonly property bool exclusiveZoneTargetActive: !smartAutoHide
+        && ((!autoHideEnabled && autoHideTargetVisible)
+            || (autoHideRevealSource === "edge" && autoHideTargetVisible)
+            || (islandContainer.notificationLayerVisible && !islandContainer.transientSlideOut))
+    onSmartAutoHideChanged: autoHideRevealSource = "none"
     property real exclusiveZoneProgress: exclusiveZoneTargetActive ? 1 : 0
     readonly property real autoHideRevealWidth: autoHideEnabled ? Math.min(root.width, 2 * Math.max(userConfig.islandWidth + 120, 240)) : 0
-    readonly property real autoHideRevealHeight: autoHideEnabled ? 10 : 0
+    // Over a covering window's title bar or tabs when smart; the pointer stops at the edge anyway.
+    readonly property real autoHideRevealHeight: autoHideEnabled ? (smartAutoHide ? 2 : 10) : 0
     readonly property real autoHideRevealY: root.edgeY(0, autoHideRevealHeight)
     readonly property real autoHideRevealX: Math.max(
         0,
@@ -543,7 +552,6 @@ PanelWindow {
             return;
 
         autoHideHideTimer.stop();
-        autoHideForcedHidden = false;
         autoHideRevealSource = "none";
         autoHideVisible = false;
     }
@@ -556,8 +564,7 @@ PanelWindow {
             && (ignorePointer || !pointerInsideAtRest())
             && !root.connectivityPromptActive
             && !root.anyConnectivityDetailOpen
-            && !(userConfig.islandAutoHideKeepActivities
-                && (islandContainer.restingMusicVisible || islandContainer.restingBatteryVisible));
+            && !activitiesKeepIsland;
     }
 
     // The pointer over the reveal strip or over the capsule as it rests, or a file drag on the
@@ -599,9 +606,12 @@ PanelWindow {
         showAutoHiddenIsland("manual");
     }
 
-    // An explicit hide request wins over the pointer resting on the island.
+    // An explicit hide request wins over the pointer resting on the island, and holds while
+    // smart auto-hide follows windows.
     function hideIslandWindow() {
         hideAutoHiddenIsland(autoHideEnabled && autoHideCanHideNow);
+        if (!autoHideTargetVisible)
+            autoHideForcedHidden = true;
     }
 
     function toggleIslandWindow() {
@@ -923,16 +933,24 @@ PanelWindow {
             scheduleAutoHide();
     }
     onAutoHideEnabledChanged: {
-        if (autoHideEnabled)
-            scheduleAutoHide();
-        else
-            showAutoHiddenIsland("manual");
-    }
-    onAutoHideCanHideNowChanged: {
-        if (autoHideCanHideNow)
-            scheduleAutoHide();
-        else
+        if (autoHideEnabled) {
+            if (!smartAutoHide)
+                scheduleAutoHide();
+        } else if (!autoHideForcedHidden) {
             showAutoHiddenIsland("state");
+        }
+    }
+    // Covered, the island goes at once. Not from onAutoHideEnabledChanged, which runs before
+    // autoHideCanHideNow follows.
+    onAutoHideCanHideNowChanged: {
+        if (autoHideCanHideNow) {
+            if (smartAutoHide)
+                hideAutoHiddenIsland(false);
+            else
+                scheduleAutoHide();
+        } else if (autoHideEnabled) {
+            showAutoHiddenIsland("state");
+        }
     }
 
     Timer {
@@ -961,6 +979,30 @@ PanelWindow {
         interval: Math.max(100, Math.min(10000, userConfig.islandAutoHideDelayMs))
         repeat: false
         onTriggered: root.hideAutoHiddenIsland(false)
+    }
+
+    // The resting capsule at its widest with music, and the bubbles beside it, in the output's
+    // logical pixels. Another bar's reserved space moves this window, but not the area.
+    readonly property rect coverArea: {
+        const anchor = root.width * userConfig.islandPositionX / 100;
+        const left = (islandContainer.restingMusicVisible ? restingLayer.widestLeftSectionWidth : 0)
+            + (FileShelf.count > 0 ? 44 : 0);
+        const bubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)
+            + (userConfig.privacyMicBubbleEnabled && root.micActive ? 1 : 0)
+            + (islandContainer.timerActive ? 1 : 0);
+        const right = restingLayer.rightSectionWidth + 44 * bubbles;
+        const height = userConfig.islandHeight;
+        const outputHeight = root.screen ? root.screen.height : root.height;
+        return Qt.rect(anchor - restingLayer.centerSectionWidth / 2 - left,
+            root.atBottom ? outputHeight - userConfig.islandTopMargin - height : userConfig.islandTopMargin,
+            left + restingLayer.centerSectionWidth + right, height);
+    }
+
+    CoverWatch {
+        id: coverWatch
+        output: root.screenOutputName
+        area: root.coverArea
+        active: userConfig.islandAutoHideMode === "smart" && root.autoHideRuntimeEnabled
     }
 
     function focusExpandedPlayer() {

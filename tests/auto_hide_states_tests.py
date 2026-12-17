@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Drive the island's auto-hide through cover changes, with a stand-in for CoverWatch.
+
+Requires a running Wayland session and Quickshell; shows no window. Run after building:
+    python3 tests/auto_hide_states_tests.py build
+"""
+
+import json
+import os
+from pathlib import Path
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+
+CASES = [
+    ("smart", {"islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
+    ("covered-at-start", {}, {"COVER_SOURCE": "1", "COVERED_AT_START": "1"}),
+    ("no-source", {}, {}),
+    ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
+    ("never", {"islandAutoHideEnabled": False}, {"COVER_SOURCE": "1"}),
+]
+
+
+def fixture(root, directory):
+    fixture = directory / "fixture"
+    shutil.copytree(root / "qml", fixture / "qml")
+    for name in ("FakeCoverWatch.qml", "auto_hide_states.js"):
+        shutil.copy2(root / "tests" / name, fixture)
+    shutil.copy2(root / "tests/auto_hide_states.qml", fixture / "shell.qml")
+    island = (root / "DynamicIslandWindow.qml").read_text()
+    for old, new in (
+        ("    CoverWatch {\n        id: coverWatch\n",
+         "    FakeCoverWatch {\n        id: coverWatch\n        container: islandContainer\n"),
+        ("readonly property bool autoHidePointerInside: root.pointerOverIsland()",
+         "readonly property bool autoHidePointerInside: coverWatch.pointerInside || root.pointerOverIsland()"),
+    ):
+        assert island.count(old) == 1, old
+        island = island.replace(old, new)
+    (fixture / "DynamicIslandWindow.qml").write_text(island)
+    return fixture
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    build = Path(sys.argv[1]).resolve()
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        raise SystemExit("This integration test requires a Wayland session.")
+    with tempfile.TemporaryDirectory(prefix="flotsam-auto-hide-test-") as work:
+        directory = Path(work)
+        shell = fixture(root, directory)
+        # No service directories: tests must not start desktop daemons.
+        bus_config = directory / "bus.conf"
+        bus_config.write_text("""<busconfig>
+            <type>session</type><listen>unix:tmpdir=/tmp</listen><auth>EXTERNAL</auth>
+            <policy context="default">
+                <allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/>
+            </policy>
+        </busconfig>""")
+        bus = subprocess.Popen(
+            ["dbus-daemon", "--nofork", "--print-address=1", f"--config-file={bus_config}"],
+            stdout=subprocess.PIPE, text=True,
+        )
+        try:
+            if not select.select([bus.stdout], [], [], 3)[0]:
+                raise RuntimeError("Private D-Bus did not start")
+            run_cases(shell, directory, build, bus.stdout.readline().strip())
+        finally:
+            bus.terminate()
+            bus.wait(timeout=3)
+
+
+def run_cases(shell, directory, build, bus):
+    settings = directory / "config" / "flotsam"
+    settings.mkdir(parents=True)
+    failures = []
+    for scenario, config, extra in CASES:
+        (settings / "userconfig.json").write_text(json.dumps({"islandAutoHideDelayMs": 300, **config}))
+        env = os.environ.copy()
+        env.update(
+            AUTOHIDE_CASE=scenario, QT_QPA_PLATFORM="wayland", QML_IMPORT_PATH=str(build),
+            XDG_CONFIG_HOME=str(directory / "config"), XDG_CACHE_HOME=str(directory / "cache"),
+            XDG_STATE_HOME=str(directory / "state"), QT_QUICK_CONTROLS_STYLE="Basic",
+            DBUS_SESSION_BUS_ADDRESS=bus, DBUS_SYSTEM_BUS_ADDRESS=bus, FLOTSAM_WIFI_TEST_ISOLATED="1", **extra,
+        )
+        result = subprocess.run(
+            ["quickshell", "--no-color", "-p", str(shell)], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30,
+        )
+        log = result.stdout
+        errors = [line for line in log.splitlines() if any(
+            pattern in line for pattern in (" ERROR:", "TypeError:", "ReferenceError:", "AUTOHIDE_TEST_FAIL"))]
+        passed = next((line for line in log.splitlines() if "AUTOHIDE_TEST_PASS" in line), None)
+        if result.returncode or not passed or errors:
+            failures.append(f"--- {scenario}\n" + "\n".join(errors or log.splitlines()[-30:]))
+        else:
+            print(passed.split("AUTOHIDE_TEST_PASS ")[1])
+    if failures:
+        raise SystemExit("\n".join(failures))
+
+
+if __name__ == "__main__":
+    main()

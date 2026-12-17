@@ -1,0 +1,166 @@
+import QtQuick
+import Quickshell
+import "auto_hide_states.js" as Registry
+
+// Run by auto_hide_states_tests.py with islandAutoHideDelayMs 300.
+ShellRoot {
+    id: test
+    readonly property string scenario: Quickshell.env("AUTOHIDE_CASE")
+    property int checks: 0
+    property int zoneAtStart: -1
+    property real progressAtStart: -1
+    property int progressChanges: 0
+    property int step: 0
+    property bool failed: false
+
+    function watch() {
+        return Registry.watches[0];
+    }
+
+    function shown() {
+        return island.autoHideTargetVisible;
+    }
+
+    function check(value, message) {
+        if (!value) {
+            console.error("AUTOHIDE_TEST_FAIL " + scenario + ": " + message);
+            failed = true;
+            Qt.quit();
+            return;
+        }
+        checks++;
+    }
+
+    function cover(covered) {
+        watch().covered = covered;
+    }
+
+    function notify(timeoutMs) {
+        island.presentNotificationRecord({ id: 7, appName: "Test", summary: "Hello", body: "", expireTimeoutMs: timeoutMs }, "popup");
+    }
+
+    // Each step runs the given time after the one before.
+    readonly property var scenarios: ({
+        "smart": [
+            [300, () => {
+                check(shown() && zoneAtStart === 0 && !island.exclusiveZoneTargetActive, "uncovered: shown, no reserved space");
+                check(island.autoHideRevealHeight === 0, "uncovered: no reveal strip");
+                watch().pointerInside = true;
+                cover(true);
+            }],
+            [500, () => { check(shown(), "covered with the pointer on it: stays"); watch().pointerInside = false; }],
+            [100, () => check(shown(), "pointer gone: waits for the delay")],
+            [350, () => { check(!shown(), "pointer gone: hides after the delay"); cover(false); }],
+            [50, () => { check(shown(), "uncovered: back"); cover(true); }],
+            [50, () => {
+                check(!shown(), "covered: hides at once, not after the delay");
+                check(island.autoHideRevealHeight === 2, "covered: a 2 px reveal strip");
+            }],
+            [250, () => { check(island.autoHideProgress === 0, "covered: slid out"); cover(false); }],
+            [50, () => { check(shown(), "uncovered: back"); island.hideIslandWindow(); }],
+            [50, () => { check(!shown(), "hidden by IPC"); cover(true); }],
+            [50, () => { check(!shown(), "hidden by IPC, covered"); cover(false); }],
+            [50, () => { check(!shown(), "a hide by IPC holds after uncovering"); cover(true); island.showIslandWindow(); }],
+            [50, () => { check(shown(), "covered: shown by IPC"); island.hideIslandWindow(); }],
+            [50, () => { check(!shown(), "covered: hidden by IPC"); cover(false); }],
+            [50, () => { check(!shown(), "a hide by IPC while covered holds after uncovering"); island.showIslandWindow(); }],
+            [50, () => { check(shown(), "shown by IPC"); watch().pointerInside = true; cover(true); }],
+            [50, () => { watch().pointerInside = false; }],
+            [100, () => cover(false)],
+            [450, () => {
+                check(shown(), "a hide timer started while covered does not fire after uncovering");
+                cover(true);
+            }],
+            [50, () => { check(!shown(), "covered"); island.toggleControlCenterWindow(); }],
+            [300, () => {
+                check(shown(), "covered: the control center shows");
+                check(!island.exclusiveZoneTargetActive, "covered: the control center reserves no space");
+                island.toggleControlCenterWindow();
+            }],
+            [450, () => { check(!shown(), "covered: closing the control center slides the island away"); cover(false); }],
+            [50, () => island.toggleControlCenterWindow()],
+            [300, () => { check(shown(), "uncovered: the control center shows"); cover(true); }],
+            [300, () => { check(shown(), "covered while open: stays"); island.toggleControlCenterWindow(); }],
+            [450, () => { check(!shown(), "covered: closing slides the island away"); notify(500); }],
+            [150, () => {
+                check(shown(), "covered: a notification shows");
+                check(!island.exclusiveZoneTargetActive, "covered: a notification reserves no space");
+            }],
+            [900, () => { check(!shown(), "covered: the notification slides away"); cover(false); }],
+            [50, () => notify(500)],
+            [150, () => check(shown() && !island.exclusiveZoneTargetActive, "uncovered: a notification reserves no space")],
+            [900, () => {
+                check(shown(), "uncovered: the island stays after the notification");
+                watch().container.restingMusicVisible = true;
+                cover(true);
+            }],
+            [100, () => check(!shown(), "covered: music does not keep the island, even with keep-activities")],
+        ],
+        "covered-at-start": [
+            [400, () => {
+                check(!shown() && progressAtStart === 0 && progressChanges === 0, "covered at start: hidden from the first frame");
+                check(zoneAtStart === 0, "covered at start: no reserved space");
+                cover(false);
+            }],
+            [50, () => check(shown(), "uncovered: shown")],
+        ],
+        "no-source": [
+            [300, () => {
+                check(shown() && zoneAtStart > 0 && zoneAtStart === island.baseExclusiveZone, "no source: shown with reserved space");
+                cover(true);
+            }],
+            [400, () => check(shown() && island.exclusiveZoneTargetActive && island.autoHideRevealHeight === 0,
+                "no source: covering changes nothing")],
+        ],
+        "always": [
+            [300, () => {
+                check(!watch().active, "always: no cover watch");
+                check(!shown(), "always: hidden at start");
+                watch().container.restingMusicVisible = true;
+            }],
+            [100, () => {
+                check(shown(), "always: music keeps the island with keep-activities");
+                watch().container.restingMusicVisible = false;
+            }],
+            [500, () => check(!shown(), "always: hides after the music")],
+        ],
+        "never": [
+            [300, () => {
+                check(!watch().active, "never: no cover watch");
+                check(shown() && zoneAtStart > 0, "never: shown with reserved space");
+            }],
+        ],
+    })
+
+    DynamicIslandWindow {
+        id: island
+        screen: Quickshell.screens[0]
+        // An unmapped layer window otherwise has no configured output width.
+        implicitWidth: 1280
+        visible: false
+        Component.onCompleted: {
+            test.zoneAtStart = exclusiveZone;
+            test.progressAtStart = autoHideProgress;
+        }
+        onAutoHideProgressChanged: test.progressChanges++
+    }
+
+    Timer {
+        running: true
+        interval: test.scenarios[test.scenario][0][0]
+        onTriggered: {
+            const steps = test.scenarios[test.scenario];
+            steps[test.step][1]();
+            if (test.failed)
+                return;
+            test.step++;
+            if (test.step === steps.length) {
+                console.info("AUTOHIDE_TEST_PASS " + test.scenario + " " + test.checks);
+                Qt.quit();
+                return;
+            }
+            interval = steps[test.step][0];
+            restart();
+        }
+    }
+}

@@ -45,6 +45,7 @@ Item {
     readonly property real centerSectionWidth: Math.max(minimumCenterWidth, Math.ceil(timeMetrics.advanceWidth) + edgePadding * 2)
     readonly property real musicContentWidth: coverSize + innerSpacing + musicTitle.width + innerSpacing + cavaBars.implicitWidth
     readonly property real leftSectionWidth: musicVisible ? edgePadding + musicContentWidth : 0
+    readonly property real widestLeftSectionWidth: edgePadding + coverSize + innerSpacing * 2 + musicTextMaxWidth + cavaBars.implicitWidth
     readonly property real bellSlotWidth: unreadVisible ? bellWidth + (batteryVisible ? innerSpacing : 0) : 0
     readonly property real rightContentWidth: bellSlotWidth + (batteryVisible ? battery.implicitWidth : 0)
     readonly property real rightSectionWidth: rightContentWidth > 0 ? rightContentWidth + edgePadding : 0

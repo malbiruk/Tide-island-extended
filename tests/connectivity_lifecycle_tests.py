@@ -46,6 +46,8 @@ def main():
                 QML_IMPORT_PATH=str(build), XDG_CONFIG_HOME=str(directory / "config"),
                 XDG_CACHE_HOME=str(directory / "cache"), XDG_STATE_HOME=str(directory / "state"),
                 QT_QUICK_CONTROLS_STYLE="Basic",
+                # Not the session's own driftwm, which the island asks about windows.
+                DRIFTWM_SOCKET=str(directory / "no-driftwm.sock"),
             )
             settings = directory / "config" / "flotsam"
             settings.mkdir(parents=True)
