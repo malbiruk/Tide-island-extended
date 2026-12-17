@@ -226,4 +226,12 @@ uninstall_output="$(TIDE_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh"
 grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
 rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/dnf" "$TIDE_INSTALLER_STATE_DIR/installed-build-deps.txt"
 
+# Uninstall keeps the records of a Quickshell build it keeps, so a later install knows it is its own.
+touch "$TIDE_INSTALLER_STATE_DIR/quickshell-install-manifest.txt" "$TIDE_INSTALLER_STATE_DIR/quickshell-source-build.txt"
+uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall --yes)"
+refute "quickshell-source-build.txt" "$uninstall_output"
+uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
+grep -Fq -- "quickshell-source-build.txt" <<< "$uninstall_output"
+rm -r "$TIDE_INSTALLER_STATE_DIR"
+
 printf 'Installer tests passed.\n'

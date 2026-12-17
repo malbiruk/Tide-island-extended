@@ -1204,7 +1204,8 @@ uninstall_tide_island() {
 
   clean_installer_directories
 
-  run sudo rm -f -- "$QUICKSHELL_BUILD_INFO" "$STATE_DIR"/*.txt 2>/dev/null || true
+  # Quickshell's records stay with a kept Quickshell build.
+  run sudo rm -f -- "$STATE_DIR"/install*.txt 2>/dev/null || true
   run sudo rmdir --ignore-fail-on-non-empty "$STATE_DIR" 2>/dev/null || true
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
   log "Tide Island uninstallation complete."
