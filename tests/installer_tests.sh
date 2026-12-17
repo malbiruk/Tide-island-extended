@@ -455,6 +455,15 @@ clean_up() {
 grep -Fxq -- "apt-get remove -y qt6-base-dev" <<< "$(clean_up apt qt6-base-dev qt6-wayland libqt6svg6)"
 grep -Fxq -- "pacman -Ru --noconfirm cli11" <<< "$(clean_up arch cli11 jemalloc)"
 grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
+# Right after an install the clean-up removes them also when rpm and apt name a package that needs
+# them: one that came in with them.
+# shellcheck disable=SC2016
+fake rpm 'case "$1 $2" in "-e --test") printf "error: Failed dependencies:\n\t%s is needed by (installed) cmake-data-3.31-1.fc43.noarch\n" "$3" >&2; exit 1 ;; "-q --qf") echo cmake-data ;; esac'
+grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
+fake apt-get "case \"\$*\" in \"-s remove\"*) echo 'Remv cmake-data [3.31]' ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
+grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
+fake rpm
+fake apt-get "[ \"\$1\" = -s ] || echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
 printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"

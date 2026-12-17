@@ -350,7 +350,8 @@ record_installed_packages() {
 }
 
 # The packages nothing else installed needs: apt-get and dnf remove would take along what needs
-# them. (pacman -Ru keeps those itself.)
+# them. (pacman -Ru keeps those itself.) Only for --uninstall: right after an install, what needs a
+# build package came in with it.
 packages_nothing_else_needs() {
   local -A removable=() dependents=()
   local pkg dependent changed=1 kept=()
@@ -390,7 +391,6 @@ packages_nothing_else_needs() {
 
 remove_distribution_packages() {
   local pkgs=("$@")
-  [[ "$DISTRO_FAMILY" == "arch" ]] || mapfile -t pkgs < <(packages_nothing_else_needs "$@")
   ((${#pkgs[@]} > 0)) || return 0
 
   case "$DISTRO_FAMILY" in
@@ -1380,6 +1380,7 @@ uninstall_flotsam() {
       fi
       if ((remove_b)); then
         log "Uninstalling build dependencies"
+        mapfile -t build_pkgs < <(packages_nothing_else_needs "${build_pkgs[@]}")
         remove_build_packages "${build_pkgs[@]}"
         run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
       fi
@@ -1393,6 +1394,7 @@ uninstall_flotsam() {
     if ((${#runtime_pkgs[@]} > 0)); then
       if ((REMOVE_DEPS)); then
         log "Uninstalling core runtime dependencies"
+        mapfile -t runtime_pkgs < <(packages_nothing_else_needs "${runtime_pkgs[@]}")
         remove_distribution_packages "${runtime_pkgs[@]}"
         run sudo rm -f -- "$INSTALLED_RUNTIME_DEPS"
       else
