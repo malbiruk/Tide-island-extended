@@ -224,6 +224,16 @@ fake rpm 'exit 1'
 fake dnf 'case "$*" in *mark*) exit 2 ;; esac'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
+rm -r "$FLOTSAM_INSTALLER_STATE_DIR"
+# The runtime packages that came in as dependencies (Tide Island's Qt libraries) become the user's
+# there: Flotsam's, to remove with it. Not those the user installed.
+# shellcheck disable=SC2016
+fake rpm 'case "$2" in qt6-qtdeclarative|polkit) exit 0 ;; *) exit 1 ;; esac'
+fake dnf "case \"\$*\" in *repoquery*) printf 'qt6-qtdeclarative Dependency\npolkit User\n' ;; esac"
+# shellcheck disable=SC2016
+bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
+grep -Fxq qt6-qtdeclarative "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+refute polkit "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")"
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR"
 fake dnf
 
@@ -720,12 +730,16 @@ fake rpm 'needs() {
 case "$1 $2 $3" in
   "-e --test cava") needs cava visualizer-1.0-1.fc43.x86_64 ;;
   "-e --test psmisc") needs psmisc cava-0.10.4-1.fc43.x86_64 ;;
+  "-e --test qt6-qtdeclarative") [ -z "${KDECONNECT:-}" ] || needs qt6-qtdeclarative kdeconnectd-25.08-1.fc43.x86_64 ;;
   "-q --qf %{NAME}\\n") echo "$4" | sed "s/-[0-9].*//" ;;
 esac'
 uninstall_output="$(LC_ALL='' LANG=de_DE.UTF-8 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 brightnessctl" <<< "$uninstall_output"
 # It says how to remove the rest: the libraries, and what came with the packages.
 [[ "$(tail -n 2 <<< "$uninstall_output")" == $'  sudo dnf remove qt6-qtdeclarative\n  sudo dnf autoremove' ]]
+# Not a library that a program the user installed needs: it may have been there before Flotsam.
+uninstall_output="$(KDECONNECT=1 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
+refute "dnf remove qt6" "$uninstall_output"
 printf 'libqt6svg6\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 fake apt-get 'case "$*" in
   "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;

@@ -740,10 +740,13 @@ dnf_install_dependencies() {
     fi
   done
 
+  # Those that came in as dependencies become the user's below, so Flotsam's to remove.
+  local dependencies
+  dependencies=" $(auto_installed_packages | tr '\n' ' ') "
   for package in "${runtime_packages[@]}"; do
     if is_package_available "$package"; then
       available+=("$package")
-      if ! is_package_installed "$package"; then
+      if ! is_package_installed "$package" || [[ "$dependencies" == *" $package "* ]]; then
         new_runtime+=("$package")
       fi
     else
@@ -1555,13 +1558,17 @@ uninstall_flotsam() {
 
   clean_installer_directories
 
-  local libraries=()
+  local libraries=() named=() library
   mapfile -t libraries < <(still_installed "$INSTALLED_RUNTIME_DEPS" : | grep -xF -f <(distribution_runtime_libraries) || true)
+  # Named only where that takes along no program the user installed: some were there before.
+  ((!REMOVE_DEPS || ${#libraries[@]} == 0)) || mapfile -t named < <(packages_nothing_else_needs "${libraries[@]}")
   # What is still installed stays in the records, also after a removal that failed.
   mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
   mapfile -t runtime_pkgs < <(still_installed "$INSTALLED_RUNTIME_DEPS" distribution_runtime_libraries)
   # For a later --remove-deps, which names them.
-  ((REMOVE_DEPS)) || runtime_pkgs+=("${libraries[@]}")
+  for library in "${libraries[@]}"; do
+    [[ " ${named[*]} " == *" $library "* ]] || runtime_pkgs+=("$library")
+  done
   # Quickshell's records stay with a kept Quickshell build.
   run sudo rm -f -- "$STATE_DIR"/install*.txt 2>/dev/null || true
   record_installed_packages build "${build_pkgs[@]}"
@@ -1570,7 +1577,7 @@ uninstall_flotsam() {
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
   log "Flotsam uninstallation complete."
   printf 'Note: Your user configuration in %s has been preserved.\n' "${XDG_CONFIG_HOME:-$HOME/.config}/flotsam"
-  ((!REMOVE_DEPS)) || print_leftover_packages "${libraries[@]}"
+  ((!REMOVE_DEPS)) || print_leftover_packages "${named[@]}"
 }
 
 main() {
