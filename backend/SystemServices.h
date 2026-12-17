@@ -251,6 +251,7 @@ private:
     int m_lastCommandId = 0;
     bool m_cavaMissingWarned = false;
     int m_tlpCommandGeneration = 0;
+    int m_tlpCanceledGeneration = 0;
     bool m_configAppLaunchRequested = false;
 
     bool m_brightnessRequestActive = false;

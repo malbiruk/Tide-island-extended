@@ -1635,8 +1635,13 @@ void SystemServices::setPowerProfileMode(const QString &driver, const QString &m
         // No timeout for pkexec: it waits for the user to authenticate.
         m_tlpSetter = startCommand(program, arguments, program == QLatin1String("pkexec") ? 0 : 10000,
             [this, program, commandGeneration, driver](const CommandResult &result) {
-                if (commandGeneration != m_tlpCommandGeneration)
+                if (commandGeneration != m_tlpCommandGeneration) {
+                    // Canceled, and nothing started since: pkexec may already run tlp as root, which
+                    // the kill cannot stop, so the mode is read once the command really ended.
+                    if (m_tlpCommandGeneration == m_tlpCanceledGeneration)
+                        requestPowerProfileState(driver);
                     return;
+                }
 
                 m_tlpSetter = nullptr;
                 const QString output = trimCommandOutput(result.stdoutData, result.stderrData);
@@ -1655,7 +1660,7 @@ void SystemServices::setTlpMode(const QString &mode) {
 
 void SystemServices::cancelTlpApply() {
     if (!m_tlpSetter) return;
-    ++m_tlpCommandGeneration;
+    m_tlpCanceledGeneration = ++m_tlpCommandGeneration;
     m_tlpSetter->kill();
     m_tlpSetter = nullptr;
 }
@@ -1663,15 +1668,6 @@ void SystemServices::cancelTlpApply() {
 bool SystemServices::cancelPowerProfileApply() {
     const bool tlpRunning = m_tlpSetter != nullptr;
     cancelTlpApply();
-    // pkexec may already run tlp as root, which the kill cannot stop: the mode is read again once
-    // tlp would be done, unless another change started meanwhile.
-    if (tlpRunning) {
-        const int generation = m_tlpCommandGeneration;
-        QTimer::singleShot(3000, this, [this, generation] {
-            if (generation == m_tlpCommandGeneration)
-                requestPowerProfileState(QStringLiteral("tlp"));
-        });
-    }
     return tlpRunning;
 }
 

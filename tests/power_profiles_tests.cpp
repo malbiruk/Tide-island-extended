@@ -246,12 +246,13 @@ private slots:
         QCOMPARE(args.readAll().trimmed(), QByteArray("performance"));
     }
 
-    // Once pkexec runs tlp as root, canceling cannot stop it: the mode it set shows up anyway.
-    void aCanceledTlpChangeIsReadAgain() {
+    // Once pkexec runs tlp as root, canceling cannot stop it: the mode is read when the command
+    // really ends, and what it set shows.
+    void aCanceledTlpChangeIsReadWhenItEnds() {
         installTlp();
         writeScript(QStringLiteral("tlp-stat"), R"(read -r mode < "$0.mode" 2>/dev/null || mode=power-saver; echo "TLP profile = $mode")");
-        // Goes on after a kill, like a tlp that runs as root. (PATH has only the fakes.)
-        writeScript(QStringLiteral("tlp"), R"((/bin/sleep 0.5; echo "$1" > "$0-stat.mode") & : > "$0.started"; wait)");
+        // Has changed the mode when the cancel comes. (PATH has only the fakes.)
+        writeScript(QStringLiteral("tlp"), R"(echo "$1" > "$0-stat.mode"; : > "$0.started"; exec /bin/sleep 10)");
         writeScript(QStringLiteral("pkexec"), R"(exec "$@")");
         writeConfig(R"({"tlpPermissionMode": "ask"})");
         const auto removeFiles = qScopeGuard([this] {
@@ -266,7 +267,7 @@ private slots:
         QTRY_VERIFY(QFile::exists(m_bin.filePath(QStringLiteral("tlp.started"))));
         QVERIFY(services.cancelPowerProfileApply());
         QTRY_COMPARE_WITH_TIMEOUT(ready.isEmpty() ? QString() : ready.last().value(1).toString(),
-                                  QStringLiteral("performance"), 6000);
+                                  QStringLiteral("performance"), 1500);
     }
 };
 
