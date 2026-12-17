@@ -511,8 +511,8 @@ PanelWindow {
         if (islandContainer.transientSlideOut)
             islandContainer.finishTransientSlideOut();
         setAutoHideRevealSource(source);
-        // With When covered, a hide by IPC outlasts a panel, as without auto-hide.
-        if (source !== "state" || !smartAutoHide)
+        // With When covered, a hide by IPC outlasts a panel and the pointer on it, as without auto-hide.
+        if (!smartAutoHide || ["edge", "manual", "drag"].indexOf(source) !== -1)
             autoHideForcedHidden = false;
         if (!autoHideEnabled) {
             autoHideHideTimer.stop();

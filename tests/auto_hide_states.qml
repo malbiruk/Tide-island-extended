@@ -37,6 +37,13 @@ ShellRoot {
         watch().covered = covered;
     }
 
+    // As the pointer entering the capsule.
+    function hover() {
+        const find = item => item.suppressNextClick !== undefined ? item
+            : Array.from(item.children).reduce((found, child) => found || find(child), null);
+        find(watch().container).entered();
+    }
+
     function notify(timeoutMs) {
         island.presentNotificationRecord({ id: 7, appName: "Test", summary: "Hello", body: "", expireTimeoutMs: timeoutMs }, "popup");
     }
@@ -107,9 +114,13 @@ ShellRoot {
                 island.hideIslandWindow();
                 island.toggleControlCenterWindow();
             }],
-            [300, () => { check(shown(), "covered, hidden by IPC: the control center shows"); island.toggleControlCenterWindow(); }],
+            [300, () => {
+                check(shown(), "covered, hidden by IPC: the control center shows");
+                hover();
+                island.toggleControlCenterWindow();
+            }],
             [450, () => { check(!shown(), "covered: closing slides the island away"); cover(false); }],
-            [50, () => check(!shown(), "a hide by IPC while covered holds after a panel and uncovering")],
+            [50, () => check(!shown(), "a hide by IPC while covered holds after a hovered panel and uncovering")],
         ],
         "covered-at-start": [
             [400, () => {
