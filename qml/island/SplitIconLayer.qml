@@ -27,6 +27,7 @@ Item {
         width: parent.width
         anchors.verticalCenter: parent.verticalCenter
         text: iconText
+        textFormat: Text.PlainText
         color: StyleTokens.textPrimary
         font.pixelSize: userConfig.iconFontSize
         font.family: iconFontFamily

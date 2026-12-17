@@ -528,6 +528,7 @@ FocusScope {
                         : (root.totalCount > listModel.count
                             ? (listModel.count + " of " + root.totalCount)
                             : (listModel.count + " items"))
+                    textFormat: Text.PlainText
                     color: StyleTokens.textDim
                     font.family: root.textFontFamily
                     font.pixelSize: 11
@@ -903,6 +904,7 @@ FocusScope {
                                 text: previewArea.currentEntry
                                     ? root.formatImageLabel(previewArea.currentEntry.label)
                                     : "Image"
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textPrimaryBright
                                 font.family: root.textFontFamily
                                 font.pixelSize: 11
@@ -1251,6 +1253,7 @@ FocusScope {
                                 text: (rowDelegate.model.imagePath !== "" || rowDelegate.clipType === "image")
                                     ? root.formatImageLabel(rowDelegate.model.label)
                                     : rowDelegate.model.label
+                                textFormat: Text.PlainText
                                 color: rowDelegate.isSelected ? StyleTokens.textPrimaryBright : StyleTokens.textPrimary
                                 font.family: root.textFontFamily
                                 font.pixelSize: 12
@@ -1263,6 +1266,7 @@ FocusScope {
                             Text {
                                 width: parent.width
                                 text: root.getClipMeta(rowDelegate.model)
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textDim
                                 font.family: root.textFontFamily
                                 font.pixelSize: 10
@@ -1423,6 +1427,7 @@ FocusScope {
                         text: !root.cliphistAvailable
                             ? "cliphist or wl-clipboard not found"
                             : (root.searchQuery !== "" ? "No matching clips" : "Clipboard is empty")
+                        textFormat: Text.PlainText
                         color: StyleTokens.textPrimaryBright
                         font.family: root.textFontFamily
                         font.pixelSize: 13
@@ -1434,6 +1439,7 @@ FocusScope {
                         text: !root.cliphistAvailable
                             ? "Install cliphist and wl-clipboard to enable clipboard history"
                             : (root.searchQuery !== "" ? "Try a different search keyword" : "Items you copy will automatically appear here")
+                        textFormat: Text.PlainText
                         color: StyleTokens.textDim
                         font.family: root.textFontFamily
                         font.pixelSize: 11

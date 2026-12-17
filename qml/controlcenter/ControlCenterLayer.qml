@@ -1704,6 +1704,7 @@ Item {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: currentTime
+                    textFormat: Text.PlainText
                     color: timeMouse.containsMouse ? StyleTokens.accent : StyleTokens.textPrimaryBright
                     font.pixelSize: 19
                     font.family: heroFontFamily
@@ -1727,6 +1728,7 @@ Item {
                     anchors.leftMargin: 10
                     anchors.baseline: timeLabel.baseline
                     text: currentDateLabel
+                    textFormat: Text.PlainText
                     color: dateMouse.containsMouse ? StyleTokens.textPrimaryBright : textSecondary
                     font.pixelSize: 12
                     font.family: textFontFamily
@@ -1771,6 +1773,7 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: weatherService ? weatherService.tempString : ""
+                            textFormat: Text.PlainText
                             color: StyleTokens.textPrimary
                             font.pixelSize: 11
                             font.family: controlCenter.textFontFamily
@@ -1811,6 +1814,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: headerButton.modelData.glyph
+                            textFormat: Text.PlainText
                             color: StyleTokens.textPrimary
                             font.pixelSize: 13
                             font.family: controlCenter.iconFontFamily
@@ -1929,6 +1933,7 @@ Item {
                         anchors.top: parent.top
                         anchors.topMargin: 12
                         text: wifiGlyph
+                        textFormat: Text.PlainText
                         color: wifiEnabled ? cardAccent : StyleTokens.textDisabled
                         font.pixelSize: 18
                         font.family: iconFontFamily
@@ -2004,6 +2009,7 @@ Item {
                             anchors.rightMargin: 8
                             anchors.bottom: parent.bottom
                             text: wifiStatusText
+                            textFormat: Text.PlainText
                             color: StyleTokens.textMuted
                             font.pixelSize: 10
                             font.family: textFontFamily
@@ -2060,6 +2066,7 @@ Item {
                         anchors.top: parent.top
                         anchors.topMargin: 12
                         text: bluetoothGlyph
+                        textFormat: Text.PlainText
                         color: bluetoothEnabled ? cardAccent : StyleTokens.textDisabled
                         font.pixelSize: 18
                         font.family: iconFontFamily
@@ -2135,6 +2142,7 @@ Item {
                             anchors.rightMargin: 8
                             anchors.bottom: parent.bottom
                             text: bluetoothStatusText
+                            textFormat: Text.PlainText
                             color: StyleTokens.textMuted
                             font.pixelSize: 10
                             font.family: textFontFamily
@@ -2395,6 +2403,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: modelData.glyph
+                        textFormat: Text.PlainText
                         color: powerMouse.containsMouse ? StyleTokens.accent : StyleTokens.textPrimary
                         font.pixelSize: 38
                         font.family: controlCenter.iconFontFamily

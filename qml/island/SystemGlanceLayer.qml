@@ -114,6 +114,7 @@ FocusScope {
                         text: (SystemGlance.userName && SystemGlance.userName.length > 0)
                             ? SystemGlance.userName.charAt(0).toUpperCase()
                             : "U"
+                        textFormat: Text.PlainText
                         color: StyleTokens.accent
                         font.family: root.heroFontFamily
                         font.pixelSize: 16
@@ -177,6 +178,7 @@ FocusScope {
                         Text {
                             id: userNameText
                             text: SystemGlance.userName || "User"
+                            textFormat: Text.PlainText
                             color: StyleTokens.textPrimaryBright
                             font.family: root.heroFontFamily
                             font.pixelSize: 13
@@ -186,6 +188,7 @@ FocusScope {
 
                         Text {
                             text: "@" + (SystemGlance.hostName || "linux")
+                            textFormat: Text.PlainText
                             color: StyleTokens.textSecondary
                             font.family: root.textFontFamily
                             font.pixelSize: 11
@@ -202,6 +205,7 @@ FocusScope {
                         Text {
                             id: uptimeText
                             text: "\uf017 " + (SystemGlance.uptimeText || "0m")
+                            textFormat: Text.PlainText
                             color: StyleTokens.textMuted
                             font.family: root.iconFontFamily
                             font.pixelSize: 10
@@ -217,6 +221,7 @@ FocusScope {
 
                         Text {
                             text: "\uf17c " + (SystemGlance.kernelRelease || "Linux")
+                            textFormat: Text.PlainText
                             color: StyleTokens.textMuted
                             font.family: root.iconFontFamily
                             font.pixelSize: 10
@@ -260,6 +265,7 @@ FocusScope {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: SystemGlance.pendingUpdatesCount + (SystemGlance.pendingUpdatesCount === 1 ? " update" : " updates")
+                        textFormat: Text.PlainText
                         font.family: root.heroFontFamily
                         font.pixelSize: 10
                         font.weight: Font.Bold
@@ -355,6 +361,7 @@ FocusScope {
                                 id: cpuTempText
                                 anchors.centerIn: parent
                                 text: (SystemGlance.cpuTemperature || 0) + "°C"
+                                textFormat: Text.PlainText
                                 font.family: root.textFontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -370,6 +377,7 @@ FocusScope {
 
                         Text {
                             text: Math.round(SystemGlance.cpuUsage || 0) + "%"
+                            textFormat: Text.PlainText
                             font.family: root.heroFontFamily
                             font.pixelSize: 18
                             font.weight: Font.Bold
@@ -379,6 +387,7 @@ FocusScope {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: SystemGlance.cpuModel || "Processor"
+                            textFormat: Text.PlainText
                             font.family: root.textFontFamily
                             font.pixelSize: 10
                             color: StyleTokens.textSecondary
@@ -467,6 +476,7 @@ FocusScope {
                                 id: memPercentText
                                 anchors.centerIn: parent
                                 text: Math.round(SystemGlance.memoryUsagePercent || 0) + "%"
+                                textFormat: Text.PlainText
                                 font.family: root.textFontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -483,6 +493,7 @@ FocusScope {
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             text: SystemGlance.memoryText || "0 / 0 GB"
+                            textFormat: Text.PlainText
                             font.family: root.heroFontFamily
                             font.pixelSize: 14
                             font.weight: Font.Bold
@@ -494,6 +505,7 @@ FocusScope {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Swap " + Math.round(SystemGlance.swapUsagePercent || 0) + "%"
+                            textFormat: Text.PlainText
                             font.family: root.textFontFamily
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
@@ -563,6 +575,7 @@ FocusScope {
 
                             Text {
                                 text: SystemGlance.networkInterface || "Offline"
+                                textFormat: Text.PlainText
                                 font.family: root.heroFontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
@@ -610,6 +623,7 @@ FocusScope {
                             }
                             Text {
                                 text: SystemGlance.downloadSpeedText ? SystemGlance.downloadSpeedText.replace("↓ ", "") : "0 B/s"
+                                textFormat: Text.PlainText
                                 font.family: root.heroFontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
@@ -628,6 +642,7 @@ FocusScope {
                             }
                             Text {
                                 text: SystemGlance.uploadSpeedText ? SystemGlance.uploadSpeedText.replace("↑ ", "") : "0 B/s"
+                                textFormat: Text.PlainText
                                 font.family: root.heroFontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
@@ -638,6 +653,7 @@ FocusScope {
 
                     Text {
                         text: "IP: " + (SystemGlance.ipAddress || "127.0.0.1")
+                        textFormat: Text.PlainText
                         font.family: root.textFontFamily
                         font.pixelSize: 10
                         color: StyleTokens.textSecondary
@@ -706,6 +722,7 @@ FocusScope {
                                 id: diskPercentText
                                 anchors.centerIn: parent
                                 text: Math.round(SystemGlance.diskUsagePercent || 0) + "%"
+                                textFormat: Text.PlainText
                                 font.family: root.textFontFamily
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
@@ -721,6 +738,7 @@ FocusScope {
 
                         Text {
                             text: SystemGlance.diskText || "0 / 0 GB"
+                            textFormat: Text.PlainText
                             font.family: root.heroFontFamily
                             font.pixelSize: 14
                             font.weight: Font.Bold
@@ -771,6 +789,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 40
                                 text: diskRow.label
+                                textFormat: Text.PlainText
                                 font.family: diskRow.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.Bold
@@ -784,6 +803,7 @@ FocusScope {
                                 width: 84
                                 horizontalAlignment: Text.AlignRight
                                 text: diskRow.valueText
+                                textFormat: Text.PlainText
                                 font.family: diskRow.fontFamily
                                 font.pixelSize: 10
                                 color: StyleTokens.textSecondary

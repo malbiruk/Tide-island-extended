@@ -43,6 +43,7 @@ Item {
             anchors.leftMargin: 18
             anchors.verticalCenter: parent.verticalCenter
             text: iconText
+            textFormat: Text.PlainText
             color: StyleTokens.textPrimary
             font.pixelSize: userConfig.iconFontSize
             font.family: iconFontFamily
@@ -62,6 +63,7 @@ Item {
             width: Math.ceil(percentMetrics.advanceWidth)
             horizontalAlignment: Text.AlignRight
             text: Math.round(Math.max(0, Math.min(1, progress)) * 100) + "%"
+            textFormat: Text.PlainText
             color: StyleTokens.textPrimary
             font.pixelSize: userConfig.bodyFontSize
             font.family: heroFontFamily
@@ -101,6 +103,7 @@ Item {
 
             Text {
                 text: iconText
+                textFormat: Text.PlainText
                 color: StyleTokens.textPrimary
                 font.pixelSize: userConfig.iconFontSize
                 font.family: iconFontFamily
@@ -109,6 +112,7 @@ Item {
 
             Text {
                 text: customText
+                textFormat: Text.PlainText
                 color: StyleTokens.textPrimary
                 font.pixelSize: userConfig.bodyFontSize
                 font.family: textFontFamily

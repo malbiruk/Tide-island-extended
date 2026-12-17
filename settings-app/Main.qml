@@ -343,6 +343,7 @@ ApplicationWindow {
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             text: "Config file error: " + ConfigStore.errorString
+            textFormat: Text.PlainText
             color: Theme.errorTextColor
             wrapMode: Text.Wrap
             maximumLineCount: 2

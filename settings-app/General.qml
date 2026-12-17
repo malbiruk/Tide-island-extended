@@ -629,6 +629,7 @@ PagePanel {
         Text {
             id: rowTitle
             text: row.title
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 18
             color: Theme.textColor
@@ -638,6 +639,7 @@ PagePanel {
 
         Text {
             text: row.description
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 14
             anchors.top: rowTitle.bottom
@@ -727,6 +729,7 @@ PagePanel {
                     Text {
                         anchors.centerIn: parent
                         text: modelData + " hour"
+                        textFormat: Text.PlainText
                         color: formatButton.selected ? Theme.textColor : Theme.secondaryTextColor
                         font.family: Theme.textFontFamily
                         font.pixelSize: 14
@@ -762,6 +765,7 @@ PagePanel {
         Text {
             id: choiceTitle
             text: choiceRow.title
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 18
             color: Theme.textColor
@@ -771,6 +775,7 @@ PagePanel {
 
         Text {
             text: choiceRow.description
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 14
             anchors.top: choiceTitle.bottom
@@ -809,6 +814,7 @@ PagePanel {
                     Text {
                         anchors.centerIn: parent
                         text: modelData.name
+                        textFormat: Text.PlainText
                         color: choiceButton.selected ? Theme.textColor : Theme.secondaryTextColor
                         font.family: Theme.textFontFamily
                         font.pixelSize: 14
@@ -865,6 +871,7 @@ PagePanel {
 
             Text {
                 text: commandRow.title
+                textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 18
                 color: Theme.textColor
@@ -873,6 +880,7 @@ PagePanel {
             Text {
                 width: parent.width
                 text: commandRow.description
+                textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 14
                 color: Theme.subtleTextColor
@@ -936,6 +944,7 @@ PagePanel {
         Text {
             anchors.centerIn: parent
             text: button.text
+            textFormat: Text.PlainText
             color: !button.enabled ? Theme.subtleTextColor
                                    : button.primary ? Theme.buttonTextColor
                                                     : Theme.mutedButtonTextColor
@@ -1048,6 +1057,7 @@ PagePanel {
                     const user = parts.length > 0 ? parts[parts.length - 1] : "U";
                     return user.charAt(0).toUpperCase();
                 }
+                textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 20
                 font.weight: Font.Bold
@@ -1118,6 +1128,7 @@ PagePanel {
 
             Text {
                 text: row.title
+                textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 18
                 color: Theme.textColor
@@ -1125,6 +1136,7 @@ PagePanel {
 
             Text {
                 text: row.description
+                textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 13
                 color: Theme.subtleTextColor
@@ -1208,6 +1220,7 @@ PagePanel {
         Text {
             id: switchTitle
             text: row.title
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 18
             color: Theme.textColor
@@ -1218,6 +1231,7 @@ PagePanel {
         Text {
             id: switchDescription
             text: row.description
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 14
             anchors.top: switchTitle.bottom

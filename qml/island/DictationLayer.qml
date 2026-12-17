@@ -149,6 +149,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.mode === "recording"
         text: iconText
+        textFormat: Text.PlainText
         color: StyleTokens.textPrimary
         font.pixelSize: userConfig.iconFontSize
         font.family: iconFontFamily
@@ -223,6 +224,7 @@ Item {
         text: root.mode === "transcribing" ? root.clockText(root.shownFinalSecs)
             : root.countingDown ? root.clockText(Math.ceil(root.remainingSecs))
             : root.clockText(root.elapsedSecs)
+        textFormat: Text.PlainText
         // Matches the mic glyph while recording.
         color: root.mode === "transcribing" ? StyleTokens.textMuted
             : !root.countingDown ? StyleTokens.textPrimary
@@ -327,6 +329,7 @@ Item {
                 const chars = r.chars === 1 ? "1 character" : r.chars + " characters";
                 return r.limit ? "Time limit reached · " + chars : chars;
             }
+            textFormat: Text.PlainText
             color: StyleTokens.textPrimary
             font.pixelSize: root.userConfig.bodyFontSize
             font.family: root.textFontFamily

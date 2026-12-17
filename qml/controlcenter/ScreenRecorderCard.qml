@@ -148,6 +148,7 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.isRecording ? ("Recording • " + root.timerText) : "wf-recorder"
+                            textFormat: Text.PlainText
                             color: root.isRecording ? root.cardRed : StyleTokens.textMuted
                             font.pixelSize: 11
                             font.family: userConfig.textFontFamily

@@ -80,6 +80,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.isRecording ? root.timerText : ""
+                textFormat: Text.PlainText
                 color: root.isRecording ? root.cardRed : StyleTokens.textSecondary
                 font.pixelSize: 10
                 font.family: userConfig.textFontFamily

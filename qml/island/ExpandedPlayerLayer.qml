@@ -381,6 +381,7 @@ Item {
                             id: timeL
                             anchors.left: parent.left
                             text: timePlayed
+                            textFormat: Text.PlainText
                             color: StyleTokens.textSecondary
                             font.pixelSize: userConfig.bodyFontSize - 4
                             font.family: textFontFamily
@@ -415,6 +416,7 @@ Item {
                             id: timeR
                             anchors.right: parent.right
                             text: timeTotal
+                            textFormat: Text.PlainText
                             color: StyleTokens.textSecondary
                             font.pixelSize: userConfig.bodyFontSize - 4
                             font.family: textFontFamily
@@ -767,6 +769,7 @@ Item {
                 Text {
                     anchors.centerIn: progressRing
                     text: timerRoot.timeText
+                    textFormat: Text.PlainText
                     color: StyleTokens.textPrimaryBright
                     font.pixelSize: timerRoot.displaySeconds >= 3600 ? timerRoot.userConfig.bodyFontSize + 2 : timerRoot.userConfig.bodyFontSize + 8
                     font.family: timerRoot.textFontFamily
@@ -963,6 +966,7 @@ Item {
 
                 Text {
                     text: inputRoot.label
+                    textFormat: Text.PlainText
                     color: StyleTokens.textSecondary
                     font.pixelSize: UserConfig.bodyFontSize - 3
                     font.family: inputRoot.textFontFamily
@@ -1020,6 +1024,7 @@ Item {
         Text {
             anchors.centerIn: parent
             text: buttonRoot.label
+            textFormat: Text.PlainText
             color: buttonRoot.accent ? StyleTokens.textOnAccent : StyleTokens.textPrimaryBright
             font.pixelSize: UserConfig.bodyFontSize - 2
             font.family: buttonRoot.textFontFamily

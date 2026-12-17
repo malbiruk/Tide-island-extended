@@ -2984,6 +2984,7 @@ PanelWindow {
                         id: countText
                         anchors.centerIn: parent
                         text: FileShelf.count > 99 ? "99+" : String(FileShelf.count)
+                        textFormat: Text.PlainText
                         color: StyleTokens.textOnAccent
                         font.family: root.textFontFamily
                         font.pixelSize: 9

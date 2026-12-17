@@ -220,6 +220,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             text: root.toggleGlyph(entryRow.modelData)
+                            textFormat: Text.PlainText
                             color: entryRow.labelColor
                             font.pixelSize: root.fontSize
                             font.family: UserConfig.iconFontFamily

@@ -450,6 +450,7 @@ FocusScope {
                         anchors.leftMargin: 9
                         anchors.rightMargin: 9
                         text: fileDelegate.displayName
+                        textFormat: Text.PlainText
                         color: fileDelegate.selected ? StyleTokens.textPrimary : StyleTokens.textDim
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideMiddle

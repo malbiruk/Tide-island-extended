@@ -75,6 +75,7 @@ FocusScope {
                 text: (root.weatherService && root.weatherService.displayLocation.length > 0)
                     ? root.weatherService.displayLocation
                     : "Weather"
+                textFormat: Text.PlainText
                 color: StyleTokens.textPrimaryBright
                 font.family: root.textFontFamily
                 font.pixelSize: 14
@@ -95,6 +96,7 @@ FocusScope {
                     }
                     return "";
                 }
+                textFormat: Text.PlainText
                 color: StyleTokens.textMuted
                 font.family: root.textFontFamily
                 font.pixelSize: 11
@@ -172,6 +174,7 @@ FocusScope {
                     text: (root.weatherService && root.weatherService.isError)
                         ? (root.weatherService.errorMessage.length > 0 ? root.weatherService.errorMessage : "Failed to load weather")
                         : "Fetching weather information..."
+                    textFormat: Text.PlainText
                     color: StyleTokens.textSecondary
                     font.family: root.textFontFamily
                     font.pixelSize: 13
@@ -250,6 +253,7 @@ FocusScope {
 
                                 Text {
                                     text: root.weatherService ? root.weatherService.tempString : "--"
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textPrimaryBright
                                     font.family: root.heroFontFamily
                                     font.pixelSize: 34
@@ -259,6 +263,7 @@ FocusScope {
 
                                 Text {
                                     text: root.weatherService ? root.weatherService.rangeString : ""
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textMuted
                                     font.family: root.textFontFamily
                                     font.pixelSize: 13
@@ -270,6 +275,7 @@ FocusScope {
 
                             Text {
                                 text: root.weatherService ? root.weatherService.condition : ""
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textSecondary
                                 font.family: root.textFontFamily
                                 font.pixelSize: 13
@@ -336,6 +342,7 @@ FocusScope {
 
                             Text {
                                 text: root.weatherService ? root.weatherService.feelsLikeString : "--"
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textPrimary
                                 font.family: root.textFontFamily
                                 font.pixelSize: 13
@@ -382,6 +389,7 @@ FocusScope {
 
                             Text {
                                 text: root.weatherService ? (root.weatherService.humidity + "%") : "--"
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textPrimary
                                 font.family: root.textFontFamily
                                 font.pixelSize: 13
@@ -428,6 +436,7 @@ FocusScope {
 
                             Text {
                                 text: root.weatherService ? root.weatherService.windSpeedString : "--"
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textPrimary
                                 font.family: root.textFontFamily
                                 font.pixelSize: 13
@@ -474,6 +483,7 @@ FocusScope {
 
                             Text {
                                 text: root.weatherService ? String(root.weatherService.uvIndex) : "--"
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textPrimary
                                 font.family: root.textFontFamily
                                 font.pixelSize: 13
@@ -516,6 +526,7 @@ FocusScope {
                                 }
                                 Text {
                                     text: (root.weatherService && root.weatherService.sunrise.length > 0) ? root.weatherService.sunrise : "--"
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textSecondary
                                     font.family: root.textFontFamily
                                     font.pixelSize: 11
@@ -533,6 +544,7 @@ FocusScope {
                                 }
                                 Text {
                                     text: (root.weatherService && root.weatherService.sunset.length > 0) ? root.weatherService.sunset : "--"
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textSecondary
                                     font.family: root.textFontFamily
                                     font.pixelSize: 11
@@ -570,6 +582,7 @@ FocusScope {
 
                                     Text {
                                         text: forecastCard.modelData.dayLabel
+                                        textFormat: Text.PlainText
                                         color: StyleTokens.textMuted
                                         font.family: root.textFontFamily
                                         font.pixelSize: 10
@@ -590,6 +603,7 @@ FocusScope {
 
                                     Text {
                                         text: Math.round(forecastCard.modelData.maxTemp) + "° / " + Math.round(forecastCard.modelData.minTemp) + "°"
+                                        textFormat: Text.PlainText
                                         color: StyleTokens.textSecondary
                                         font.family: root.textFontFamily
                                         font.pixelSize: 11

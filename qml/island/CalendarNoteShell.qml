@@ -128,6 +128,7 @@ Item {
                 anchors.leftMargin: 22
                 anchors.topMargin: 20
                 text: shell.provider ? shell.provider.selectedDateFullText : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.textPrimary
                 font.family: shell.heroFontFamily
                 font.pixelSize: 15

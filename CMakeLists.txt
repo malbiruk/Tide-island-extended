@@ -327,6 +327,11 @@ if(BUILD_TESTING)
     add_test(NAME icon_font COMMAND icon_font_tests)
     set_tests_properties(icon_font PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    add_executable(text_format_tests tests/text_format_tests.cpp)
+    target_link_libraries(text_format_tests PRIVATE Qt6::Core Qt6::Test)
+    target_compile_definitions(text_format_tests PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME text_format COMMAND text_format_tests)
+
     # Loads the shell's and the settings app's QML; the shell's IslandBackend from the build.
     add_executable(online_features_tests tests/online_features_tests.cpp settings-app/backend.hpp settings-app/backend.cpp)
     target_include_directories(online_features_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)

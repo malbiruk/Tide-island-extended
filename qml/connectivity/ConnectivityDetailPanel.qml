@@ -301,6 +301,7 @@ Item {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.provider ? root.provider.wifiGlyph : ""
+                        textFormat: Text.PlainText
                         color: StyleTokens.accent
                         font.pixelSize: 16
                         font.family: root.iconFontFamily
@@ -313,6 +314,7 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: currentWifiSignal.visible ? 24 + currentWifiSignal.width + 8 : 24
                         text: root.provider ? root.provider.wifiCurrentSsid : ""
+                        textFormat: Text.PlainText
                         color: StyleTokens.textPrimary
                         font.pixelSize: 12
                         font.family: root.textFontFamily
@@ -336,6 +338,7 @@ Item {
                         anchors.rightMargin: 24
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.provider ? root.provider.wifiCurrentSignal + "%" : ""
+                        textFormat: Text.PlainText
                         color: StyleTokens.textPrimary
                         font.pixelSize: 11
                         font.family: root.textFontFamily
@@ -358,6 +361,7 @@ Item {
                 width: parent.width
                 visible: root.provider && root.provider.wifiAvailabilityMessage.length > 0 && root.isWifi
                 text: root.provider ? root.provider.wifiAvailabilityMessage : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.textMuted
                 font.pixelSize: 11
                 font.family: root.textFontFamily
@@ -368,6 +372,7 @@ Item {
                 width: parent.width
                 visible: root.provider && root.provider.wifiInfoMessage.length > 0 && root.isWifi
                 text: root.provider ? root.provider.wifiInfoMessage : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.accentSoft
                 font.pixelSize: 11
                 font.family: root.textFontFamily
@@ -378,6 +383,7 @@ Item {
                 width: parent.width
                 visible: root.provider && root.provider.wifiError.length > 0 && root.isWifi
                 text: root.provider ? root.provider.wifiError : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.error
                 font.pixelSize: 11
                 font.family: root.textFontFamily
@@ -388,6 +394,7 @@ Item {
                 width: parent.width
                 visible: root.provider && root.provider.bluetoothAvailabilityMessage.length > 0 && root.isBluetooth
                 text: root.provider ? root.provider.bluetoothAvailabilityMessage : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.textMuted
                 font.pixelSize: 11
                 font.family: root.textFontFamily
@@ -398,6 +405,7 @@ Item {
                 width: parent.width
                 visible: root.provider && root.provider.bluetoothInfoMessage.length > 0 && root.isBluetooth
                 text: root.provider ? root.provider.bluetoothInfoMessage : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.accentSoft
                 font.pixelSize: 11
                 font.family: root.textFontFamily
@@ -408,6 +416,7 @@ Item {
                 width: parent.width
                 visible: root.provider && root.provider.bluetoothError.length > 0 && root.isBluetooth
                 text: root.provider ? root.provider.bluetoothError : ""
+                textFormat: Text.PlainText
                 color: StyleTokens.error
                 font.pixelSize: 11
                 font.family: root.textFontFamily
@@ -445,6 +454,7 @@ Item {
                         Text {
                             width: parent.width
                             text: root.provider ? root.provider.bluetoothPairingTitle : ""
+                            textFormat: Text.PlainText
                             color: StyleTokens.textPrimary
                             font.pixelSize: 12
                             font.family: root.textFontFamily
@@ -455,6 +465,7 @@ Item {
                         Text {
                             width: parent.width
                             text: root.provider ? root.provider.bluetoothPairingMessage : ""
+                            textFormat: Text.PlainText
                             color: StyleTokens.textSecondary
                             font.pixelSize: 11
                             font.family: root.textFontFamily
@@ -622,6 +633,7 @@ Item {
                         anchors.top: parent.top
                         anchors.right: parent.right
                         text: "Enter password for " + (root.provider ? root.provider.wifiPendingPasswordSsid : "")
+                        textFormat: Text.PlainText
                         color: StyleTokens.textPrimary
                         font.pixelSize: 12
                         font.family: root.textFontFamily
@@ -795,6 +807,7 @@ Item {
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: batteryFactRow.modelData.label
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textMuted
                                     font.pixelSize: 11
                                     font.family: root.textFontFamily
@@ -804,6 +817,7 @@ Item {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: batteryFactRow.modelData.value
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textPrimary
                                     font.pixelSize: 12
                                     font.family: root.textFontFamily
@@ -867,6 +881,7 @@ Item {
                                         return SystemServices.batteryConservationMode ? "80%" : "100%";
                                     return SystemServices.batteryThresholdValue + "%";
                                 }
+                                textFormat: Text.PlainText
                                 color: SystemServices.batteryThresholdBusy ? StyleTokens.warning : StyleTokens.textPrimary
                                 font.pixelSize: 12
                                 font.family: root.textFontFamily
@@ -967,6 +982,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData + "%"
+                                        textFormat: Text.PlainText
                                         color: active ? StyleTokens.textOnAccent : StyleTokens.textPrimary
                                         font.pixelSize: 11
                                         font.family: root.textFontFamily
@@ -989,6 +1005,7 @@ Item {
                             text: SystemServices.batteryThresholdError.length > 0
                                 ? SystemServices.batteryThresholdError
                                 : (SystemServices.batteryThresholdWritable ? "" : "Read-only for this user.")
+                            textFormat: Text.PlainText
                             color: SystemServices.batteryThresholdError.length > 0 ? StyleTokens.danger : StyleTokens.textMuted
                             font.pixelSize: 10
                             font.family: root.textFontFamily
@@ -1076,6 +1093,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: root.provider ? root.provider.batteryModeLabel(powerModePill.modelData) : ""
+                                        textFormat: Text.PlainText
                                         color: powerModePill.active ? StyleTokens.textOnAccent : StyleTokens.textPrimary
                                         font.pixelSize: 11
                                         font.family: root.textFontFamily
@@ -1098,6 +1116,7 @@ Item {
                             width: parent.width
                             visible: text.length > 0
                             text: root.provider ? root.provider.batteryModeError : ""
+                            textFormat: Text.PlainText
                             color: StyleTokens.danger
                             font.pixelSize: 10
                             font.family: root.textFontFamily
@@ -1166,6 +1185,7 @@ Item {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.provider ? root.provider.wifiGlyph : ""
+                                textFormat: Text.PlainText
                                 color: connected ? StyleTokens.accent : StyleTokens.disabledControl
                                 font.pixelSize: 14
                                 font.family: root.iconFontFamily
@@ -1178,6 +1198,7 @@ Item {
                                 anchors.right: rightInfo.left
                                 anchors.rightMargin: 8
                                 text: displayName
+                                textFormat: Text.PlainText
                                 color: StyleTokens.textPrimary
                                 font.pixelSize: 12
                                 font.family: root.textFontFamily
@@ -1206,6 +1227,7 @@ Item {
 
                                 Text {
                                     text: signal + "%"
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textPrimary
                                     font.pixelSize: 11
                                     font.family: root.textFontFamily

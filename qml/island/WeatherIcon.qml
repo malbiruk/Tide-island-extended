@@ -53,6 +53,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.resolvedGlyph
+        textFormat: Text.PlainText
         color: root.iconColor
         font.family: root.iconFontFamily && root.iconFontFamily.length > 0
             ? root.iconFontFamily

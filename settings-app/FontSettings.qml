@@ -209,6 +209,7 @@ PagePanel {
         Text {
             id: rowTitle
             text: row.title
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 18
             color: Theme.textColor
@@ -218,6 +219,7 @@ PagePanel {
 
         Text {
             text: row.description
+            textFormat: Text.PlainText
             font.family: Theme.textFontFamily
             font.pixelSize: 14
             anchors.top: rowTitle.bottom

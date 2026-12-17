@@ -40,6 +40,7 @@ Item {
         id: measureText
         visible: false
         text: root.text
+        textFormat: Text.PlainText
         font.pixelSize: root.pixelSize
         font.family: root.fontFamily
         font.weight: root.fontWeight
@@ -52,6 +53,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         text: root.text
+        textFormat: Text.PlainText
         color: root.color
         font.pixelSize: root.pixelSize
         font.family: root.fontFamily
@@ -74,6 +76,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: 0
             text: root.text
+            textFormat: Text.PlainText
             color: root.color
             font.pixelSize: root.pixelSize
             font.family: root.fontFamily
@@ -87,6 +90,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: root.loopDistance
             text: root.text
+            textFormat: Text.PlainText
             color: root.color
             font.pixelSize: root.pixelSize
             font.family: root.fontFamily

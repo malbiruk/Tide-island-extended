@@ -107,6 +107,7 @@ Item {
             anchors.horizontalCenterOffset: root.iconHorizontalOffset
             anchors.verticalCenterOffset: root.iconVerticalOffset
             text: root.iconText
+            textFormat: Text.PlainText
             color: StyleTokens.textPrimary
             font.family: root.iconFontFamily
             font.pixelSize: root.iconFontSize

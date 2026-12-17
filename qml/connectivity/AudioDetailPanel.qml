@@ -86,6 +86,7 @@ Item {
                     id: appCountText
                     anchors.centerIn: parent
                     text: SystemServices.appStreams.length + (SystemServices.appStreams.length === 1 ? " app" : " apps")
+                    textFormat: Text.PlainText
                     color: StyleTokens.textSecondary
                     font.pixelSize: 10
                     font.family: root.textFontFamily
@@ -278,6 +279,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: root.getDeviceGlyph(modelData.iconType)
+                            textFormat: Text.PlainText
                             color: modelData.active ? StyleTokens.textOnAccent : StyleTokens.textPrimary
                             font.pixelSize: 15
                             font.family: root.iconFontFamily
@@ -296,6 +298,7 @@ Item {
                         Text {
                             width: parent.width
                             text: modelData.name || "Output Device"
+                            textFormat: Text.PlainText
                             color: modelData.active ? StyleTokens.textPrimary : StyleTokens.textSecondary
                             font.pixelSize: 12
                             font.family: root.textFontFamily
@@ -306,6 +309,7 @@ Item {
                         Text {
                             width: parent.width
                             text: modelData.description || ""
+                            textFormat: Text.PlainText
                             color: StyleTokens.textMuted
                             font.pixelSize: 10
                             font.family: root.textFontFamily
@@ -392,6 +396,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: root.getDeviceGlyph(modelData.iconType)
+                            textFormat: Text.PlainText
                             color: modelData.active ? StyleTokens.textOnAccent : StyleTokens.textPrimary
                             font.pixelSize: 15
                             font.family: root.iconFontFamily
@@ -410,6 +415,7 @@ Item {
                         Text {
                             width: parent.width
                             text: modelData.name || "Microphone"
+                            textFormat: Text.PlainText
                             color: modelData.active ? StyleTokens.textPrimary : StyleTokens.textSecondary
                             font.pixelSize: 12
                             font.family: root.textFontFamily
@@ -420,6 +426,7 @@ Item {
                         Text {
                             width: parent.width
                             text: modelData.description || ""
+                            textFormat: Text.PlainText
                             color: StyleTokens.textMuted
                             font.pixelSize: 10
                             font.family: root.textFontFamily
@@ -608,6 +615,7 @@ Item {
                             anchors.rightMargin: 6
                             anchors.verticalCenter: appIconBox.verticalCenter
                             text: modelData.name || "Application"
+                            textFormat: Text.PlainText
                             color: StyleTokens.textPrimary
                             font.pixelSize: 12
                             font.family: root.textFontFamily
@@ -622,6 +630,7 @@ Item {
                             anchors.rightMargin: 8
                             anchors.verticalCenter: appIconBox.verticalCenter
                             text: Math.round(streamDelegate.displayedVolume * 100) + "%"
+                            textFormat: Text.PlainText
                             color: modelData.muted ? StyleTokens.textMuted : StyleTokens.textSecondary
                             font.pixelSize: 11
                             font.family: root.textFontFamily

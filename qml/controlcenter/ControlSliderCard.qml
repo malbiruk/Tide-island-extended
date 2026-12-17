@@ -62,6 +62,7 @@ Rectangle {
             anchors.left: parent.left
             anchors.top: parent.top
             text: root.title
+            textFormat: Text.PlainText
             color: root.textPrimary
             font.pixelSize: 13
             font.family: root.textFontFamily
@@ -124,6 +125,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: root.iconText
+                    textFormat: Text.PlainText
                     color: iconMouse.containsMouse ? root.accentColor : root.textSecondary
                     font.pixelSize: 16
                     font.family: root.iconFontFamily

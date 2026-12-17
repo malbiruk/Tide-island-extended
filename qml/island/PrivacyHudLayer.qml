@@ -133,6 +133,7 @@ FocusScope {
                                 Text {
                                     anchors.centerIn: parent
                                     text: typeIcon
+                                    textFormat: Text.PlainText
                                     font.family: root.iconFontFamily
                                     font.pixelSize: 14
                                     color: typeColor
@@ -146,6 +147,7 @@ FocusScope {
 
                                 Text {
                                     text: String(modelData.name || "Unknown Application")
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textPrimaryBright
                                     font.family: root.textFontFamily
                                     font.pixelSize: 13
@@ -159,6 +161,7 @@ FocusScope {
                                         ? "Camera Active"
                                         : (appType === "screen" ? "Screen Sharing" : "Microphone Active"))
                                         + (modelData.pid > 0 ? " • PID " + modelData.pid : "")
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textSecondary
                                     font.family: root.textFontFamily
                                     font.pixelSize: 11
@@ -189,6 +192,7 @@ FocusScope {
                                 text: appType === "screen"
                                     ? "Stop"
                                     : (root.isMicMuted ? "Unmute" : "Mute")
+                                textFormat: Text.PlainText
                                 color: actionMouseArea.containsMouse ? StyleTokens.white : (root.isMicMuted ? StyleTokens.danger : StyleTokens.textPrimaryBright)
                                 font.family: root.textFontFamily
                                 font.pixelSize: 11

@@ -416,6 +416,7 @@ FocusScope {
             // Month and year
             Text {
                 text: root.monthNames[root.viewMonth] + " " + root.viewYear
+                textFormat: Text.PlainText
                 color: StyleTokens.textPrimary
                 font.family: root.textFontFamily
                 font.pixelSize: 15
@@ -565,6 +566,7 @@ FocusScope {
                     Text {
                         anchors.centerIn: parent
                         text: dayHeaderItem.modelData
+                        textFormat: Text.PlainText
                         color: dayHeaderItem.index >= 5
                             ? StyleTokens.textDim
                             : StyleTokens.textMuted
@@ -636,6 +638,7 @@ FocusScope {
                         Text {
                             anchors.centerIn: parent
                             text: String(cellRect.cellDay)
+                            textFormat: Text.PlainText
                             font.family: root.textFontFamily
                             font.pixelSize: 12
                             font.weight: (cellRect.isToday || cellRect.isSelected) ? Font.DemiBold : Font.Normal
@@ -689,6 +692,7 @@ FocusScope {
 
                 Text {
                     text: root.selectedDateFullText
+                    textFormat: Text.PlainText
                     color: StyleTokens.textSecondary
                     font.family: root.textFontFamily
                     font.pixelSize: 11
@@ -700,6 +704,7 @@ FocusScope {
 
                 Text {
                     text: root.relativeDateText + "  ·  W" + root.selectedWeekNumber
+                    textFormat: Text.PlainText
                     color: StyleTokens.textDim
                     font.family: root.textFontFamily
                     font.pixelSize: 10

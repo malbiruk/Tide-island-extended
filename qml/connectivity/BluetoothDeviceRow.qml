@@ -71,6 +71,7 @@ Rectangle {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: root.hasProvider ? root.provider.bluetoothGlyph : ""
+            textFormat: Text.PlainText
             color: root.iconColor
             font.pixelSize: 14
             font.family: root.iconFontFamily
@@ -85,6 +86,7 @@ Rectangle {
             text: root.hasProvider && root.provider.bluetoothDeviceName
                 ? root.provider.bluetoothDeviceName(root.device)
                 : ""
+            textFormat: Text.PlainText
             color: StyleTokens.textPrimary
             font.pixelSize: 12
             font.family: root.textFontFamily
@@ -99,6 +101,7 @@ Rectangle {
             anchors.right: actionRow.left
             anchors.rightMargin: 8
             text: root.subtitleText
+            textFormat: Text.PlainText
             color: StyleTokens.textMuted
             font.pixelSize: 10
             font.family: root.textFontFamily
@@ -136,6 +139,7 @@ Rectangle {
             Text {
                 id: actionLabel
                 text: root.actionText
+                textFormat: Text.PlainText
                 color: root.connected ? StyleTokens.accentSoft : StyleTokens.textPrimary
                 font.pixelSize: 11
                 font.family: root.textFontFamily

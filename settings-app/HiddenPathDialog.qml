@@ -133,6 +133,7 @@ Dialog {
             Text {
                 Layout.fillWidth: true
                 text: dialog.title
+                textFormat: Text.PlainText
                 color: Theme.textColor
                 font.family: Theme.textFontFamily
                 font.pixelSize: 17
@@ -243,6 +244,7 @@ Dialog {
                         Text {
                             width: parent.width - 27
                             text: entry.fileName
+                            textFormat: Text.PlainText
                             elide: Text.ElideMiddle
                             color: Theme.textColor
                             font.family: Theme.textFontFamily
@@ -401,6 +403,7 @@ Dialog {
 
             anchors.centerIn: parent
             text: toolbarButton.text
+            textFormat: Text.PlainText
             color: Theme.secondaryTextColor
             font.family: Theme.textFontFamily
             font.pixelSize: 12
@@ -498,6 +501,7 @@ Dialog {
 
             anchors.centerIn: parent
             text: button.text
+            textFormat: Text.PlainText
             color: button.muted ? Theme.mutedButtonTextColor : Theme.buttonTextColor
             font.family: Theme.textFontFamily
             font.pixelSize: 12

@@ -186,6 +186,7 @@ Rectangle {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.label
+                            textFormat: Text.PlainText
                             color: unitBtn.selected ? Theme.textColor : Theme.secondaryTextColor
                             font.family: Theme.textFontFamily
                             font.pixelSize: 13
@@ -270,6 +271,7 @@ Rectangle {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.label
+                            textFormat: Text.PlainText
                             color: intervalBtn.selected ? Theme.textColor : Theme.secondaryTextColor
                             font.family: Theme.textFontFamily
                             font.pixelSize: 13

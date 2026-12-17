@@ -96,6 +96,7 @@ Item {
                     id: countText
                     anchors.centerIn: parent
                     text: root.itemCount.toString()
+                    textFormat: Text.PlainText
                     font.pixelSize: 10
                     font.family: userConfig.textFontFamily
                     font.weight: Font.Bold
@@ -319,6 +320,7 @@ Item {
                                     id: tooltipLabel
                                     anchors.centerIn: parent
                                     text: modelData.tooltipTitle || modelData.title || modelData.id || ""
+                                    textFormat: Text.PlainText
                                     color: StyleTokens.textPrimaryBright
                                     font.pixelSize: 10
                                     font.family: userConfig.textFontFamily

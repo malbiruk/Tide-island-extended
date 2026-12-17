@@ -153,6 +153,7 @@ Rectangle {
                         ? "Automatic: using TLP (asks for your password)"
                         : "Automatic: no supported power service found";
             }
+            textFormat: Text.PlainText
             anchors.left: headerRow.left
             anchors.top: headerRow.bottom
             anchors.topMargin: 5
@@ -263,6 +264,7 @@ Rectangle {
 
                     anchors.centerIn: parent
                     text: modelData.label
+                    textFormat: Text.PlainText
                     color: option.selectedState ? Theme.textColor : Theme.secondaryTextColor
                     font.family: Theme.textFontFamily
                     font.pixelSize: 14

@@ -81,6 +81,7 @@ Rectangle {
 
             Text {
                 text: "Custom colors.json path (empty for " + backend.configDir + "/colors.json)"
+                textFormat: Text.PlainText
                 font.family: Theme.textFontFamily
                 font.pixelSize: 14
                 anchors.top: colorsPathTitle.bottom

@@ -431,6 +431,7 @@ PagePanel {
             id: rowTitle
 
             text: row.title
+            textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.top: parent.top
             color: Theme.textColor
@@ -440,6 +441,7 @@ PagePanel {
 
         Text {
             text: row.description
+            textFormat: Text.PlainText
             anchors.left: rowTitle.left
             anchors.top: rowTitle.bottom
             anchors.topMargin: 5
@@ -606,6 +608,7 @@ PagePanel {
 
         Text {
             text: root.autoHideModeOption(root.islandAutoHideMode()).description
+            textFormat: Text.PlainText
             anchors.left: rowTitle.left
             anchors.top: rowTitle.bottom
             anchors.topMargin: 5
@@ -840,6 +843,7 @@ PagePanel {
 
                     anchors.centerIn: parent
                     text: modelData.label
+                    textFormat: Text.PlainText
                     color: option.selectedState ? Theme.textColor : Theme.secondaryTextColor
                     font.family: Theme.textFontFamily
                     font.pixelSize: 14
