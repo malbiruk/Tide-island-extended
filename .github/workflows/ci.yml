@@ -53,6 +53,8 @@ jobs:
           export FLOTSAM_INSTALLER_STATE_DIR="$RUNNER_TEMP/installer-state"
           source ./install.sh
           sudo() { "$@"; }
+          # Not built here, so Debian 13's older wayland-protocols will do.
+          QUICKSHELL_MODE=skip
           load_os_release
           case "$DISTRO_FAMILY" in
             arch) pacman -Syu --noconfirm ;;
