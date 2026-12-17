@@ -854,6 +854,15 @@ remove_manifest_files() {
   done
 }
 
+remove_empty_directories() {
+  local dir
+  for dir in "$PREFIX/share/tide-island" "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/TideIsland; do
+    if [[ -d "$dir" ]]; then
+      run sudo find "$dir" -depth -type d -empty -delete
+    fi
+  done
+}
+
 remove_obsolete_manifest_files() {
   local previous_manifest="$1"
   local next_manifest="$2"
@@ -1062,6 +1071,7 @@ uninstall_tide_island() {
     run systemctl --user disable --now tide-island.service || true
   fi
   remove_manifest_files
+  remove_empty_directories
   run sudo rm -f -- "$INSTALL_MANIFEST"
   run sudo rm -f -- "/usr/bin/tide-island-lock" "/usr/share/applications/tide-island-lock.desktop"
 
@@ -1113,21 +1123,20 @@ uninstall_tide_island() {
     local runtime_pkgs=()
     mapfile -t runtime_pkgs < "$INSTALLED_RUNTIME_DEPS"
     if ((${#runtime_pkgs[@]} > 0)); then
-      local remove_r=0
       if ((REMOVE_DEPS)); then
-        remove_r=1
-      elif [[ -t 0 && ASSUME_YES -eq 0 ]]; then
-        printf 'Do you want to uninstall core runtime dependencies that were installed by Tide Island (%s)? [y/N] ' "${runtime_pkgs[*]}"
-        local answer
-        read -r answer
-        [[ "$answer" == "y" || "$answer" == "Y" ]] && remove_r=1
-      fi
-      if ((remove_r)); then
         log "Uninstalling core runtime dependencies"
         remove_distribution_packages "${runtime_pkgs[@]}"
         run sudo rm -f -- "$INSTALLED_RUNTIME_DEPS"
       else
-        log "Leaving runtime dependencies installed"
+        local still_installed=() pkg
+        for pkg in "${runtime_pkgs[@]}"; do
+          if is_package_installed "$pkg"; then
+            still_installed+=("$pkg")
+          fi
+        done
+        if ((${#still_installed[@]} > 0)); then
+          log "Left installed, other programs may use them (installed for Tide Island): ${still_installed[*]}"
+        fi
       fi
     fi
   fi
