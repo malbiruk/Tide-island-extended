@@ -103,7 +103,8 @@ public:
     Q_INVOKABLE void cancelTlpApply();
     Q_INVOKABLE void requestPowerProfileState(const QString &driver = QString());
     Q_INVOKABLE void setPowerProfileMode(const QString &driver, const QString &mode);
-    Q_INVOKABLE void cancelPowerProfileApply();
+    // True when it stopped a TLP command: pkexec waits for the password before anything changes.
+    Q_INVOKABLE bool cancelPowerProfileApply();
     Q_INVOKABLE void setCavaClientActive(const QString &clientId, bool active);
     Q_INVOKABLE void ensureUserConfigAvailable();
     Q_INVOKABLE void logNotificationDaemonOwner() const;

@@ -1660,8 +1660,10 @@ void SystemServices::cancelTlpApply() {
     m_tlpSetter = nullptr;
 }
 
-void SystemServices::cancelPowerProfileApply() {
+bool SystemServices::cancelPowerProfileApply() {
+    const bool tlpRunning = m_tlpSetter != nullptr;
     cancelTlpApply();
+    return tlpRunning;
 }
 
 void SystemServices::detectBatteryThresholdSupport() {

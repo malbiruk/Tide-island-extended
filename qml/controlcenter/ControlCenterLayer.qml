@@ -369,11 +369,12 @@ Item {
     }
 
     function selectBatteryMode(index) {
-        // A change that was running may have reached the system already, so the old mode is set again too.
-        const changeWasRunning = batteryModeBusy;
+        // A D-Bus change that was running may have reached the system already, so the old mode is set
+        // again too; a stopped TLP command changed nothing.
+        let changeWasRunning = batteryModeBusy;
         if (batteryModeBusy) {
-            if (batteryModeSetterRunning)
-                SystemServices.cancelPowerProfileApply();
+            if (batteryModeSetterRunning && SystemServices.cancelPowerProfileApply())
+                changeWasRunning = false;
             batteryModeBusy = false;
             batteryModeSetterRunning = false;
         }
