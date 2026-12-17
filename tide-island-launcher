@@ -1,6 +1,18 @@
 #!/bin/bash
 # Launcher for Tide Island Quickshell component
 
+# The user service's ExecCondition: desktops with their own panel don't get the island at login.
+if [[ "${1:-}" == "--autostart-check" ]]; then
+  IFS=: read -ra desktops <<< "${XDG_CURRENT_DESKTOP:-}"
+  for desktop in "${desktops[@]}"; do
+    case "$desktop" in
+      GNOME | GNOME-Classic | KDE | COSMIC | X-Cinnamon | Cinnamon | XFCE | MATE | LXQt | LXDE | Budgie | Pantheon | Unity | Deepin | DDE)
+        exit 1 ;;
+    esac
+  done
+  exit 0
+fi
+
 # Resolve resources relative to the installed launcher. This keeps system
 # installs under /usr and unprivileged installs under ~/.local self-contained.
 LAUNCHER_PATH="$(readlink -f "$0")"

@@ -5,6 +5,7 @@ After=graphical-session.target
 
 [Service]
 Type=simple
+ExecCondition=/usr/bin/tide-island --autostart-check
 ExecStart=/usr/bin/tide-island
 Restart=on-failure
 RestartSec=3

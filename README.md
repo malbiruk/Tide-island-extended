@@ -372,6 +372,16 @@ The service starts with `graphical-session.target`, so your session must start t
 `WAYLAND_DISPLAY` to the systemd user manager. If it doesn't, or you want to manage startup
 manually, start `tide-island` from your compositor's autostart instead.
 
+The service does not start in desktops that have their own panel (GNOME, KDE, COSMIC, Cinnamon,
+XFCE, MATE, LXQt, LXDE, Budgie, Pantheon, Unity, Deepin). To use the island there, start
+`tide-island` yourself, or turn the check off: run `systemctl --user edit tide-island.service` and
+add
+
+```ini
+[Service]
+ExecCondition=
+```
+
 <br>
 
 ## Configuration
