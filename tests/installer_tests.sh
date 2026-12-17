@@ -14,8 +14,9 @@ fake() {
   chmod +x "$FAKE_BIN/$1"
 }
 
-# The installer's state and Quickshell are fakes, not this machine's.
+# The installer's state, cache and Quickshell are fakes, not this machine's.
 export TIDE_INSTALLER_STATE_DIR="$TMP_DIR/state"
+export XDG_CACHE_HOME="$TMP_DIR/cache"
 export PATH="$FAKE_BIN:$PATH"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 fake apt-cache "printf 'qt6-base-dev:\n  Installed: (none)\n  Candidate: 6.8.2+dfsg-9\n'"
