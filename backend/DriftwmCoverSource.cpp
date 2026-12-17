@@ -1,11 +1,13 @@
 #include "DriftwmCoverSource.h"
 
 #include <QDeadlineTimer>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalSocket>
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -61,34 +63,41 @@ bool DriftwmCoverSource::covered(const Screens &screens, const QString &output, 
     });
 }
 
-// Settled before it returns, so that the island starts where it belongs.
-DriftwmCoverSource::DriftwmCoverSource(QObject *parent)
-    : CoverSource(parent)
-    , m_socket(new QLocalSocket(this))
+DriftwmCoverSource *DriftwmCoverSource::start()
 {
     QString path = qEnvironmentVariable("DRIFTWM_SOCKET");
     if (path.isEmpty())
         path = qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/driftwm/ipc-") + qEnvironmentVariable("WAYLAND_DISPLAY")
             + QStringLiteral(".sock");
+    auto socket = std::make_unique<QLocalSocket>();
     const QDeadlineTimer deadline(150);
-    m_socket->connectToServer(path);
-    if (!m_socket->waitForConnected(int(deadline.remainingTime())))
-        return;
-    m_socket->write("\"Subscribe\"\n");
-    m_socket->flush();
-    const auto nextLine = [this, &deadline] {
-        while (!m_socket->canReadLine() && m_socket->waitForReadyRead(int(deadline.remainingTime()))) {
+    const auto nextLine = [&socket, &deadline] {
+        while (!socket->canReadLine() && socket->waitForReadyRead(int(deadline.remainingTime()))) {
         }
-        return QJsonDocument::fromJson(m_socket->readLine()).object();
+        return QJsonDocument::fromJson(socket->readLine()).object();
     };
-    if (!nextLine().contains(QLatin1String("Ok")))
-        return;
-    const QJsonObject event = nextLine();
-    if (!event.contains(QLatin1String("State")))
-        return;
-    m_screens = screens(event.value(QLatin1String("State")).toObject());
-    m_available = true;
+    QJsonObject event;
+    socket->connectToServer(path);
+    if (socket->waitForConnected(int(deadline.remainingTime()))) {
+        socket->write("\"Subscribe\"\n");
+        socket->flush();
+        if (nextLine().contains(QLatin1String("Ok")))
+            event = nextLine();
+    }
+    if (!event.contains(QLatin1String("State"))) {
+        // Without the file this is not driftwm.
+        if (QFileInfo::exists(path))
+            qWarning() << "[CoverWatch] driftwm did not answer on" << path << "- When covered keeps the island visible";
+        return nullptr;
+    }
+    return new DriftwmCoverSource(socket.release(), screens(event.value(QLatin1String("State")).toObject()));
+}
 
+DriftwmCoverSource::DriftwmCoverSource(QLocalSocket *socket, const Screens &screens)
+    : m_socket(socket)
+    , m_screens(screens)
+{
+    m_socket->setParent(this);
     m_throttle.setSingleShot(true);
     m_throttle.setInterval(33);
     connect(&m_throttle, &QTimer::timeout, this, &DriftwmCoverSource::parseNewest);
@@ -101,11 +110,6 @@ DriftwmCoverSource::DriftwmCoverSource(QObject *parent)
         emit changed();
     });
     read();
-}
-
-bool DriftwmCoverSource::available() const
-{
-    return m_available;
 }
 
 bool DriftwmCoverSource::covered(const QString &output, const QRectF &area) const

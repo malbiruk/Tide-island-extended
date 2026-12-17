@@ -10,20 +10,10 @@ constexpr int kFreeMs = 400;
 CoverSource *s_source = nullptr;
 int s_watches = 0;
 
-template<typename Source>
-CoverSource *ifAvailable()
-{
-    auto *source = new Source;
-    if (source->available())
-        return source;
-    delete source;
-    return nullptr;
-}
-
 // The running compositor's source, or none. One line per compositor.
 CoverSource *startSource()
 {
-    if (CoverSource *source = ifAvailable<DriftwmCoverSource>())
+    if (CoverSource *source = DriftwmCoverSource::start())
         return source;
     return nullptr;
 }

@@ -28,16 +28,17 @@ public:
     static Screens screens(const QJsonObject &state);
     static bool covered(const Screens &screens, const QString &output, const QRectF &area);
 
-    explicit DriftwmCoverSource(QObject *parent = nullptr);
-    bool available() const override;
+    // Subscribed and settled before it returns, so that the island starts where it belongs;
+    // nullptr when driftwm doesn't answer within 150 ms.
+    static DriftwmCoverSource *start();
     bool covered(const QString &output, const QRectF &area) const override;
 
 private:
+    DriftwmCoverSource(QLocalSocket *socket, const Screens &screens);
     void read();
     void parseNewest();
 
     QLocalSocket *m_socket;
-    bool m_available = false;
     QByteArray m_buffer;
     QByteArray m_newest;
     QTimer m_throttle;

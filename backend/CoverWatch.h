@@ -12,8 +12,6 @@ class CoverSource : public QObject {
     Q_OBJECT
 
 public:
-    using QObject::QObject;
-    virtual bool available() const = 0;
     virtual bool covered(const QString &output, const QRectF &area) const = 0;
 
 signals:

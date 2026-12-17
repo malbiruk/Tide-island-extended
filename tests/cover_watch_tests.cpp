@@ -25,6 +25,7 @@ namespace {
 // The island at the top of a 1920x1080 output.
 const QRectF kIsland(890, 4, 140, 38);
 const QByteArray kAck = "{\"Ok\":\"Ok\"}\n";
+const QRegularExpression kNoAnswer("driftwm did not answer");
 
 QJsonObject output(const QString &name, QPointF camera = {}, double zoom = 1, QSize size = {1920, 1080})
 {
@@ -278,9 +279,9 @@ private slots:
     void oneChangeForManyEqualStates()
     {
         FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kFree)});
-        DriftwmCoverSource source;
-        QVERIFY(source.available());
-        QSignalSpy changed(&source, &CoverSource::changed);
+        const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
+        QVERIFY(source);
+        QSignalSpy changed(source.get(), &CoverSource::changed);
         for (int i = 0; i < 50; ++i)
             driftwm.send(stateLine(state({window(-600, 0, 400, 1080, QString::number(i))})));
         QTest::qWait(150);
@@ -289,33 +290,33 @@ private slots:
             driftwm.send(stateLine(kMaximized));
         QTest::qWait(150);
         QCOMPARE(changed.count(), 1);
-        QVERIFY(source.covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
     }
 
     void ackAndStateInOneRead()
     {
         FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kMaximized)});
-        DriftwmCoverSource source;
-        QVERIFY(source.available());
-        QVERIFY(source.covered(QStringLiteral("DP-1"), kIsland));
+        const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
+        QVERIFY(source);
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
     }
 
     void aLineSplitAcrossReads()
     {
         const QByteArray first = stateLine(kMaximized);
         FakeDriftwm driftwm(socketPath(), {kAck.left(5), kAck.mid(5) + first.left(40), first.mid(40)});
-        DriftwmCoverSource source;
-        QVERIFY(source.available());
-        QVERIFY(source.covered(QStringLiteral("DP-1"), kIsland));
+        const std::unique_ptr<DriftwmCoverSource> source(DriftwmCoverSource::start());
+        QVERIFY(source);
+        QVERIFY(source->covered(QStringLiteral("DP-1"), kIsland));
 
-        QSignalSpy changed(&source, &CoverSource::changed);
+        QSignalSpy changed(source.get(), &CoverSource::changed);
         const QByteArray next = stateLine(kFree);
         driftwm.send(next.left(30));
         QTest::qWait(50);
         QCOMPARE(changed.count(), 0);
         driftwm.send(next.mid(30));
         QVERIFY(changed.wait(500));
-        QVERIFY(!source.covered(QStringLiteral("DP-1"), kIsland));
+        QVERIFY(!source->covered(QStringLiteral("DP-1"), kIsland));
     }
 
     void notAvailable_data()
@@ -332,17 +333,18 @@ private slots:
         QFETCH(QList<QByteArray>, reply);
         QFETCH(int, atLeastMs);
         FakeDriftwm driftwm(socketPath(), reply);
+        QTest::ignoreMessage(QtWarningMsg, kNoAnswer);
         QElapsedTimer clock;
         clock.start();
-        DriftwmCoverSource source;
-        QVERIFY(!source.available());
+        QVERIFY(!DriftwmCoverSource::start());
         QVERIFY(clock.elapsed() >= atLeastMs && clock.elapsed() < 400);
     }
 
     void noSocketOrAStaleOne()
     {
-        DriftwmCoverSource missing;
-        QVERIFY(!missing.available());
+        // Not driftwm: nothing to say.
+        QTest::failOnWarning(kNoAnswer);
+        QVERIFY(!DriftwmCoverSource::start());
 
         // Left behind by a driftwm that is gone: refused at once.
         const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
@@ -352,12 +354,13 @@ private slots:
         QCOMPARE(::bind(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)), 0);
         ::close(fd);
         QVERIFY(QFile::exists(socketPath()));
+        QTest::ignoreMessage(QtWarningMsg, kNoAnswer);
         QElapsedTimer clock;
         clock.start();
-        DriftwmCoverSource stale;
-        QVERIFY(!stale.available());
+        QVERIFY(!DriftwmCoverSource::start());
         QVERIFY(clock.elapsed() < 100);
 
+        QTest::ignoreMessage(QtWarningMsg, kNoAnswer);
         CoverWatch coverWatch;
         watch(coverWatch);
         QVERIFY(!coverWatch.available());
