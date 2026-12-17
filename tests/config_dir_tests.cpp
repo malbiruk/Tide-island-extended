@@ -274,6 +274,9 @@ private slots:
             {QStringLiteral("lockCommand"), QStringLiteral("~/.config/tide-island-scripts/lock")},
             {QStringLiteral("idleInhibitCommand"), QStringLiteral("bash ~/.config/tide-island/idle.sh --now")},
             {QStringLiteral("customCommand"), QStringLiteral("sh -c '") + oldDir() + QStringLiteral("/run.sh'")},
+            {QStringLiteral("unlockCommand"), QStringLiteral("$HOME/.config/tide-island/unlock.sh")},
+            {QStringLiteral("suspendCommand"), QStringLiteral("sh \"${HOME}/.config/tide-island/suspend.sh\"")},
+            {QStringLiteral("wallpaper"), QStringLiteral("file://") + oldDir() + QStringLiteral("/wall.png")},
         }).toJson()));
 
         ConfigDir::path();
@@ -285,6 +288,9 @@ private slots:
         QCOMPARE(moved.value(QStringLiteral("lockCommand")).toString(), QStringLiteral("~/.config/tide-island-scripts/lock"));
         QCOMPARE(moved.value(QStringLiteral("idleInhibitCommand")).toString(), QStringLiteral("bash ~/.config/flotsam/idle.sh --now"));
         QCOMPARE(moved.value(QStringLiteral("customCommand")).toString(), QStringLiteral("sh -c '") + newDir() + QStringLiteral("/run.sh'"));
+        QCOMPARE(moved.value(QStringLiteral("unlockCommand")).toString(), QStringLiteral("$HOME/.config/flotsam/unlock.sh"));
+        QCOMPARE(moved.value(QStringLiteral("suspendCommand")).toString(), QStringLiteral("sh \"${HOME}/.config/flotsam/suspend.sh\""));
+        QCOMPARE(moved.value(QStringLiteral("wallpaper")).toString(), QStringLiteral("file://") + newDir() + QStringLiteral("/wall.png"));
     }
 
     void aFailedCopyLeavesNothingAndKeepsTheOldFolderInUse()

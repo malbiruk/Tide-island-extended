@@ -65,15 +65,17 @@ inline QJsonObject migratedUserConfig(QJsonObject config, const QString &oldDir,
 
     QList<QPair<QString, QString>> moves{{oldDir, newDir}};
     const QString home = QDir::homePath();
-    if (oldDir.startsWith(home + QLatin1Char('/')))
-        moves.append({QLatin1Char('~') + oldDir.mid(home.size()), QLatin1Char('~') + newDir.mid(home.size())});
+    if (oldDir.startsWith(home + QLatin1Char('/'))) {
+        for (const QString &prefix : {QStringLiteral("~"), QStringLiteral("$HOME"), QStringLiteral("${HOME}")})
+            moves.append({prefix + oldDir.mid(home.size()), prefix + newDir.mid(home.size())});
+    }
     for (auto it = config.begin(); it != config.end(); ++it) {
         if (!it.value().isString())
             continue;
         QString value = it.value().toString();
         for (const auto &[from, to] : moves) {
-            // Not a longer name such as tide-island-scripts, nor the end of another path.
-            value.replace(QRegularExpression(QStringLiteral("(^|[^\\w.~/-])") + QRegularExpression::escape(from)
+            // Not a longer name such as tide-island-scripts, nor the end of another path; also in a file URL.
+            value.replace(QRegularExpression(QStringLiteral("(^|[^\\w.~/-]|file://)") + QRegularExpression::escape(from)
                                              + QStringLiteral("(?=/|$|[^\\w.-])")),
                           QStringLiteral("\\1") + to);
         }
