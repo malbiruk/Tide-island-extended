@@ -300,6 +300,15 @@ if(BUILD_TESTING)
         set_tests_properties(lyricsmpris_runtime PROPERTIES TIMEOUT 20)
     endif()
 
+    add_executable(icon_font_tests tests/icon_font_tests.cpp)
+    target_link_libraries(icon_font_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
+    target_compile_definitions(icon_font_tests PRIVATE
+        ICON_FONT_FILE="${CMAKE_CURRENT_SOURCE_DIR}/fonts/SymbolsNerdFont-Regular.ttf"
+        SHELL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+    add_test(NAME icon_font COMMAND icon_font_tests)
+    set_tests_properties(icon_font PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_test(NAME installer COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_tests.sh")
 endif()
 
@@ -412,6 +421,9 @@ install(TARGETS lyricsmpris
 install(PROGRAMS scripts/cliphist-helper.sh
     DESTINATION ${CMAKE_INSTALL_DATADIR}/tide-island/scripts
 )
+
+# Icons fall back to this font when the configured icon font is missing.
+install(FILES fonts/SymbolsNerdFont-Regular.ttf fonts/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/fonts/tide-island)
 
 # Install desktop entry
 install(FILES tide-island.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

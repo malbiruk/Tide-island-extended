@@ -856,7 +856,8 @@ remove_manifest_files() {
 
 remove_empty_directories() {
   local dir
-  for dir in "$PREFIX/share/tide-island" "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/TideIsland; do
+  for dir in "$PREFIX/share/tide-island" "$PREFIX/share/fonts/tide-island" \
+      "$PREFIX"/lib{*,/*}/qt6/qml/IslandBackend "$PREFIX"/lib{*,/*}/qt6/qml/TideIsland; do
     if [[ -d "$dir" ]]; then
       run sudo find "$dir" -depth -type d -empty -delete
     fi
