@@ -38,6 +38,7 @@ OLD_SERVICE_ENABLED=0
 OLD_ISLAND_KILLED=0
 OLD_PACKAGE=""
 FLOTSAM_STARTED=0
+NEW_BUILD_PACKAGES=()
 
 restore_service_after_error() {
   local status=$?
@@ -313,6 +314,7 @@ record_installed_packages() {
   shift
   local packages=("$@")
   ((${#packages[@]} > 0)) || return 0
+  [[ "$type" != "build" ]] || NEW_BUILD_PACKAGES+=("${packages[@]}")
   ((DRY_RUN)) && return 0
 
   local target_file
@@ -350,13 +352,14 @@ record_installed_packages() {
 }
 
 # The packages nothing else installed needs: apt-get and dnf remove would take along what needs
-# them. (pacman -Ru keeps those itself.) Only for --uninstall: right after an install, what needs a
-# build package came in with it.
+# them. (pacman -Ru keeps those itself.) Not checked for this run's own packages: what needs them
+# came in with them.
 packages_nothing_else_needs() {
   local -A removable=() dependents=()
   local pkg dependent changed=1 kept=()
   for pkg in "$@"; do
     removable[$pkg]=1
+    [[ " ${NEW_BUILD_PACKAGES[*]} " != *" $pkg "* ]] || continue
     case "$DISTRO_FAMILY" in
       apt)
         dependents[$pkg]="$(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p')" || true
@@ -387,6 +390,15 @@ packages_nothing_else_needs() {
     fi
   done
   ((${#kept[@]} == 0)) || log "Keeping packages that other programs need: ${kept[*]}" >&2
+}
+
+# Those of the packages that are not among the removable ones (the first argument).
+packages_kept() {
+  local removable=" $1 " pkg
+  shift
+  for pkg in "$@"; do
+    [[ "$removable" == *" $pkg "* ]] || printf '%s\n' "$pkg"
+  done
 }
 
 remove_distribution_packages() {
@@ -453,8 +465,12 @@ clean_build_dependencies() {
 
   if ((remove)); then
     log "Uninstalling build-only dependencies"
-    remove_build_packages "${build_pkgs[@]}"
+    local removable=() kept=()
+    mapfile -t removable < <(packages_nothing_else_needs "${build_pkgs[@]}")
+    mapfile -t kept < <(packages_kept "${removable[*]}" "${build_pkgs[@]}")
+    remove_build_packages "${removable[@]}"
     run sudo rm -f -- "$INSTALLED_BUILD_DEPS"
+    record_installed_packages build "${kept[@]}"
   else
     log "Keeping build-only dependencies (tracked in $INSTALLED_BUILD_DEPS for future cleanup)"
   fi

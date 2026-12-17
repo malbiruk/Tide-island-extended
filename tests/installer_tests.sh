@@ -444,12 +444,14 @@ for manager in pacman apt-get dnf; do
   fake "$manager" "[ \"\$1\" = -s ] || echo $manager \"\$*\" >> '$TMP_DIR/removed'"
 done
 fake rpm
+# clean_up <family> <package>...: the clean-up right after an install that installed these;
+# $earlier names one that an earlier run had recorded.
 clean_up() {
-  printf '%s\n' "${@:2}" > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
+  printf '%s\n' "${earlier:-}" > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
   : > "$TMP_DIR/removed"
   # shellcheck disable=SC2016
-  bash -c 'source "$1"; DISTRO_FAMILY="$2"; CLEAN_BUILD_DEPS=1; clean_build_dependencies' \
-    _ "$ROOT/install.sh" "$1" > /dev/null
+  bash -c 'source "$1"; DISTRO_FAMILY="$2"; CLEAN_BUILD_DEPS=1; record_installed_packages build "${@:3}"
+    clean_build_dependencies' _ "$ROOT/install.sh" "$1" "${@:2}" > /dev/null
   cat "$TMP_DIR/removed"
 }
 grep -Fxq -- "apt-get remove -y qt6-base-dev" <<< "$(clean_up apt qt6-base-dev qt6-wayland libqt6svg6)"
@@ -462,6 +464,11 @@ fake rpm 'case "$1 $2" in "-e --test") printf "error: Failed dependencies:\n\t%s
 grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$(clean_up dnf cmake jemalloc)"
 fake apt-get "case \"\$*\" in \"-s remove\"*) echo 'Remv cmake-data [3.31]' ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
+# Not one an earlier run recorded that something installed since needs (git-lfs needs git): it
+# stays in the record too.
+fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRemv git [2.47]\n' ;; \"-s remove\"*) ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
+[[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == git ]]
 fake rpm
 fake apt-get "[ \"\$1\" = -s ] || echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
 printf 'cli11\njemalloc\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
