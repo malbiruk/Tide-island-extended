@@ -2,6 +2,11 @@
 set -Eeuo pipefail
 # With a stricter one, sudo cmake --install would make folders in /usr that only root can read.
 umask 022
+# A shell of su or sudo -u doesn't have it, and systemctl --user needs it to reach the user manager.
+RUNTIME_DIR="${FLOTSAM_INSTALLER_RUNTIME_DIR:-/run/user/$EUID}"
+if [[ -z "${XDG_RUNTIME_DIR:-}" && -d "$RUNTIME_DIR" ]]; then
+  export XDG_RUNTIME_DIR="$RUNTIME_DIR"
+fi
 
 SCRIPT_NAME="$(basename "$0")"
 readonly SCRIPT_NAME

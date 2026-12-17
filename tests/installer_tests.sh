@@ -262,6 +262,13 @@ service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALL
   "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell)"
 grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "$service_output"
 refute "+ systemctl --user enable" "$service_output"
+# It starts an enabled one again also from a shell of su or sudo -u, which has no XDG_RUNTIME_DIR.
+# shellcheck disable=SC2016
+fake systemctl '[ -d "$XDG_RUNTIME_DIR" ]'
+mkdir "$TMP_DIR/run"
+service_output="$(env -u XDG_RUNTIME_DIR FLOTSAM_INSTALLER_RUNTIME_DIR="$TMP_DIR/run" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" \
+  FLOTSAM_INSTALLER_QT_VERSION="6.8.0" "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell 2>&1)"
+grep -Fq -- "+ systemctl --user enable --now flotsam.service" <<< "$service_output"
 rm "$FAKE_BIN/systemctl" "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 
 # An update from Tide Island switches its service over to Flotsam's once the new files are
