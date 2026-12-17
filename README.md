@@ -47,12 +47,13 @@ cd flotsam
 ```
 
 Run it as your own user. It asks before it starts and needs your sudo password. It installs the packages it needs, builds Flotsam, puts it into `/usr` and starts it as a user
-service. Keep the folder for updates and for removing it.
+service. At the end it asks whether to remove the packages that were only needed for building. Keep the folder for updates and for removing it. At the first start Flotsam
+Settings opens.
 
 | Distribution | What to expect |
 | --- | --- |
 | Arch and derivatives | Quickshell comes from the repositories. One to two minutes. |
-| Fedora 43 and newer | The installer builds Quickshell 0.3.2 too. 3 to 5 minutes on a fast laptop, with 4 to 5 GB of memory. |
+| Fedora 43 and newer | The installer builds Quickshell 0.3.2 too. 3 to 7 minutes on a fast laptop, with 4 to 5 GB of memory. |
 | Ubuntu 26.04 and newer, openSUSE Tumbleweed | Like Fedora. |
 | Debian 13 | Like Fedora, but Quickshell needs a newer `wayland-protocols` from [backports](https://backports.debian.org/Instructions/). The installer says what to do. |
 | Debian 12, Ubuntu 24.04 and what is based on them, such as Linux Mint 22 | Not supported. Their Qt is older than 6.6. |
