@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+# With a stricter one, sudo cmake --install would make folders in /usr that only root can read.
+umask 022
 
 SCRIPT_NAME="$(basename "$0")"
 readonly SCRIPT_NAME

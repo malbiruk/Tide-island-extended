@@ -197,6 +197,16 @@ if "$ROOT/install.sh" --dry-run --skip-quickshell --force-build-quickshell >/dev
   exit 1
 fi
 
+# What is installed is for every user, also when the one who installs it has a strict umask.
+# shellcheck disable=SC2016
+fake sudo '[ "$1" != cmake ] || "$@"'
+fake cmake "[ \"\$1\" != --install ] || mkdir '$TMP_DIR/installed'"
+fake systemctl 'exit 1'
+# shellcheck disable=SC2016
+bash -c 'umask 077; source "$1"; build_flotsam' _ "$ROOT/install.sh" > /dev/null
+[[ "$(stat -c %a "$TMP_DIR/installed")" == 755 ]]
+rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$FAKE_BIN/systemctl" "$TMP_DIR/installed"
+
 # An update leaves a disabled service disabled (it may never have been enabled) and says how to enable it.
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
 : > "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
