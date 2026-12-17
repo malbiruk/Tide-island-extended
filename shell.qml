@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import IslandBackend
 import "qml/island"
@@ -20,6 +21,8 @@ Scope {
     property bool islandAutoHideRuntimeEnabled: true
 
     readonly property var userConfig: UserConfig
+    // Using the singleton starts the tray's watcher (org.kde.StatusNotifierWatcher) at login.
+    readonly property var trayItems: SystemTray.items
     readonly property string clipboardHelperScriptPath: {
         const candidate = Qt.resolvedUrl("scripts/cliphist-helper.sh").toString();
         return candidate.startsWith("file://")
