@@ -11,7 +11,11 @@ set(CMAKE_AUTOUIC ON)
 
 # GuiPrivate only for qpa/qplatformnativeinterface.h (a window's wl_surface, via a virtual call).
 set(QT_NO_PRIVATE_MODULE_WARNING ON)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui GuiPrivate Qml Quick Network DBus Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network DBus Concurrent)
+# Qt before 6.9 has GuiPrivate in Gui.
+if(Qt6_VERSION VERSION_GREATER_EQUAL 6.9)
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+endif()
 find_library(UDEV_LIB NAMES udev REQUIRED)
 
 # xdg_activation_v1 client bindings (notification actions hand the sender an activation token).
