@@ -47,6 +47,12 @@ if ! command -v quickshell >/dev/null 2>&1; then
   exit 127
 fi
 
+# flotsam <function> calls a function of the "tide" target, flotsam <target> <function> [args] any target's.
+if (($#)) && [[ "$1" != -* ]]; then
+  (($# > 1)) || set -- tide "$1"
+  exec quickshell ipc -p "$QML_PATH" call "$@"
+fi
+
 # Already running on this display: show it instead of starting a second one.
 if quickshell ipc -p "$QML_PATH" call island show >/dev/null 2>&1; then
   exit 0

@@ -64,6 +64,20 @@ env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 "$TOOLS/bash" -c 'SYSTEMD_EXEC_PID=$$ exec
 [[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $FLOTSAM_QML_PATH call island show" ]] \
   || fail "the service started a second island: $(cat "$QUICKSHELL_LOG")"
 
+# Short commands: one word is a function of the tide target, more words are target, function and arguments.
+: > "$QUICKSHELL_LOG"
+env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 "$TOOLS/bash" "$LAUNCHER" toggleControlCenter || fail "flotsam toggleControlCenter failed"
+env PATH="$FAKE:$TOOLS" ISLAND_RUNS=1 "$TOOLS/bash" "$LAUNCHER" recorder toggle || fail "flotsam recorder toggle failed"
+[[ "$(cat "$QUICKSHELL_LOG")" == "ipc -p $FLOTSAM_QML_PATH call tide toggleControlCenter
+ipc -p $FLOTSAM_QML_PATH call recorder toggle" ]] || fail "unexpected quickshell calls: $(cat "$QUICKSHELL_LOG")"
+# Quickshell's exit code and errors reach the caller.
+mkdir -p "$TMP_DIR/failing-fake"
+printf '#!/bin/bash\necho "no function nope" >&2\nexit 3\n' > "$TMP_DIR/failing-fake/quickshell"
+chmod +x "$TMP_DIR/failing-fake/quickshell"
+status=0
+error="$(env PATH="$TMP_DIR/failing-fake:$TOOLS" "$TOOLS/bash" "$LAUNCHER" nope 2>&1)" || status=$?
+((status == 3)) && [[ "$error" == "no function nope" ]] || fail "exit code $status and \"$error\" from a failing call"
+
 # Quickshell finds IslandBackend in flotsam's own lib folder of the prefix the launcher is in.
 PREFIX="$TMP_DIR/prefix"
 mkdir -p "$PREFIX/bin" "$TMP_DIR/import-fake"
