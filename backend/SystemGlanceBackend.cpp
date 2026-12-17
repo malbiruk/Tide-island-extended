@@ -960,7 +960,8 @@ void SystemGlanceBackend::checkUpdatesAsync(bool force)
     QProcess *proc = new QProcess(this);
     m_updateProcess = proc;
 
-    const QString pacman = QStandardPaths::findExecutable(QStringLiteral("pacman"));
+    // On Debian the pacman in PATH is the game, in /usr/games.
+    const QString pacman = QStandardPaths::findExecutable(QStringLiteral("pacman"), {QStringLiteral("/usr/bin")});
 
     auto runPacmanFallback = [this, proc, pacman]() {
         if (pacman.isEmpty()) {

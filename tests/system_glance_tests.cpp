@@ -1,5 +1,6 @@
 #include <QDir>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QTest>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -149,6 +150,24 @@ private slots:
         QVERIFY(glance.checkingUpdates());
         QTRY_VERIFY(!glance.checkingUpdates());
         QCOMPARE(glance.pendingUpdatesCount(), 2);
+    }
+
+    // On Debian another pacman, the game, is in PATH.
+    void testOnlyTheSystemsPacmanIsStarted() {
+        const auto restorePath = qScopeGuard([path = qgetenv("PATH")] { qputenv("PATH", path); });
+        QTemporaryDir games;
+        QVERIFY(games.isValid());
+        QFile game(games.filePath(QStringLiteral("pacman")));
+        QVERIFY(game.open(QIODevice::WriteOnly));
+        game.write("#!/bin/sh\n: > \"$0.started\"\n");
+        game.close();
+        QVERIFY(game.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        qputenv("PATH", games.path().toLocal8Bit());
+
+        SystemGlanceBackend glance;
+        glance.checkUpdatesAsync(true);
+        QTRY_VERIFY(!glance.checkingUpdates());
+        QVERIFY(!QFile::exists(games.filePath(QStringLiteral("pacman.started"))));
     }
 
     // The lock that a killed checkupdates left goes, but not the one of another that still runs.
