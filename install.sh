@@ -425,6 +425,12 @@ packages_nothing_else_needs() {
   for pkg in "$@"; do
     ours[$pkg]=1
   done
+  # --remove-deps removes all that Flotsam installed: its packages don't keep each other.
+  if ((UNINSTALL && REMOVE_DEPS)); then
+    while IFS= read -r name; do
+      ours[$name]=1
+    done < <(still_installed "$INSTALLED_BUILD_DEPS" :; still_installed "$INSTALLED_RUNTIME_DEPS" :)
+  fi
   while IFS= read -r name; do
     [[ -z "$name" ]] || auto[$name]=1
   done < <(auto_installed_packages)

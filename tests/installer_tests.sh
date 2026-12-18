@@ -708,6 +708,10 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 printf 'cmake-data Dependency\nkdevelop User\n' > "$TMP_DIR/reasons"
 [[ -z "$(clean_up dnf cmake)" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
+# Also if it is Flotsam's runtime package, which Flotsam still needs.
+printf 'kdevelop\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+[[ -z "$(clean_up dnf cmake)" ]]
+rm "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 # Nor if a program the user installed recommends one of them: it may be in use, and apt and dnf
 # autoremove keep it too.
 printf 'cmake-data Dependency\nkdevelop Dependency\n' > "$TMP_DIR/reasons"
@@ -774,6 +778,8 @@ fake zypper
 # --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would
 # remove those programs with them. Here cava is needed by another program, and psmisc by cava.
 printf 'qt6-qtdeclarative\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+# Nor do Flotsam's packages keep each other: on openSUSE the Qt QML library needs the build tools.
+printf 'cmake\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 # Like the real one, rpm answers in the user's language unless LC_ALL=C.
 # shellcheck disable=SC2016
 fake rpm 'needs() {
@@ -787,11 +793,13 @@ fake rpm 'needs() {
 case "$*" in
   "-e --test --allmatches cava") needs cava visualizer-1.0-1.fc43.x86_64 ;;
   "-e --test --allmatches psmisc") needs psmisc cava-0.10.4-1.fc43.x86_64 ;;
+  "-e --test --allmatches cmake") needs cmake qt6-qtdeclarative-6.10.1-1.fc43.x86_64 ;;
   "-e --test --allmatches qt6-qtdeclarative") [ -z "${KDECONNECT:-}" ] || needs qt6-qtdeclarative kdeconnectd-25.08-1.fc43.x86_64 ;;
   "-q --qf %{NAME}\\n "*) echo "$4" | sed "s/-[0-9].*//" ;;
 esac'
 uninstall_output="$(LC_ALL='' LANG=de_DE.UTF-8 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 brightnessctl" <<< "$uninstall_output"
+grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$uninstall_output"
 # It says how to remove the rest: the libraries, and what came with the packages.
 [[ "$(tail -n 2 <<< "$uninstall_output")" == $'  sudo dnf remove qt6-qtdeclarative\n  sudo dnf autoremove' ]]
 # Not a library that a program the user installed needs: it may have been there before Flotsam.
@@ -801,7 +809,7 @@ refute "dnf remove qt6" "$uninstall_output"
 printf 'qt6-qtwayland\n' > "$FLOTSAM_INSTALLER_STATE_DIR/user-marked-deps.txt"
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 grep -Fxq -- "  + sudo dnf -q -y mark dependency qt6-qtwayland" <<< "$uninstall_output"
-rm "$FLOTSAM_INSTALLER_STATE_DIR/user-marked-deps.txt"
+rm "$FLOTSAM_INSTALLER_STATE_DIR/user-marked-deps.txt" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 printf 'libqt6svg6\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 fake apt-get 'case "$*" in
   "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;
