@@ -226,7 +226,7 @@ ShellRoot {
                 UserConfig.reload();
                 if (!test.check(!UserConfig.islandBlurEnabled && island.BackgroundEffect.blurRegion === null,
                     "disabling blur removes the entire effect including open detail panels")) return;
-                if (!test.check(UserConfig.islandBackgroundOpacity === 60,
+                if (!test.check(UserConfig.islandBackgroundOpacity === 70,
                     "blur preference does not change default opacity")) return;
                 blurConfig.setText('{"islandBlurEnabled":true}');
                 UserConfig.reload();

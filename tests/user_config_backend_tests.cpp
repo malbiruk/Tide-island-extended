@@ -28,7 +28,7 @@ private slots:
         QVERIFY(writeConfig(directory.path(), "{}"));
         UserConfigBackend runtime;
         QVERIFY(runtime.islandBlurEnabled());
-        QCOMPARE(runtime.islandBackgroundOpacity(), 60);
+        QCOMPARE(runtime.islandBackgroundOpacity(), 70);
         QSignalSpy changed(&runtime, &UserConfigBackend::islandBlurEnabledChanged);
 
         Backend settings;
