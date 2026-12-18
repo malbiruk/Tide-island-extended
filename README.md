@@ -97,7 +97,7 @@ The installer prints the lines in `~/.config` that still have the old names.
 ```
 
 It asks whether to remove the Quickshell it built and the packages that were only needed for building. It lists the other packages it had installed and leaves them, since other programs
-may use them by now. `--uninstall --remove-deps` removes them all, apart from those that something else needs, and prints the command for the libraries that came with them.
+may use them by now. `--uninstall --remove-deps` removes them all, apart from those that something else needs, and prints the command for what came with them.
 
 Your settings stay in `~/.config/flotsam`, and the clipboard history in `~/.cache/cliphist`.
 
