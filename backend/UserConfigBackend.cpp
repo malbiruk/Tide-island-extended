@@ -673,7 +673,7 @@ void UserConfigBackend::loadConfig()
                 &UserConfigBackend::hoverExpandActionChanged);
     updateField(this, m_islandAutoHideMode, autoHideMode(configObject.value(QLatin1String("islandAutoHideEnabled"))), &UserConfigBackend::islandAutoHideModeChanged);
     updateField(this, m_islandAutoHideDelayMs, jsonBoundedInt(configObject, QLatin1String("islandAutoHideDelayMs"), 1000, 100, 10000), &UserConfigBackend::islandAutoHideDelayMsChanged);
-    updateField(this, m_islandWidth, jsonBoundedInt(configObject, QLatin1String("islandWidth"), 140, 1, 1000), &UserConfigBackend::islandWidthChanged);
+    updateField(this, m_islandWidth, jsonBoundedInt(configObject, QLatin1String("islandWidth"), 80, 1, 1000), &UserConfigBackend::islandWidthChanged);
     updateField(this, m_islandBackgroundOpacity, jsonBoundedInt(configObject, QLatin1String("islandBackgroundOpacity"), 70, 0, 100), &UserConfigBackend::islandBackgroundOpacityChanged);
     updateField(this, m_islandBlurEnabled, jsonBool(configObject, QLatin1String("islandBlurEnabled"), true), &UserConfigBackend::islandBlurEnabledChanged);
     updateField(this, m_islandHeight, jsonBoundedInt(configObject, QLatin1String("islandHeight"), 38, 1, 1000), &UserConfigBackend::islandHeightChanged);

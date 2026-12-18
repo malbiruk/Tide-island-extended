@@ -300,7 +300,7 @@ private slots:
         QVERIFY(writeConfig(directory.path(), "{\"islandPositionX\": -3}"));
         runtime.reload();
         QCOMPARE(runtime.islandPositionX(), 0);
-        QCOMPARE(runtime.islandWidth(), 140);
+        QCOMPARE(runtime.islandWidth(), 80);
     }
 
     void notificationTimeoutsDefaultToEightAndFiveSeconds() {

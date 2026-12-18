@@ -227,7 +227,7 @@ private:
     int m_hoverExpandAction = 0;
     QString m_islandAutoHideMode = QStringLiteral("smart");
     int m_islandAutoHideDelayMs = 1000;
-    int m_islandWidth = 140;
+    int m_islandWidth = 80;
     int m_islandBackgroundOpacity = 70;
     bool m_islandBlurEnabled = true;
     int m_islandHeight = 38;
