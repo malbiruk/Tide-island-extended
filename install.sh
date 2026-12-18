@@ -1128,12 +1128,23 @@ remove_obsolete_manifest_files() {
   done < "$previous_manifest"
 }
 
+# A build folder that CMake configured for another path, as after moving or renaming the clone, can't be used again.
+remove_build_dir_of_another_clone() {
+  local build_dir="$1" source_dir="$2" configured_for
+  [[ -f "$build_dir/CMakeCache.txt" ]] || return 0
+  configured_for="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$build_dir/CMakeCache.txt")"
+  [[ -z "$configured_for" || "$configured_for" == "$source_dir" ]] && return 0
+  log "Removing the build folder $build_dir: it was configured for $configured_for"
+  run rm -rf -- "$build_dir"
+}
+
 build_flotsam() {
   local root cache_dir build_dir
   root="$(repo_root)"
   cache_dir="$(installer_cache_dir)"
   build_dir="$root/build-release-installer"
   mkdir -p "$cache_dir"
+  remove_build_dir_of_another_clone "$build_dir" "$root"
 
   log "Configuring flotsam"
   run cmake -U CMAKE_INSTALL_LIBDIR -GNinja -S "$root" -B "$build_dir" \

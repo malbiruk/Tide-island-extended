@@ -340,6 +340,21 @@ in_order() {
   done
 }
 fake systemctl
+# A build folder that was configured for another path is removed, one for this clone is kept.
+moved="$TMP_DIR/moved"
+mkdir -p "$moved/build-release-installer"
+cp "$ROOT/install.sh" "$moved/"
+touch "$moved/CMakeLists.txt"
+printf 'CMAKE_HOME_DIRECTORY:INTERNAL=/old/place/flotsam\n' > "$moved/build-release-installer/CMakeCache.txt"
+moved_output="$(XDG_CONFIG_HOME="$TMP_DIR/config" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
+  "$moved/install.sh" --dry-run --yes --skip-deps --skip-quickshell 2>&1)"
+grep -Fq -- "Removing the build folder $moved/build-release-installer: it was configured for /old/place/flotsam" <<< "$moved_output"
+grep -Fxq -- "  + rm -rf -- $moved/build-release-installer" <<< "$moved_output"
+printf 'CMAKE_HOME_DIRECTORY:INTERNAL=%s\n' "$moved" > "$moved/build-release-installer/CMakeCache.txt"
+moved_output="$(XDG_CONFIG_HOME="$TMP_DIR/config" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
+  "$moved/install.sh" --dry-run --yes --skip-deps --skip-quickshell 2>&1)"
+refute "rm -rf -- $moved/build-release-installer" "$moved_output"
+
 update_output="$(update)"
 in_order "$update_output" "sudo cmake --install $ROOT/build-release-installer" \
   "systemctl --user enable flotsam.service" "systemctl --user disable --now tide-island.service" \
