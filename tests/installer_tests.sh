@@ -687,6 +687,7 @@ fake rpm 'case "$1 $2 $3" in
   "-e --test cmake") needed_by=cmake-data ;;
   "-e --test cmake-data") needed_by=kdevelop ;;
   "-q --qf %{NAME}\n") echo "$4" | sed "s/-[0-9].*//"; exit ;;
+  "-q --whatrecommends kdevelop") [ -n "${RECOMMENDED:-}" ] && echo qtcreator || echo "no package recommends $3"; exit ;;
   *) exit ;;
 esac
 printf "error: Failed dependencies:\n\t%s is needed by (installed) %s-1-1.fc43.x86_64\n" "$3" "$needed_by" >&2
@@ -697,6 +698,10 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 printf 'cmake-data Dependency\nkdevelop User\n' > "$TMP_DIR/reasons"
 [[ -z "$(clean_up dnf cmake)" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
+# Nor if a program the user installed recommends one of them: it may be in use, and apt and dnf
+# autoremove keep it too.
+printf 'cmake-data Dependency\nkdevelop Dependency\n' > "$TMP_DIR/reasons"
+[[ -z "$(RECOMMENDED=1 clean_up dnf cmake)" ]]
 # Without the package manager's answer everything counts as installed by the user.
 [[ -z "$(clean_up zypper cmake)" ]]
 fake apt-get "case \"\$*\" in \"-s remove\"*) echo 'Remv cmake-data [3.31]' ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
@@ -708,7 +713,11 @@ grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
 fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRemv git [2.47]\n' ;; \"-s remove\"*) ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == git ]]
-rm "$FAKE_BIN/apt-mark"
+# Also when git-lfs came in as a dependency: what only recommends it is not in apt-get's list.
+fake apt-mark 'echo git-lfs:amd64'
+fake apt-cache "case \"\$*\" in *rdepends*git-lfs) printf 'git-lfs\nReverse Depends:\n  gitg\n' ;; esac"
+[[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
+rm "$FAKE_BIN/apt-mark" "$FAKE_BIN/apt-cache"
 # What could not be removed stays in the record, but not the runtime package that stays on purpose.
 fake apt-get "[ \"\$1\" = -s ] || exit 100"
 [[ -z "$(clean_up apt cmake qt6-wayland)" ]]

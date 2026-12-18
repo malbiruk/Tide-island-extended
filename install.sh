@@ -391,8 +391,20 @@ rpm_dependents() {
   LC_ALL=C rpm -e --test "$1" 2>&1 | sed -n 's/^.* is needed by (installed) //p' | xargs -r rpm -q --qf '%{NAME}\n' || true
 }
 
-# The packages whose removal takes along only packages that came in as dependencies: apt-get, dnf
-# and zypper remove also what needs them, and what needs that. (pacman -Ru keeps those itself.)
+# The installed packages that recommend this one.
+recommenders() {
+  case "$DISTRO_FAMILY" in
+    apt)
+      apt-cache rdepends --installed --no-depends --no-pre-depends --no-suggests --no-conflicts --no-breaks \
+        --no-replaces --no-enhances "$1" 2>/dev/null | sed -n 's/^  |\{0,1\}\([^ ]*\)$/\1/p'
+      ;;
+    dnf|zypper) rpm -q --whatrecommends "$1" --qf '%{NAME}\n' 2>/dev/null | grep -v ' ' ;;
+  esac || true
+}
+
+# The packages whose removal takes along only packages that came in as dependencies, and none that
+# a program the user installed recommends: apt-get, dnf and zypper remove also what needs them, and
+# what needs that. (pacman -Ru keeps those itself.)
 packages_nothing_else_needs() {
   if [[ "$DISTRO_FAMILY" != apt && "$DISTRO_FAMILY" != dnf && "$DISTRO_FAMILY" != zypper ]]; then
     printf '%s\n' "$@"
@@ -410,7 +422,9 @@ packages_nothing_else_needs() {
     blocked=0
     if [[ "$DISTRO_FAMILY" == apt ]]; then
       for name in $(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p'); do
-        [[ -n "${ours[$name]:-}${auto[$name]:-}" ]] || blocked=1
+        for dependent in "$name" $(recommenders "$name"); do
+          [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
+        done
       done
     else
       taken=()
@@ -418,6 +432,9 @@ packages_nothing_else_needs() {
       while ((${#queue[@]} && !blocked)); do
         name="${queue[0]}"
         queue=("${queue[@]:1}")
+        for dependent in $(recommenders "$name"); do
+          [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
+        done
         [[ -v "dependents[$name]" ]] || dependents[$name]="$(rpm_dependents "$name")"
         for dependent in ${dependents[$name]}; do
           [[ -z "${taken[$dependent]:-}" ]] || continue
