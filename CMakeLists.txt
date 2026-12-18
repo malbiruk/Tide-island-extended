@@ -346,6 +346,17 @@ if(BUILD_TESTING)
     add_test(NAME online_features COMMAND online_features_tests)
     set_tests_properties(online_features PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    # The control center, with Quickshell's modules from tests/qml-stubs and Process from the test.
+    add_executable(power_actions_tests tests/power_actions_tests.cpp)
+    target_link_libraries(power_actions_tests PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(power_actions_tests PRIVATE
+        SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+        BUILD_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+    )
+    add_dependencies(power_actions_tests IslandBackendplugin)
+    add_test(NAME power_actions COMMAND power_actions_tests)
+    set_tests_properties(power_actions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(settings_pages_tests tests/settings_pages_tests.cpp backend/UserConfigBackend.h backend/UserConfigBackend.cpp
         settings-app/backend.hpp settings-app/backend.cpp)
     target_include_directories(settings_pages_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend ${CMAKE_CURRENT_SOURCE_DIR}/settings-app)

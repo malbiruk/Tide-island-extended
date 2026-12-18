@@ -1,0 +1,2 @@
+# Process and SplitParser are registered by tests/power_actions_tests.cpp.
+module Quickshell.Io

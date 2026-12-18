@@ -1166,7 +1166,6 @@ PanelWindow {
         readonly property bool isMicMuted: systemState.isMicMuted
         readonly property real currentBrightness: systemState.currentBrightness
         property int notificationId: 0
-        property int internalNotificationSerial: 0
         property string notificationAppName: ""
         property string notificationAppIcon: ""
         property string notificationSummary: ""
@@ -1750,17 +1749,6 @@ PanelWindow {
                 expireTimeoutMs: typeof raw.expireTimeoutMs === "number" ? raw.expireTimeoutMs : -1,
                 transient: !!raw.transient
             };
-        }
-
-        // Tide's own short feedback notices; their ids come from one shell-wide counter.
-        // Feedback from this island's panels: through the shell, which applies Do Not Disturb and
-        // keeps it in every island's history; the pop-up shows here.
-        function showNotificationCapsule(appName, summary, body) {
-            if (root.shellRootController && root.shellRootController.showInternalNotice) {
-                root.shellRootController.showInternalNotice(appName, summary, body, root);
-                return;
-            }
-            presentNotificationRecord({ id: -(++internalNotificationSerial), appName: appName, summary: summary, body: body }, "popup");
         }
 
         function presentNotificationRecord(raw, mode) {
@@ -2765,9 +2753,6 @@ PanelWindow {
                         currentTrack: islandContainer.currentTrack
                         currentArtist: islandContainer.currentArtist
                         showCondition: islandContainer.controlCenterLayerVisible
-                        onRequestNotification: function(appName, summary, body) {
-                            islandContainer.showNotificationCapsule(appName, summary, body);
-                        }
                         onConnectivityPanelRequested: function(kind, open) {
                             root.setConnectivityDetailVisible(kind, open);
                         }

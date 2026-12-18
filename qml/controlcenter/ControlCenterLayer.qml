@@ -10,7 +10,6 @@ Item {
     id: controlCenter
 
     signal connectivityPanelRequested(string kind, bool open)
-    signal requestNotification(string appName, string summary, string body)
     signal weatherRequested()
     signal calendarRequested()
     signal timerRequested()
@@ -638,23 +637,23 @@ Item {
         setConnectivityPanelOpen(kind, !isConnectivityPanelOpen(kind));
     }
 
+    // Tests put a stand-in here.
+    property var systemctlCommand: ["systemctl"]
+    // Run outside this layer like the locker, since the island may unload it on powerActionTriggered.
+    // A press while the same action runs is ignored and leaves the island open.
+    function runPowerAction(verb, key, failureSummary, failureBody) {
+        if (SystemServices.runCommand(Array.from(systemctlCommand).concat([verb]), "Power", failureSummary,
+                                      failureBody, key, true) >= 0)
+            controlCenter.powerActionTriggered();
+    }
     function triggerShutdown() {
-        if (shutdownProcess.running)
-            return;
-        controlCenter.powerActionTriggered();
-        shutdownProcess.running = true;
+        runPowerAction("poweroff", "shutdown", "Shutdown failed", "Could not power off via systemctl.");
     }
     function triggerRestart() {
-        if (restartProcess.running)
-            return;
-        controlCenter.powerActionTriggered();
-        restartProcess.running = true;
+        runPowerAction("reboot", "restart", "Restart failed", "Could not reboot via systemctl.");
     }
     function triggerSleep() {
-        if (sleepProcess.running)
-            return;
-        controlCenter.powerActionTriggered();
-        sleepProcess.running = true;
+        runPowerAction("suspend", "sleep", "Sleep failed", "Could not suspend via systemctl.");
     }
     // The locker runs outside this layer: closing or unloading the control center while the
     // screen is locked must not kill it. A second Lock while one runs is ignored; failures arrive
@@ -1394,36 +1393,6 @@ Item {
             controlCenter.powerOnBluetoothIfUnblocked();
             if (controlCenter.bluetoothPowerOnPending)
                 controlCenter.failBluetoothPowerOn("Bluetooth is still blocked, possibly by a hardware switch.");
-        }
-    }
-    Process {
-        id: shutdownProcess
-        command: ["systemctl", "poweroff"]
-        running: false
-        onExited: function(exitCode) {
-            if (exitCode !== 0)
-                controlCenter.requestNotification("Power", "Shutdown failed",
-                    "Could not power off via systemctl.");
-        }
-    }
-    Process {
-        id: restartProcess
-        command: ["systemctl", "reboot"]
-        running: false
-        onExited: function(exitCode) {
-            if (exitCode !== 0)
-                controlCenter.requestNotification("Power", "Restart failed",
-                    "Could not reboot via systemctl.");
-        }
-    }
-    Process {
-        id: sleepProcess
-        command: ["systemctl", "suspend"]
-        running: false
-        onExited: function(exitCode) {
-            if (exitCode !== 0)
-                controlCenter.requestNotification("Power", "Sleep failed",
-                    "Could not suspend via systemctl.");
         }
     }
     Connections {
