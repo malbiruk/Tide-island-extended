@@ -494,7 +494,7 @@ void LyricsMprisApp::retryCurrentTrack() {
     m_currentPlayer = latestPlayer;
     // A fresh process also gets a fresh QNetworkAccessManager. Clear its
     // long-lived connection/auth state before retrying to provide the same
-    // recovery without restarting Flotsam.
+    // recovery without restarting flotsam.
     m_network.clearAccessCache();
     m_network.clearConnectionCache();
     startSearchAttempt();

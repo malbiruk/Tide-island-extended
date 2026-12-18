@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Flotsam
+Name=flotsam
 Comment=Dynamic Island for Wayland
 Exec=/usr/bin/flotsam
 Icon=preferences-desktop-notification

@@ -161,7 +161,7 @@ FocusScope {
             Text {
                 anchors.centerIn: parent
                 visible: root.weatherOff
-                text: "Weather is off. Turn it on in Flotsam Settings."
+                text: "Weather is off. Turn it on in flotsam Settings."
                 color: settingsMouse.containsMouse ? StyleTokens.textPrimaryBright : StyleTokens.textSecondary
                 font.family: root.textFontFamily
                 font.pixelSize: 13

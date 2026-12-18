@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Flotsam</vendor>
+  <vendor>flotsam</vendor>
   <action id="io.github.malbiruk.flotsam.charge-limit">
     <description>Set the battery charge limit</description>
     <message>Authentication is required to set the battery charge limit</message>

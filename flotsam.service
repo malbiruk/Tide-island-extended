@@ -1,5 +1,5 @@
 [Unit]
-Description=Flotsam
+Description=flotsam
 PartOf=graphical-session.target
 Conflicts=tide-island.service
 After=graphical-session.target

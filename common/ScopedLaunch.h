@@ -178,7 +178,7 @@ inline void probe()
         const QRegularExpressionMatch match = versionPattern.match(QString::fromUtf8(output));
         // A fixed description: the default one is the command line, URLs and file names included.
         QStringList prefix{systemdRun, QStringLiteral("--user"), QStringLiteral("--scope"), QStringLiteral("--quiet"),
-                           QStringLiteral("--collect"), QStringLiteral("--description=Flotsam launch")};
+                           QStringLiteral("--collect"), QStringLiteral("--description=flotsam launch")};
         if (match.hasMatch() && match.captured(1).toInt() >= 254)
             prefix << QStringLiteral("--expand-environment=no");
         prefix << QStringLiteral("--");

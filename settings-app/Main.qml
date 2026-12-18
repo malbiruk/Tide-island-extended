@@ -9,7 +9,7 @@ ApplicationWindow {
     height: 600
     minimumWidth: 800
     minimumHeight: 500
-    title: "Flotsam Settings"
+    title: "flotsam Settings"
     color: Theme.totalBgColor
     palette.window: Theme.totalBgColor
     palette.windowText: Theme.textColor
@@ -80,7 +80,7 @@ ApplicationWindow {
                     id: title
                     anchors.horizontalCenter: parent.horizontalCenter
                     color: titleMouse.containsMouse ? Theme.selectedColor : Theme.textColor
-                    text: mainSplitLine.x < 110 ? "F" : "Flotsam"
+                    text: mainSplitLine.x < 110 ? "F" : "flotsam"
                     font.pixelSize: 22
                     font.family: Theme.titleFontFamily
 

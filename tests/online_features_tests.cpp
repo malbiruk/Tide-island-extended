@@ -88,7 +88,7 @@ private slots:
 
     void weatherPanelSaysThatWeatherIsOff()
     {
-        const QString off = QStringLiteral("Weather is off. Turn it on in Flotsam Settings.");
+        const QString off = QStringLiteral("Weather is off. Turn it on in flotsam Settings.");
         const QString temperature = QStringLiteral("21°C");
         const QString refresh = QStringLiteral("\uf021");
         QVERIFY(writeConfig("{}"));

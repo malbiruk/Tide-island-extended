@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes a battery charge limit for Flotsam. Runs as root through pkexec, so it accepts
+# Writes a battery charge limit for flotsam. Runs as root through pkexec, so it accepts
 # only the charge-limit files and values the island writes.
 # Usage: charge-limit <sysfs file> <value>
 refuse() {

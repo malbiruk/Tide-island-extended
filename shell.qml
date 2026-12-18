@@ -481,7 +481,7 @@ Scope {
             shellRoot.forFocusedWindow((window) => resting = window.autoHideRestingState);
             if (resting && notices.length > 0 && (notices[0][3] || !shellRoot.focusEnabled)) {
                 const notice = notices.shift();
-                shellRoot.showInternalNotice("Flotsam", ...notice);
+                shellRoot.showInternalNotice("flotsam", ...notice);
                 if (notice[3])
                     UserConfig.markPasswordNoticeShown();
             }
@@ -521,7 +521,7 @@ Scope {
             : (lyrics && weather ? "Lyrics and weather stay on: " : lyrics ? "Lyrics stay on: " : "Weather stays on: ")
               + sends.join("; ") + ". Turn " + (weather && !lyrics ? "it" : "them") + " off in the settings app, under "
               + (lyrics && weather ? "Synced Lyrics and Weather." : lyrics ? "Synced Lyrics." : "Weather.");
-        notices.push(["Tide Island is now Flotsam",
+        notices.push(["Tide Island is now flotsam",
             "Your settings were copied to " + dir + ". The old folder is no longer used. "
             + (update.linked ? "Linked files were copied as plain files. " : "")
             + "A key binding is now: flotsam toggleControlCenter." + (online ? " " + online : "")]);

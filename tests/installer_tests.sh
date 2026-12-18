@@ -232,7 +232,7 @@ fake dnf 'case "$*" in *mark*) exit 2 ;; esac'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
 rm -r "$FLOTSAM_INSTALLER_STATE_DIR"
-# Packages that were there before stay out of Flotsam's records: it never removes one it didn't
+# Packages that were there before stay out of flotsam's records: it never removes one it didn't
 # install. Those that came in as dependencies become the user's there, and are noted so that
 # --uninstall can mark them back.
 # shellcheck disable=SC2016
@@ -264,7 +264,7 @@ rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$XDG_CACHE_HOME"
 # GNOME, which can't show the island, is told so before anything happens.
 gnome_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/ubuntu" \
   "$ROOT/install.sh" --dry-run --yes --force --skip-quickshell 2>&1)"
-grep -Fq -- "Flotsam can't run on GNOME" <<< "${gnome_output%%==>*}"
+grep -Fq -- "flotsam can't run on GNOME" <<< "${gnome_output%%==>*}"
 
 # An update stops an island that the service did not start before it replaces the files. What it
 # installs is for every user, also when the one who installs it has a strict umask.
@@ -280,13 +280,13 @@ bash -c 'umask 077; source "$1"; build_flotsam' _ "$ROOT/install.sh" > /dev/null
 # Where nothing starts it again, it says how to.
 # shellcheck disable=SC2016
 start_hint() { bash -c 'source "$1"; build_flotsam; FLOTSAM_STARTED=$2; print_start_hint' _ "$ROOT/install.sh" "$1"; }
-grep -Fq -- "Flotsam was stopped. Start Flotsam with: flotsam" <<< "$(start_hint 0)"
-refute "Flotsam was stopped" "$(start_hint 1)"
+grep -Fq -- "flotsam was stopped. Start flotsam with: flotsam" <<< "$(start_hint 0)"
+refute "flotsam was stopped" "$(start_hint 1)"
 # Also where the service exists but is disabled, because the compositor starts the island.
 fake systemctl 'case "$*" in *is-enabled*|*is-active*) exit 1 ;; esac'
 # shellcheck disable=SC2016
 stopped_output="$(bash -c 'source "$1"; PREVIOUS_INSTALL=1; build_flotsam; configure_service; print_start_hint' _ "$ROOT/install.sh")"
-[[ "$stopped_output" == *"Flotsam was stopped. Start Flotsam with: flotsam"*"enable it with: systemctl --user enable --now flotsam.service" ]]
+[[ "$stopped_output" == *"flotsam was stopped. Start flotsam with: flotsam"*"enable it with: systemctl --user enable --now flotsam.service" ]]
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/cmake" "$FAKE_BIN/systemctl" "$TMP_DIR/calls" "$TMP_DIR/installed"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
@@ -298,12 +298,12 @@ service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALL
   "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell)"
 grep -Fq -- "enable it with: systemctl --user enable --now flotsam.service" <<< "${service_output#*installation completed}"
 refute "+ systemctl --user enable" "$service_output"
-refute "Start Flotsam with" "$service_output"
-# Without the service it says how Flotsam starts.
+refute "Start flotsam with" "$service_output"
+# Without the service it says how flotsam starts.
 fake systemctl 'case "$*" in *is-active*) exit 1 ;; esac'
 service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALLER_QT_VERSION="6.8.0" \
   "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell --no-service)"
-grep -Fxq -- "Start Flotsam with: flotsam" <<< "${service_output#*installation completed}"
+grep -Fxq -- "Start flotsam with: flotsam" <<< "${service_output#*installation completed}"
 # It starts an enabled one again also from a shell of su or sudo -u, which has no XDG_RUNTIME_DIR.
 # shellcheck disable=SC2016
 fake systemctl '[ -d "$XDG_RUNTIME_DIR" ] || exit 1; [ "$2" != show-environment ] || echo WAYLAND_DISPLAY=wayland-1'
@@ -313,7 +313,7 @@ service_output="$(env -u XDG_RUNTIME_DIR FLOTSAM_INSTALLER_RUNTIME_DIR="$TMP_DIR
 grep -Fq -- "+ systemctl --user enable --now flotsam.service" <<< "$service_output"
 rm "$FAKE_BIN/systemctl" "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 
-# An update from Tide Island switches its service over to Flotsam's once the new files are
+# An update from Tide Island switches its service over to flotsam's once the new files are
 # installed, and only then removes its files and state.
 old_state="$FLOTSAM_INSTALLER_OLD_STATE_DIR"
 wants="$TMP_DIR/config/systemd/user/graphical-session.target.wants"
@@ -346,11 +346,11 @@ in_order "$update_output" "sudo cmake --install $ROOT/build-release-installer" \
   "quickshell kill --any-display -p /usr/share/tide-island" "systemctl --user start flotsam.service" \
   "sudo rm -f -- /usr/bin/tide-island" "sudo rm -f -- /usr/share/tide-island/shell.qml" "sudo rm -rf -- $old_state"
 grep -Fq -- "$TMP_DIR/config/sway/config:1:bindsym Mod4+c exec quickshell ipc -p /usr/share/tide-island" <<< "$update_output"
-# A disabled, stopped Tide Island leaves Flotsam's service disabled and stopped.
+# A disabled, stopped Tide Island leaves flotsam's service disabled and stopped.
 rm "$wants/tide-island.service"
 fake systemctl 'case "$*" in *is-enabled*|*is-active*) exit 1 ;; esac'
 update_output="$(update)"
-grep -Fq -- "The Flotsam user service stays disabled, as Tide Island's was" <<< "${update_output#*installation completed}"
+grep -Fq -- "The flotsam user service stays disabled, as Tide Island's was" <<< "${update_output#*installation completed}"
 refute "+ systemctl --user enable" "$update_output"
 refute "+ systemctl --user start" "$update_output"
 in_order "$update_output" "systemctl --user disable --now tide-island.service" "sudo rm -rf -- $old_state"
@@ -424,7 +424,7 @@ old_install() {
   printf '/usr/bin/flotsam\n/usr/share/fonts/shared.ttf\n' > "$FLOTSAM_INSTALLER_STATE_DIR/install-manifest.txt"
 }
 # The unit of 1.0.23 and 1.0.24, which systemd does not know: enabled by its link only, and its
-# disable fails after removing the link. Flotsam's is enabled first.
+# disable fails after removing the link. flotsam's is enabled first.
 old_install
 systemctl_answers "is-enabled tide-island.service=4" "is-active tide-island.service=4" \
   "disable --now tide-island.service=5"
@@ -509,7 +509,7 @@ systemctl_answers "is-active flotsam.service=3"
 # shellcheck disable=SC2016
 service_output="$(env -u WAYLAND_DISPLAY bash -c 'source "$1"; configure_service; print_start_hint' _ "$ROOT/install.sh" 2>&1)"
 grep -Fxq -- "systemctl --user enable flotsam.service" "$TMP_DIR/calls"
-grep -Fq -- "Flotsam starts the next time you log in" <<< "$service_output"
+grep -Fq -- "flotsam starts the next time you log in" <<< "$service_output"
 : > "$TMP_DIR/calls"
 # shellcheck disable=SC2016
 MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 bash -c 'source "$1"; configure_service' _ "$ROOT/install.sh" > /dev/null
@@ -517,30 +517,30 @@ grep -Fxq -- "systemctl --user enable --now flotsam.service" "$TMP_DIR/calls"
 # On GNOME nobody is told to start it by hand.
 old_install
 switch_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-0 switch)"
-grep -Fq -- "flotsam.service did not start: Flotsam can't run on GNOME" <<< "${switch_output#*installation completed}"
+grep -Fq -- "flotsam.service did not start: flotsam can't run on GNOME" <<< "${switch_output#*installation completed}"
 refute "ExecCondition" "$switch_output"
 # Without a desktop session (SSH, a TTY) it has nothing to start in yet: without a display the
 # launcher fails, also when systemd hasn't noticed yet.
 old_install
 systemctl_answers
 switch_output="$(XDG_CURRENT_DESKTOP='' WAYLAND_DISPLAY='' switch)"
-grep -Fq -- "Flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
+grep -Fq -- "flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
 old_install
 systemctl_answers "is-active flotsam.service=3"
 switch_output="$(XDG_CURRENT_DESKTOP='' WAYLAND_DISPLAY='' switch)"
-grep -Fq -- "Flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
+grep -Fq -- "flotsam starts the next time you log in" <<< "${switch_output#*installation completed}"
 refute "flotsam.service" "$switch_output"
-# An island started outside systemd is stopped, and nothing starts Flotsam: say how to.
+# An island started outside systemd is stopped, and nothing starts flotsam: say how to.
 old_install
 systemctl_answers "show-environment=1"
 switch_output="$(KILL_STATUS=0 switch)"
-grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+grep -Fq -- "Tide Island was stopped. Start flotsam with: flotsam" <<< "$switch_output"
 # Also where the services are disabled, which is said too.
 old_install
 systemctl_answers "is-enabled tide-island.service=1" "is-active tide-island.service=3" "is-enabled flotsam.service=1"
 switch_output="$(KILL_STATUS=0 switch)"
-grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
-grep -Fq -- "The Flotsam user service stays disabled, as Tide Island's was" <<< "$switch_output"
+grep -Fq -- "Tide Island was stopped. Start flotsam with: flotsam" <<< "$switch_output"
+grep -Fq -- "The flotsam user service stays disabled, as Tide Island's was" <<< "$switch_output"
 # Also when a later step fails.
 old_install
 systemctl_answers "show-environment=1"
@@ -550,7 +550,7 @@ if switch_output="$(KILL_STATUS=0 switch)"; then
   printf 'A switch whose sudo failed succeeded.\n' >&2
   exit 1
 fi
-grep -Fq -- "Tide Island was stopped. Start Flotsam with: flotsam" <<< "$switch_output"
+grep -Fq -- "Tide Island was stopped. Start flotsam with: flotsam" <<< "$switch_output"
 mv "$TMP_DIR/sudo" "$FAKE_BIN/sudo"
 # A running service that was stopped is started again when a step right after fails.
 old_install
@@ -578,16 +578,16 @@ rm -rf "$TMP_DIR"/config/tide-island* "$TMP_DIR/config/dotfiles" "$TMP_DIR/confi
   "$FLOTSAM_INSTALLER_STATE_DIR" "$old_state"
 fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch Linux)"'
 
-# Upstream's package next to Flotsam: a warning, and the same hints.
+# Upstream's package next to flotsam: a warning, and the same hints.
 fake rpm 'case "$*" in "-q tide-island") exit 0 ;; *) exit 1 ;; esac'
 update_output="$(update)"
-grep -Fq -- "the tide-island package is installed: its island would run next to Flotsam's" <<< "$update_output"
+grep -Fq -- "the tide-island package is installed: its island would run next to flotsam's" <<< "$update_output"
 grep -Fq -- "$TMP_DIR/config/sway/config:1:" <<< "$update_output"
 rm "$FAKE_BIN/rpm"
 mkdir -p "$old_state"
 
-# Its records become Flotsam's: its Quickshell build is still the installer's own (not a package
-# too old to use), and its package lists join Flotsam's.
+# Its records become flotsam's: its Quickshell build is still the installer's own (not a package
+# too old to use), and its package lists join flotsam's.
 printf 'version=v0.3.0\ncommit=59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83\nqt=6.8.0\n' > "$old_state/quickshell-source-build.txt"
 printf 'cmake\nninja-build\n' > "$old_state/installed-build-deps.txt"
 mkdir -p "$FLOTSAM_INSTALLER_STATE_DIR"
@@ -606,7 +606,7 @@ fake quickshell 'echo "Quickshell 0.3.2 (revision 4f508be5, distributed by Arch 
 
 # Verify --check-deps outputs dependency reporting
 check_output="$("$ROOT/install.sh" --check-deps)"
-grep -Fq -- "Flotsam Dependency Status" <<< "$check_output"
+grep -Fq -- "flotsam Dependency Status" <<< "$check_output"
 grep -Fq -- "Core Runtime Dependencies" <<< "$check_output"
 grep -Fq -- "Feature-Specific Dependencies" <<< "$check_output"
 
@@ -660,7 +660,7 @@ rm "$FAKE_BIN/dbus-send"
 # Verify dry-run uninstall executes cleanly
 uninstall_output="$("$ROOT/install.sh" --dry-run --uninstall)"
 grep -Fxq -- "  + quickshell kill --any-display -p /usr/share/flotsam" <<< "$uninstall_output"
-grep -Fq -- "Flotsam uninstallation complete" <<< "$uninstall_output"
+grep -Fq -- "flotsam uninstallation complete" <<< "$uninstall_output"
 grep -Fq -- "preserved" <<< "$uninstall_output"
 
 # Clean-up and uninstall keep build packages that are runtime packages too: in both lists, or
@@ -708,7 +708,7 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 printf 'cmake-data Dependency\nkdevelop User\n' > "$TMP_DIR/reasons"
 [[ -z "$(clean_up dnf cmake)" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == cmake ]]
-# Also if it is Flotsam's runtime package, which Flotsam still needs.
+# Also if it is flotsam's runtime package, which flotsam still needs.
 printf 'kdevelop\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 [[ -z "$(clean_up dnf cmake)" ]]
 rm "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
@@ -770,7 +770,7 @@ uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.
 grep -Fxq -- "  + sudo pacman -Ru --noconfirm cli11" <<< "$uninstall_output"
 uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/arch" "$ROOT/install.sh" --dry-run --uninstall --yes)"
 refute "pacman -Ru" "$uninstall_output"
-grep -Fq -- "Left installed (installed to build Flotsam): cli11" <<< "$uninstall_output"
+grep -Fq -- "Left installed (installed to build flotsam): cli11" <<< "$uninstall_output"
 rm "$FAKE_BIN/sudo" "$FAKE_BIN/pacman" "$FAKE_BIN/apt-get" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 fake dnf
 fake zypper
@@ -778,7 +778,7 @@ fake zypper
 # --remove-deps leaves the libraries, and the packages other programs need: apt-get and dnf would
 # remove those programs with them. Here cava is needed by another program, and psmisc by cava.
 printf 'qt6-qtdeclarative\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
-# Nor do Flotsam's packages keep each other: on openSUSE the Qt QML library needs the build tools.
+# Nor do flotsam's packages keep each other: on openSUSE the Qt QML library needs the build tools.
 printf 'cmake\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt"
 # Like the real one, rpm answers in the user's language unless LC_ALL=C.
 # shellcheck disable=SC2016
@@ -802,7 +802,7 @@ grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 bri
 grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "$uninstall_output"
 # It says how to remove the rest: the libraries, and what came with the packages.
 [[ "$(tail -n 2 <<< "$uninstall_output")" == $'  sudo dnf remove qt6-qtdeclarative\n  sudo dnf autoremove' ]]
-# Not a library that a program the user installed needs: it may have been there before Flotsam.
+# Not a library that a program the user installed needs: it may have been there before flotsam.
 uninstall_output="$(KDECONNECT=1 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 refute "dnf remove qt6" "$uninstall_output"
 # Every uninstall gives back to dnf what came in as dependencies before the install, for autoremove.

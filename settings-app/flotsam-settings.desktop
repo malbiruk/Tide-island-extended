@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Flotsam Settings
-Comment=Configure Flotsam
+Name=flotsam Settings
+Comment=Configure flotsam
 Exec=/usr/bin/flotsam-settings
 Icon=preferences-system
 Terminal=false

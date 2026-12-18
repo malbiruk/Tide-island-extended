@@ -225,7 +225,7 @@ private slots:
             QVERIFY2(!launch.contains(QStringLiteral("/bin/sh -c")), qPrintable(launch));
             return;
         }
-        QVERIFY2(launch.startsWith(QStringLiteral("--user --scope --quiet --collect --description=Flotsam launch ")),
+        QVERIFY2(launch.startsWith(QStringLiteral("--user --scope --quiet --collect --description=flotsam launch ")),
                  qPrintable(launch));
         QCOMPARE(launch.contains(QStringLiteral("--expand-environment=no")), expectExpandFlag);
         QVERIFY2(launch.contains(QStringLiteral(" -- /bin/sh -c ")), qPrintable(launch));

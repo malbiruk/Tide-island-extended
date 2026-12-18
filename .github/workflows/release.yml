@@ -62,4 +62,4 @@ jobs:
             "flotsam-${version}.tar.xz" SHA256SUMS \
             --verify-tag \
             --generate-notes \
-            --title "Flotsam ${version}"
+            --title "flotsam ${version}"

@@ -19,7 +19,7 @@ readonly INSTALLED_BUILD_DEPS="$STATE_DIR/installed-build-deps.txt"
 readonly INSTALLED_RUNTIME_DEPS="$STATE_DIR/installed-runtime-deps.txt"
 # Packages that were there as dependencies, which the install marked as the user's.
 readonly USER_MARKED_DEPS="$STATE_DIR/user-marked-deps.txt"
-# Flotsam's name before 0.1.0.
+# flotsam's name before 0.1.0.
 readonly OLD_STATE_DIR="${FLOTSAM_INSTALLER_OLD_STATE_DIR:-/var/lib/tide-island}"
 readonly OLD_INSTALL_MANIFEST="$OLD_STATE_DIR/install-manifest.txt"
 readonly QUICKSHELL_REPOSITORY="https://git.outfoxxed.me/quickshell/quickshell.git"
@@ -44,11 +44,11 @@ SERVICE_WAS_ACTIVE=0
 PREVIOUS_INSTALL=0
 FROM_OLD=0
 OLD_SERVICE_ENABLED=0
-# The name of an island that was stopped and that the service did not start: Tide Island or Flotsam.
+# The name of an island that was stopped and that the service did not start: Tide Island or flotsam.
 STOPPED_ISLAND=""
 OLD_PACKAGE=""
 FLOTSAM_STARTED=0
-# How Flotsam starts if it doesn't run now, and that its service stays disabled: said at the end.
+# How flotsam starts if it doesn't run now, and that its service stays disabled: said at the end.
 START_NOTE=""
 SERVICE_NOTE=""
 LOGIN_NOTE=""
@@ -69,7 +69,7 @@ trap restore_service_after_error ERR
 print_start_hint() {
   ((!UNINSTALL)) || return 0
   ((FLOTSAM_STARTED)) \
-    || printf '\n%s%s\n' "${STOPPED_ISLAND:+$STOPPED_ISLAND was stopped. }" "${START_NOTE:-Start Flotsam with: flotsam}"
+    || printf '\n%s%s\n' "${STOPPED_ISLAND:+$STOPPED_ISLAND was stopped. }" "${START_NOTE:-Start flotsam with: flotsam}"
   [[ -z "$SERVICE_NOTE" ]] || printf '\n%s\n' "$SERVICE_NOTE"
   [[ -z "$LOGIN_NOTE" ]] || printf '\n%s\n' "$LOGIN_NOTE"
 }
@@ -105,7 +105,7 @@ usage() {
   cat <<EOF
 Usage: $SCRIPT_NAME [options]
 
-Build, install, check dependencies, and manage Flotsam from source to /usr.
+Build, install, check dependencies, and manage flotsam from source to /usr.
 Run this script as a regular desktop user; it requests sudo when needed.
 
 Options:
@@ -118,7 +118,7 @@ Options:
   --keep-build-deps       Keep build-only dependencies without prompting.
   --remove-deps           With --uninstall: automatically remove installed dependencies.
   --no-service            Do not enable or start the systemd user service.
-  --uninstall             Remove the source-installed Flotsam files and clean up.
+  --uninstall             Remove the source-installed flotsam files and clean up.
   --dry-run               Print actions without changing the system.
   --force                 Allow Arch/source-package conflicts and overwrite.
   -y, --yes               Do not ask for confirmation. Build-only dependencies stay without
@@ -242,10 +242,10 @@ on_gnome() {
 }
 
 confirm() {
-  ! on_gnome || warn "Flotsam can't run on GNOME, which has no layer shell; install it only if you also use another desktop"
+  ! on_gnome || warn "flotsam can't run on GNOME, which has no layer shell; install it only if you also use another desktop"
   ((ASSUME_YES || DRY_RUN)) && return 0
   [[ -t 0 ]] || die "confirmation requires a terminal; rerun with --yes"
-  printf 'Install Flotsam to /usr on %s %s? [y/N] ' "$ID" "${VERSION_ID:-}"
+  printf 'Install flotsam to /usr on %s %s? [y/N] ' "$ID" "${VERSION_ID:-}"
   local answer
   read -r answer
   [[ "$answer" == "y" || "$answer" == "Y" ]] || die "installation canceled"
@@ -425,7 +425,7 @@ packages_nothing_else_needs() {
   for pkg in "$@"; do
     ours[$pkg]=1
   done
-  # --remove-deps removes all that Flotsam installed: its packages don't keep each other.
+  # --remove-deps removes all that flotsam installed: its packages don't keep each other.
   if ((UNINSTALL && REMOVE_DEPS)); then
     while IFS= read -r name; do
       ours[$name]=1
@@ -931,7 +931,7 @@ verify_build_tools() {
   version="$(qt_version)"
   [[ -n "$version" ]] || die "Qt 6 development files were not detected"
   version_at_least "$version" "6.6.0" \
-    || die "Qt $version is too old; Flotsam's pinned Quickshell requires Qt 6.6 or newer"
+    || die "Qt $version is too old; flotsam's pinned Quickshell requires Qt 6.6 or newer"
   log "Detected Qt $version"
 }
 
@@ -1025,7 +1025,7 @@ build_quickshell() {
   run cmake -GNinja -S "$source_dir" -B "$build_dir" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-    -DDISTRIBUTOR="Flotsam source installer" \
+    -DDISTRIBUTOR="flotsam source installer" \
     -DCRASH_HANDLER=OFF \
     -DX11=OFF \
     -DSERVICE_PIPEWIRE=OFF \
@@ -1135,7 +1135,7 @@ build_flotsam() {
   build_dir="$root/build-release-installer"
   mkdir -p "$cache_dir"
 
-  log "Configuring Flotsam"
+  log "Configuring flotsam"
   run cmake -U CMAKE_INSTALL_LIBDIR -GNinja -S "$root" -B "$build_dir" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" \
@@ -1146,7 +1146,7 @@ build_flotsam() {
     SERVICE_WAS_ACTIVE=1
     run systemctl --user stop flotsam.service
   fi
-  stop_started_island flotsam Flotsam
+  stop_started_island flotsam flotsam
 
   local previous_manifest="$cache_dir/previous-install-manifest.txt"
   if [[ -r "$INSTALL_MANIFEST" ]]; then
@@ -1155,7 +1155,7 @@ build_flotsam() {
     : > "$previous_manifest"
   fi
 
-  log "Installing Flotsam to /usr"
+  log "Installing flotsam to /usr"
   run sudo cmake --install "$build_dir"
   if ((!DRY_RUN)); then
     remove_obsolete_manifest_files "$previous_manifest" "$build_dir/install_manifest.txt"
@@ -1180,8 +1180,8 @@ check_old_service() {
   fi
 }
 
-# Tide Island's records become Flotsam's, so its Quickshell build is still rebuilt and removed as
-# the installer's own, and the packages it installed are still removed with Flotsam.
+# Tide Island's records become flotsam's, so its Quickshell build is still rebuilt and removed as
+# the installer's own, and the packages it installed are still removed with flotsam.
 adopt_old_state() {
   ((FROM_OLD)) || return 0
   run sudo install -d -m 0755 "$STATE_DIR"
@@ -1208,7 +1208,7 @@ stop_started_island() {
   fi
 }
 
-# Only once the new files are installed, and Flotsam's service is enabled before Tide Island's is
+# Only once the new files are installed, and flotsam's service is enabled before Tide Island's is
 # disabled, so a failure before leaves the old island as it was. configure_service starts it.
 stop_old_island() {
   ((FROM_OLD)) || return 0
@@ -1247,13 +1247,13 @@ remove_old_install() {
   run rm -rf -- "${XDG_CACHE_HOME:-$HOME/.cache}/tide-island-installer" "${XDG_CACHE_HOME:-$HOME/.cache}/tide-island"
 }
 
-# Upstream's Tide Island package runs its own island next to Flotsam's.
+# Upstream's Tide Island package runs its own island next to flotsam's.
 check_old_package() {
   local name
   for name in tide-island tide-island-extended; do
     if is_package_installed "$name"; then
       OLD_PACKAGE="$name"
-      warn "the $name package is installed: its island would run next to Flotsam's; remove it, or its autostart"
+      warn "the $name package is installed: its island would run next to flotsam's; remove it, or its autostart"
     fi
   done
 }
@@ -1263,11 +1263,11 @@ print_old_name_hints() {
   local config="${XDG_CONFIG_HOME:-$HOME/.config}" lines
   config="${config%/}"
   [[ -z "$OLD_PACKAGE" ]] \
-    || warn "the $OLD_PACKAGE package is still installed: its island runs next to Flotsam's; remove it, or its autostart"
+    || warn "the $OLD_PACKAGE package is still installed: its island runs next to flotsam's; remove it, or its autostart"
   if [[ "$STOPPED_ISLAND" == "Tide Island" ]] && ((!FLOTSAM_STARTED)); then
     printf 'The line in your autostart that starts tide-island must change to flotsam (see below).\n'
   fi
-  printf '\nTide Island is now Flotsam. Change these by hand:\n'
+  printf '\nTide Island is now flotsam. Change these by hand:\n'
   printf '  quickshell ipc -p /usr/share/tide-island call tide X  is now  flotsam X\n'
   printf '  tide-island  is now  flotsam\n'
   # Not in Tide Island's settings and their backup copies, but in tide-island-scripts and the like.
@@ -1296,7 +1296,7 @@ start_service() {
   if ((DRY_RUN)) || { ((display)) && systemctl --user is-active --quiet flotsam.service; }; then
     FLOTSAM_STARTED=1
   elif on_gnome; then
-    START_NOTE="flotsam.service did not start: Flotsam can't run on GNOME"
+    START_NOTE="flotsam.service did not start: flotsam can't run on GNOME"
   elif ((display)); then
     START_NOTE="flotsam.service did not start; desktops with their own panel skip it (ExecCondition). Start flotsam yourself, or run systemctl --user edit flotsam.service and add the two lines [Service] and ExecCondition="
   elif [[ -n "$LOGIN_NOTE" ]]; then
@@ -1304,7 +1304,7 @@ start_service() {
   elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     START_NOTE="flotsam.service can't start here, because your compositor doesn't pass WAYLAND_DISPLAY to systemd. Start flotsam from the compositor's autostart instead"
   else
-    START_NOTE="Flotsam starts the next time you log in to your desktop. If it doesn't, start flotsam from your compositor's autostart"
+    START_NOTE="flotsam starts the next time you log in to your desktop. If it doesn't, start flotsam from your compositor's autostart"
   fi
 }
 
@@ -1319,24 +1319,24 @@ configure_service() {
   fi
 
   if ! command -v systemctl >/dev/null 2>&1; then
-    START_NOTE="Start Flotsam with: flotsam (systemctl was not found)"
+    START_NOTE="Start flotsam with: flotsam (systemctl was not found)"
     return
   fi
   if ! systemctl --user show-environment >/dev/null 2>&1; then
-    START_NOTE="Start Flotsam with: flotsam (a systemd user session is not available)"
+    START_NOTE="Start flotsam with: flotsam (a systemd user session is not available)"
     return
   fi
 
   # Plain sway, for one, never starts graphical-session.target, which starts the service at login.
   if [[ -n "${WAYLAND_DISPLAY:-}" ]] && ! on_gnome && ! systemctl --user is-active --quiet graphical-session.target; then
-    LOGIN_NOTE="Your compositor doesn't start graphical-session.target, so the service won't start Flotsam when you log in. Start flotsam from the compositor's autostart, in sway's config with the line: exec flotsam"
+    LOGIN_NOTE="Your compositor doesn't start graphical-session.target, so the service won't start flotsam when you log in. Start flotsam from the compositor's autostart, in sway's config with the line: exec flotsam"
   fi
 
   run systemctl --user daemon-reload
   # Already enabled if Tide Island's service was.
   if ((FROM_OLD)); then
     if ((!OLD_SERVICE_ENABLED)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
-      SERVICE_NOTE="The Flotsam user service stays disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
+      SERVICE_NOTE="The flotsam user service stays disabled, as Tide Island's was; enable it with: systemctl --user enable --now flotsam.service"
     fi
     if ((SERVICE_WAS_ACTIVE)); then
       start_service start
@@ -1345,7 +1345,7 @@ configure_service() {
     return
   fi
   if ((PREVIOUS_INSTALL)) && ! systemctl --user is-enabled --quiet flotsam.service 2>/dev/null; then
-    SERVICE_NOTE="The Flotsam user service stays disabled; enable it with: systemctl --user enable --now flotsam.service"
+    SERVICE_NOTE="The flotsam user service stays disabled; enable it with: systemctl --user enable --now flotsam.service"
     if ((SERVICE_WAS_ACTIVE)); then
       start_service start
       SERVICE_WAS_ACTIVE=0
@@ -1354,10 +1354,10 @@ configure_service() {
   fi
   # Over SSH or from a TTY the launcher would fail until the start limit, which holds at the next login.
   if manager_has_display; then
-    log "Enabling and starting the Flotsam user service"
+    log "Enabling and starting the flotsam user service"
     start_service enable --now
   else
-    log "Enabling the Flotsam user service"
+    log "Enabling the flotsam user service"
     start_service enable
   fi
   SERVICE_WAS_ACTIVE=0
@@ -1411,7 +1411,7 @@ check_power_profile() {
 }
 
 check_dependencies() {
-  log "Flotsam Dependency Status"
+  log "flotsam Dependency Status"
 
   # rfkill and tlp are here on Debian and openSUSE, where the launcher looks too.
   local PATH="$PATH:${FLOTSAM_INSTALLER_SBIN-/usr/sbin}"
@@ -1479,7 +1479,7 @@ check_dependencies() {
       "${unavailable[*]}"
   fi
   if ((${#missing_optional[@]} == 0)); then
-    printf '\nAll core and optional dependencies are satisfied! Flotsam is fully featured.\n'
+    printf '\nAll core and optional dependencies are satisfied! flotsam is fully featured.\n'
   fi
 }
 
@@ -1537,10 +1537,10 @@ uninstall_flotsam() {
   SERVICE_WAS_ACTIVE=0
   remove_old_install
   if command -v systemctl >/dev/null 2>&1; then
-    log "Stopping and disabling Flotsam user service"
+    log "Stopping and disabling flotsam user service"
     run systemctl --user disable --now flotsam.service || true
   fi
-  stop_started_island flotsam Flotsam
+  stop_started_island flotsam flotsam
   remove_manifest_files
   remove_empty_directories "$PREFIX/share/flotsam" "$PREFIX/share/fonts/flotsam" "$PREFIX/share/licenses/flotsam" \
     "$PREFIX/libexec/flotsam" "$PREFIX"/lib{*,/*}/flotsam
@@ -1551,7 +1551,7 @@ uninstall_flotsam() {
     if ((REMOVE_DEPS)); then
       remove_qs=1
     elif [[ -t 0 && ASSUME_YES -eq 0 ]]; then
-      printf 'Quickshell was built and installed from source by Flotsam. Uninstall Quickshell? [y/N] '
+      printf 'Quickshell was built and installed from source by flotsam. Uninstall Quickshell? [y/N] '
       local answer
       read -r answer
       [[ "$answer" == "y" || "$answer" == "Y" ]] && remove_qs=1
@@ -1588,7 +1588,7 @@ uninstall_flotsam() {
       if ((REMOVE_DEPS)); then
         remove_b=1
       elif [[ -t 0 && ASSUME_YES -eq 0 ]]; then
-        printf 'Uninstall build dependencies installed by Flotsam (%s)? [y/N] ' "${build_pkgs[*]}"
+        printf 'Uninstall build dependencies installed by flotsam (%s)? [y/N] ' "${build_pkgs[*]}"
         local answer
         read -r answer
         [[ "$answer" == "y" || "$answer" == "Y" ]] && remove_b=1
@@ -1599,7 +1599,7 @@ uninstall_flotsam() {
         mapfile -t removable < <(packages_nothing_else_needs "${build_pkgs[@]}")
         remove_distribution_packages "${removable[@]}"
       else
-        log "Left installed (installed to build Flotsam): ${build_pkgs[*]}"
+        log "Left installed (installed to build flotsam): ${build_pkgs[*]}"
       fi
     fi
   fi
@@ -1614,7 +1614,7 @@ uninstall_flotsam() {
         mapfile -t removable < <(packages_nothing_else_needs "${runtime_pkgs[@]}")
         remove_distribution_packages "${removable[@]}"
       else
-        log "Left installed, other programs may use them (installed for Flotsam): ${runtime_pkgs[*]}"
+        log "Left installed, other programs may use them (installed for flotsam): ${runtime_pkgs[*]}"
       fi
     fi
   fi
@@ -1638,7 +1638,7 @@ uninstall_flotsam() {
   record_installed_packages runtime "${runtime_pkgs[@]}"
   run sudo rmdir --ignore-fail-on-non-empty "$STATE_DIR" 2>/dev/null || true
   command -v systemctl >/dev/null 2>&1 && run systemctl --user daemon-reload || true
-  log "Flotsam uninstallation complete."
+  log "flotsam uninstallation complete."
   printf 'Note: Your user configuration in %s has been preserved.\n' "${XDG_CONFIG_HOME:-$HOME/.config}/flotsam"
   ((!REMOVE_DEPS)) || print_leftover_packages "${named[@]}"
 }
@@ -1683,7 +1683,7 @@ main() {
   check_dependencies
   SERVICE_WAS_ACTIVE=0
 
-  log "Flotsam installation completed"
+  log "flotsam installation completed"
   printf '  Config app: /usr/bin/flotsam-settings\n'
   printf '  Logs:       journalctl --user -u flotsam -f\n'
   printf '  Uninstall:  ./%s --uninstall\n' "$SCRIPT_NAME"

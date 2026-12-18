@@ -1,5 +1,5 @@
 #!/bin/bash
-# Launcher for Flotsam Quickshell component
+# Launcher for flotsam Quickshell component
 
 # The user service's ExecCondition: desktops with their own panel don't get the island at login.
 if [[ "${1:-}" == "--autostart-check" ]]; then
@@ -45,7 +45,7 @@ export MALLOC_CONF="${MALLOC_CONF:-narenas:1,background_thread:true,dirty_decay_
 export QT_QPA_PLATFORM=wayland
 
 if ! command -v quickshell >/dev/null 2>&1; then
-  echo "flotsam: quickshell was not found; install it or run the Flotsam installer again" >&2
+  echo "flotsam: quickshell was not found; install it or run the flotsam installer again" >&2
   exit 127
 fi
 
@@ -61,7 +61,7 @@ fi
 # Quickshell would abort without a display. The service tries again 3 s later: some compositors
 # start graphical-session.target before they pass WAYLAND_DISPLAY to systemd.
 if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
-  echo "flotsam: WAYLAND_DISPLAY is not set; Flotsam runs in a Wayland session" >&2
+  echo "flotsam: WAYLAND_DISPLAY is not set; flotsam runs in a Wayland session" >&2
   exit 1
 fi
 

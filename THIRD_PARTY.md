@@ -1,6 +1,6 @@
 # Third-party parts
 
-Flotsam is GPL-3.0 ([LICENSE](LICENSE)). These parts come from elsewhere and keep their own licences.
+flotsam is GPL-3.0 ([LICENSE](LICENSE)). These parts come from elsewhere and keep their own licences.
 An install puts every file named in the Text columns into `/usr/share/licenses/flotsam/`. CC BY 4.0 is
 given by its link.
 

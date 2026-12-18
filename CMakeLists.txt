@@ -477,7 +477,7 @@ install(PROGRAMS scripts/cliphist-helper.sh
 # Icons fall back to this font when the configured icon font is missing.
 install(FILES fonts/SymbolsNerdFont-Regular.ttf fonts/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/fonts/flotsam)
 
-# Flotsam's licence and those of the parts in THIRD_PARTY.md.
+# flotsam's licence and those of the parts in THIRD_PARTY.md.
 install(FILES LICENSE licenses/Inter-OFL.txt licenses/Lora-OFL.txt licenses/LyricsMPRIS-Rust-MIT.txt
     licenses/Apache-2.0.txt licenses/SymbolsNerdFont-glyph-sets.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/flotsam)
