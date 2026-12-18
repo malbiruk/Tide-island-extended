@@ -13,26 +13,7 @@ given by its link.
 
 ## Glyph sets in Symbols Nerd Font
 
-From Nerd Fonts v3.5.1: the table in
-[src/glyphs/README.md](https://github.com/ryanoasis/nerd-fonts/blob/v3.5.1/src/glyphs/README.md), the
-[license audit](https://github.com/ryanoasis/nerd-fonts/blob/v3.5.1/license-audit.md) and the licence
-files in [src/glyphs](https://github.com/ryanoasis/nerd-fonts/tree/v3.5.1/src/glyphs). The copyright
-lines are those of these licence files. [licenses/SymbolsNerdFont-glyph-sets.txt](licenses/SymbolsNerdFont-glyph-sets.txt)
-holds the files of all sets but Codicons, whose file is the plain CC BY 4.0 text.
-
-| Glyph set | Upstream | Version | Licence | Copyright | Text |
-| --- | --- | --- | --- | --- | --- |
-| Codicons | [microsoft/vscode-codicons](https://github.com/microsoft/vscode-codicons) | 0.0.45 | CC BY 4.0 | none in the file | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Devicons | [devicons/devicon](https://github.com/devicons/devicon) | 2.17.0 | MIT | no licence file | none |
-| extraglyphs | [source-foundry/Hack](https://github.com/source-foundry/Hack) | | MIT | no licence file | none |
-| Font Awesome (icons, from its SVGs) | [FortAwesome/Font-Awesome](https://github.com/FortAwesome/Font-Awesome) | 6.5.1 | CC BY 4.0 | Fonticons, Inc. (https://fontawesome.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), glyph-sets file |
-| Font Awesome Extension | [AndreLZGava/font-awesome-extension](https://github.com/AndreLZGava/font-awesome-extension) | 0.0.3 | MIT | no licence file | none |
-| Font Logos | [lukas-w/font-logos](https://github.com/lukas-w/font-logos) | 1.3.0 | "unlicensed", as Nerd Fonts has it | no licence file | none |
-| Material Design Icons | [Templarian/MaterialDesign-Font](https://github.com/Templarian/MaterialDesign-Font) | Oct 6, 2022 | Apache-2.0 | none; "the Pictogrammers icon group" | [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt), glyph-sets file |
-| Octicons | [primer/octicons](https://github.com/primer/octicons) | 18.3.0 | MIT | Copyright (c) 2023 GitHub Inc. | glyph-sets file |
-| Seti and original | [jesseweed/seti-ui](https://github.com/jesseweed/seti-ui) | 0.8.1 | MIT | no licence file | none |
-| Pomicons | [gabrielelana/pomicons](https://github.com/gabrielelana/pomicons) | 1.001 | OFL-1.1, Reserved Font Name Pomicons | Copyright (c) 2021, Gabriele Lana | glyph-sets file |
-| Powerline Extra | [ryanoasis/powerline-extra-symbols](https://github.com/ryanoasis/powerline-extra-symbols) | 1.200 | MIT | Copyright (c) 2016 Ryan L McIntyre | glyph-sets file |
-| Powerline Symbols | [powerline/powerline](https://github.com/powerline/powerline) | 1.000 (about 2013) | MIT ("Free License" in the audit) | Copyright 2013 Kim Silkebækken and other contributors | glyph-sets file |
-| Power Symbols IEC | [jloughry/Unicode](https://github.com/jloughry/Unicode) | Feb 2015 | MIT | no licence file | none |
-| Weather Icons | [erikflowers/weather-icons](https://github.com/erikflowers/weather-icons) | 2.0.10 (1.100) | OFL-1.1 | "Copyright (c) &lt;dates&gt;, &lt;Erik Flowers&gt;", the template's placeholders as in the file | glyph-sets file |
+The font carries glyph sets under their own licences: MIT, OFL-1.1, Apache-2.0 and CC BY 4.0. The full list with versions is Nerd Fonts'
+[license audit for v3.5.1](https://github.com/ryanoasis/nerd-fonts/blob/v3.5.1/license-audit.md). The licence texts and copyright lines of these sets are in
+[licenses/SymbolsNerdFont-glyph-sets.txt](licenses/SymbolsNerdFont-glyph-sets.txt) and [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt). Two sets are
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which asks for credit: Font Awesome by Fonticons, Inc., and Codicons by Microsoft. The font file is unmodified.
