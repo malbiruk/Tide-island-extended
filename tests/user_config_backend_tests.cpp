@@ -310,7 +310,8 @@ private slots:
         QVERIFY(writeConfig(directory.path(), "{}"));
 
         UserConfigBackend runtime;
-        QCOMPARE(runtime.islandHeight(), 30);
+        QCOMPARE(runtime.islandHeight(), 32);
+        QCOMPARE(runtime.clockFormat(), QStringLiteral("24"));
         QCOMPARE(runtime.islandExclusiveZone(), runtime.islandTopMargin() + runtime.islandHeight() + 3);
     }
 

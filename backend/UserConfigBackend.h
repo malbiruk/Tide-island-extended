@@ -205,7 +205,7 @@ private:
     QString m_textFontFamily = QStringLiteral("Sans Serif");
     QString m_heroFontFamily = QStringLiteral("Sans Serif");
     QString m_timeFontFamily = QStringLiteral("Sans Serif");
-    QString m_clockFormat = QStringLiteral("12");
+    QString m_clockFormat = QStringLiteral("24");
     QString m_tlpPermissionMode = QStringLiteral("skip");
     QString m_powerProfileDriver = QStringLiteral("auto");
     int m_dynamicIslandPrimaryButton = 1;
@@ -230,8 +230,8 @@ private:
     int m_islandWidth = 80;
     int m_islandBackgroundOpacity = 70;
     bool m_islandBlurEnabled = true;
-    int m_islandHeight = 30;
-    int m_islandExclusiveZone = 37;
+    int m_islandHeight = 32;
+    int m_islandExclusiveZone = 39;
     int m_islandTopMargin = 4;
     int m_islandPositionX = 50;
     int m_bodyFontSize = 16;

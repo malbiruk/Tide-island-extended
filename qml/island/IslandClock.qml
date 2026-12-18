@@ -9,7 +9,7 @@ Item {
 
     property string currentTime: "00:00"
     property string currentDateLabel: "Mon, Jan 01"
-    property string clockFormat: "12"
+    property string clockFormat: "24"
 
     readonly property var monthNames: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     readonly property var dayNames: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]

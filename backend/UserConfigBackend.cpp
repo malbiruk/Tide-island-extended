@@ -632,8 +632,8 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_textFontFamily, jsonString(configObject, QLatin1String("textFontFamily"), QStringLiteral("Sans Serif")), &UserConfigBackend::textFontFamilyChanged);
     updateField(this, m_heroFontFamily, jsonString(configObject, QLatin1String("heroFontFamily"), QStringLiteral("Sans Serif")), &UserConfigBackend::heroFontFamilyChanged);
     updateField(this, m_timeFontFamily, jsonString(configObject, QLatin1String("timeFontFamily"), QStringLiteral("Sans Serif")), &UserConfigBackend::timeFontFamilyChanged);
-    const QString configuredClockFormat = jsonString(configObject, QLatin1String("clockFormat"), QStringLiteral("12"));
-    updateField(this, m_clockFormat, configuredClockFormat == QLatin1String("24") ? QStringLiteral("24") : QStringLiteral("12"), &UserConfigBackend::clockFormatChanged);
+    const QString configuredClockFormat = jsonString(configObject, QLatin1String("clockFormat"), QStringLiteral("24"));
+    updateField(this, m_clockFormat, configuredClockFormat == QLatin1String("12") ? QStringLiteral("12") : QStringLiteral("24"), &UserConfigBackend::clockFormatChanged);
     updateField(this, m_tlpPermissionMode, jsonString(configObject, QLatin1String("tlpPermissionMode"), QStringLiteral("skip")), &UserConfigBackend::tlpPermissionModeChanged);
     updateField(this, m_powerProfileDriver, jsonString(configObject, QLatin1String("powerProfileDriver"), QStringLiteral("auto")), &UserConfigBackend::powerProfileDriverChanged);
     updateField(this, m_dynamicIslandPrimaryButton, jsonInt(configObject, QLatin1String("dynamicIslandPrimaryButton"), 1), &UserConfigBackend::dynamicIslandPrimaryButtonChanged);
@@ -676,8 +676,8 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_islandWidth, jsonBoundedInt(configObject, QLatin1String("islandWidth"), 80, 1, 1000), &UserConfigBackend::islandWidthChanged);
     updateField(this, m_islandBackgroundOpacity, jsonBoundedInt(configObject, QLatin1String("islandBackgroundOpacity"), 70, 0, 100), &UserConfigBackend::islandBackgroundOpacityChanged);
     updateField(this, m_islandBlurEnabled, jsonBool(configObject, QLatin1String("islandBlurEnabled"), true), &UserConfigBackend::islandBlurEnabledChanged);
-    updateField(this, m_islandHeight, jsonBoundedInt(configObject, QLatin1String("islandHeight"), 30, 1, 1000), &UserConfigBackend::islandHeightChanged);
-    updateField(this, m_islandExclusiveZone, jsonBoundedInt(configObject, QLatin1String("islandExclusiveZone"), 37, 0, 1000), &UserConfigBackend::islandExclusiveZoneChanged);
+    updateField(this, m_islandHeight, jsonBoundedInt(configObject, QLatin1String("islandHeight"), 32, 1, 1000), &UserConfigBackend::islandHeightChanged);
+    updateField(this, m_islandExclusiveZone, jsonBoundedInt(configObject, QLatin1String("islandExclusiveZone"), 39, 0, 1000), &UserConfigBackend::islandExclusiveZoneChanged);
     updateField(this, m_islandTopMargin, jsonBoundedInt(configObject, QLatin1String("islandTopMargin"), 4, 0, 1000), &UserConfigBackend::islandTopMarginChanged);
     updateField(this, m_islandPositionX, jsonBoundedInt(configObject, QLatin1String("islandPositionX"), 50, 0, 100), &UserConfigBackend::islandPositionXChanged);
     updateField(this, m_bodyFontSize, jsonInt(configObject, QLatin1String("bodyFontSize"), 16), &UserConfigBackend::bodyFontSizeChanged);
