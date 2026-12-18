@@ -20,6 +20,8 @@ CASES = [
     ("covered-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "-200,0,400,200"}),
     # Music playing as the island is made, as on a screen plugged in: a window over the music section only.
     ("music-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "-400,0,100,200", "MUSIC_PLAYING": "1"}),
+    # The cover area follows the music title the capsule draws.
+    ("music-title", {}, {}),
     ("no-source", {}, {}),
     ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
     ("always-disabled", {"islandAutoHideEnabled": True}, {"COVER_SOURCE": "1"}),

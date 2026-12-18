@@ -14,6 +14,7 @@ ShellRoot {
     property int progressChanges: 0
     property int step: 0
     property bool failed: false
+    property real areaWidth: 0
 
     function watch() {
         return Registry.watches[0];
@@ -42,6 +43,19 @@ ShellRoot {
         const find = item => item.suppressNextClick !== undefined ? item
             : Array.from(item.children).reduce((found, child) => found || find(child), null);
         find(watch().container).entered();
+    }
+
+    // The resting capsule's layer, whose sections the cover area adds up.
+    function resting() {
+        const find = item => item.widestLeftSectionWidth !== undefined ? item
+            : Array.from(item.children).reduce((found, child) => found || find(child), null);
+        return find(watch().container);
+    }
+
+    // Whether the cover area reaches `width` px left of the clock.
+    function coversLeft(width) {
+        const clockLeft = island.screen.width * island.userConfig.islandPositionX / 100 - resting().centerSectionWidth / 2;
+        return Math.abs(clockLeft - island.coverArea.x - width) < 0.5;
     }
 
     function notify(timeoutMs) {
@@ -151,6 +165,34 @@ ShellRoot {
         "music-at-start": [
             [400, () => check(!shown() && progressAtStart === 0 && progressChanges === 0,
                 "covered over the music section at start: hidden from the first frame")],
+        ],
+        "music-title": [
+            [300, () => {
+                check(coversLeft(0), "no music: the cover area starts at the clock");
+                watch().container.restingMusicVisible = true;
+            }],
+            [50, () => {
+                check(coversLeft(resting().widestLeftSectionWidth), "music, no title yet: the cover area at its widest");
+                test.areaWidth = island.coverArea.width;
+                resting().musicText = "Song";
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "a short title: the cover area as wide as the drawn section");
+                check(island.coverArea.width < test.areaWidth, "a short title: the cover area narrower than at its widest");
+                test.areaWidth = island.coverArea.width;
+                resting().musicText = "A somewhat longer song title";
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "a longer title: the cover area as wide as the drawn section");
+                check(island.coverArea.width > test.areaWidth, "a longer title: a wider cover area");
+                test.areaWidth = island.coverArea.width;
+                resting().musicText = "Song";
+            }],
+            [50, () => {
+                check(island.coverArea.width < test.areaWidth, "a shorter title: a narrower cover area");
+                watch().container.restingMusicVisible = false;
+            }],
+            [50, () => check(coversLeft(0), "music gone: the cover area starts at the clock again")],
         ],
         "no-source": [
             [300, () => {
