@@ -14,7 +14,9 @@ ShellRoot {
     property int progressChanges: 0
     property int step: 0
     property bool failed: false
-    property real areaWidth: 0
+    // leftOfClock() at an earlier step, and the widest music section drawn in the current track.
+    property real areaLeft: 0
+    property real widestLine: 0
 
     function watch() {
         return Registry.watches[0];
@@ -52,11 +54,37 @@ ShellRoot {
         return find(watch().container);
     }
 
+    // The island's player state, whose track the music title comes from.
+    function media() {
+        const find = item => item.restingText !== undefined ? item
+            : Array.from(item.children).reduce((found, child) => found || find(child), null);
+        return find(watch().container);
+    }
+
+    // How far left of the clock the cover area reaches.
+    function leftOfClock() {
+        return island.screen.width * island.userConfig.islandPositionX / 100 - resting().centerSectionWidth / 2 - island.coverArea.x;
+    }
+
     // Whether the cover area reaches `width` px left of the clock.
     function coversLeft(width) {
-        const clockLeft = island.screen.width * island.userConfig.islandPositionX / 100 - resting().centerSectionWidth / 2;
-        return Math.abs(clockLeft - island.coverArea.x - width) < 0.5;
+        return Math.abs(leftOfClock() - width) < 0.5;
     }
+
+    // After another lyric line of the same track: the cover area as wide as the widest line drawn
+    // in it, so never narrower than before, and never wider than the widest music section.
+    function checkLine() {
+        const line = "\"" + resting().musicText.slice(0, 20) + "\"";
+        test.widestLine = Math.max(test.widestLine, resting().leftSectionWidth);
+        check(coversLeft(test.widestLine), line + ": the cover area as wide as the widest line of the track");
+        check(leftOfClock() > test.areaLeft - 0.5, line + ": the cover area no narrower than before");
+        check(leftOfClock() < resting().widestLeftSectionWidth + 0.5, line + ": the cover area no wider than at its widest");
+        test.areaLeft = leftOfClock();
+    }
+
+    // Lyric lines of one track, short and long by turns, one of them longer than the island has room for.
+    readonly property var lyricLines: ["A medium line", "Song", "An even longer lyric line than that one", "Oh",
+        "A medium line", "La la la ".repeat(20), "Song", "A medium line", "Oh", "Hi"]
 
     function notify(timeoutMs) {
         island.presentNotificationRecord({ id: 7, appName: "Test", summary: "Hello", body: "", expireTimeoutMs: timeoutMs }, "popup");
@@ -173,27 +201,60 @@ ShellRoot {
             }],
             [50, () => {
                 check(coversLeft(resting().widestLeftSectionWidth), "music, no title yet: the cover area at its widest");
-                test.areaWidth = island.coverArea.width;
+                media().activePlayer = { trackTitle: "A somewhat longer first track" };
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "a title: the cover area as wide as the drawn section");
+                check(leftOfClock() < resting().widestLeftSectionWidth - 0.5, "a title: the cover area narrower than at its widest");
+                test.areaLeft = leftOfClock();
+                media().activePlayer = { trackTitle: "Song" };
+            }],
+            [50, () => {
+                check(resting().musicText === "Song", "the next track: its title drawn");
+                check(coversLeft(resting().leftSectionWidth), "the next track: the cover area as wide as its drawn title");
+                check(leftOfClock() < test.areaLeft - 0.5, "the next track, a shorter title: a narrower cover area");
+                test.areaLeft = leftOfClock();
+                // Lyric lines of this track from here on.
+                resting().musicText = "A somewhat longer lyric line";
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "a longer line: the cover area as wide as the drawn section");
+                check(leftOfClock() > test.areaLeft + 0.5, "a longer line: a wider cover area");
+                test.areaLeft = leftOfClock();
+                test.widestLine = leftOfClock();
                 resting().musicText = "Song";
             }],
             [50, () => {
-                check(coversLeft(resting().leftSectionWidth), "a short title: the cover area as wide as the drawn section");
-                check(island.coverArea.width < test.areaWidth, "a short title: the cover area narrower than at its widest");
-                test.areaWidth = island.coverArea.width;
-                resting().musicText = "A somewhat longer song title";
+                check(resting().leftSectionWidth < test.areaLeft - 0.5, "the short line again: drawn narrower");
+                check(coversLeft(test.areaLeft), "the short line again, same track: the cover area stays as wide as for the longer line");
             }],
+        ].concat(lyricLines.map(line => [50, () => { checkLine(); resting().musicText = line; }]), [
             [50, () => {
-                check(coversLeft(resting().leftSectionWidth), "a longer title: the cover area as wide as the drawn section");
-                check(island.coverArea.width > test.areaWidth, "a longer title: a wider cover area");
-                test.areaWidth = island.coverArea.width;
-                resting().musicText = "Song";
-            }],
-            [50, () => {
-                check(island.coverArea.width < test.areaWidth, "a shorter title: a narrower cover area");
+                checkLine();
                 watch().container.restingMusicVisible = false;
             }],
-            [50, () => check(coversLeft(0), "music gone: the cover area starts at the clock again")],
-        ],
+            [50, () => {
+                check(coversLeft(0), "music gone: the cover area starts at the clock again");
+                watch().container.restingMusicVisible = true;
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "music back: the cover area as wide as the drawn line");
+                check(leftOfClock() < test.areaLeft - 0.5, "music back: the cover area narrower than before the music went");
+                resting().musicText = "A somewhat longer lyric line";
+            }],
+            [50, () => {
+                test.areaLeft = leftOfClock();
+                resting().musicText = "";
+            }],
+            [50, () => {
+                check(coversLeft(resting().widestLeftSectionWidth), "no line: the cover area at its widest");
+                resting().musicText = "Song";
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "a short line after none: the cover area as wide as the drawn line");
+                check(leftOfClock() < test.areaLeft - 0.5, "a short line after none: the cover area narrower than for the longer line before");
+            }],
+        ]),
         "no-source": [
             [300, () => {
                 check(shown() && zoneAtStart > 0 && zoneAtStart === island.baseExclusiveZone, "no source: shown with reserved space");
