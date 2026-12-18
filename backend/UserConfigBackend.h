@@ -230,8 +230,8 @@ private:
     int m_islandWidth = 80;
     int m_islandBackgroundOpacity = 70;
     bool m_islandBlurEnabled = true;
-    int m_islandHeight = 38;
-    int m_islandExclusiveZone = 45;
+    int m_islandHeight = 30;
+    int m_islandExclusiveZone = 37;
     int m_islandTopMargin = 4;
     int m_islandPositionX = 50;
     int m_bodyFontSize = 16;

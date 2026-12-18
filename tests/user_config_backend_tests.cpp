@@ -303,6 +303,17 @@ private slots:
         QCOMPARE(runtime.islandWidth(), 80);
     }
 
+    void islandHeightAndReservedSpaceDefaults() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
+        QVERIFY(writeConfig(directory.path(), "{}"));
+
+        UserConfigBackend runtime;
+        QCOMPARE(runtime.islandHeight(), 30);
+        QCOMPARE(runtime.islandExclusiveZone(), runtime.islandTopMargin() + runtime.islandHeight() + 3);
+    }
+
     void notificationTimeoutsDefaultToEightAndFiveSeconds() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());

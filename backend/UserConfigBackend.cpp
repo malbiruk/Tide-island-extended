@@ -676,8 +676,8 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_islandWidth, jsonBoundedInt(configObject, QLatin1String("islandWidth"), 80, 1, 1000), &UserConfigBackend::islandWidthChanged);
     updateField(this, m_islandBackgroundOpacity, jsonBoundedInt(configObject, QLatin1String("islandBackgroundOpacity"), 70, 0, 100), &UserConfigBackend::islandBackgroundOpacityChanged);
     updateField(this, m_islandBlurEnabled, jsonBool(configObject, QLatin1String("islandBlurEnabled"), true), &UserConfigBackend::islandBlurEnabledChanged);
-    updateField(this, m_islandHeight, jsonBoundedInt(configObject, QLatin1String("islandHeight"), 38, 1, 1000), &UserConfigBackend::islandHeightChanged);
-    updateField(this, m_islandExclusiveZone, jsonBoundedInt(configObject, QLatin1String("islandExclusiveZone"), 45, 0, 1000), &UserConfigBackend::islandExclusiveZoneChanged);
+    updateField(this, m_islandHeight, jsonBoundedInt(configObject, QLatin1String("islandHeight"), 30, 1, 1000), &UserConfigBackend::islandHeightChanged);
+    updateField(this, m_islandExclusiveZone, jsonBoundedInt(configObject, QLatin1String("islandExclusiveZone"), 37, 0, 1000), &UserConfigBackend::islandExclusiveZoneChanged);
     updateField(this, m_islandTopMargin, jsonBoundedInt(configObject, QLatin1String("islandTopMargin"), 4, 0, 1000), &UserConfigBackend::islandTopMarginChanged);
     updateField(this, m_islandPositionX, jsonBoundedInt(configObject, QLatin1String("islandPositionX"), 50, 0, 100), &UserConfigBackend::islandPositionXChanged);
     updateField(this, m_bodyFontSize, jsonInt(configObject, QLatin1String("bodyFontSize"), 16), &UserConfigBackend::bodyFontSizeChanged);
