@@ -436,15 +436,16 @@ bool readDisk(const QString &path, DiskStats &out)
     return true;
 }
 
-// f_fsid rather than st_dev so btrfs subvolumes of one pool count as one filesystem.
-// Some filesystems report fsid 0; fall back to comparing the usage counters.
-bool sameFilesystem(const struct statvfs &a, const struct statvfs &b)
+} // namespace
+
+// Not st_dev, so btrfs subvolumes of one pool count as one filesystem. Their f_fsid differs, but
+// they report the same usage counters. Two disks with all three counters equal do not happen in practice.
+bool SystemGlanceBackend::sameFilesystem(const struct statvfs &a, const struct statvfs &b)
 {
-    if (a.f_fsid != 0 && b.f_fsid != 0)
-        return a.f_fsid == b.f_fsid;
+    if (a.f_fsid != 0 && a.f_fsid == b.f_fsid)
+        return true;
     return a.f_blocks == b.f_blocks && a.f_bfree == b.f_bfree && a.f_bavail == b.f_bavail;
 }
-} // namespace
 
 void SystemGlanceBackend::updateDisk()
 {

@@ -9,6 +9,8 @@
 #include <QProcess>
 #include <QPointer>
 
+struct statvfs;
+
 class SystemGlanceBackend : public QObject {
     Q_OBJECT
     QML_NAMED_ELEMENT(SystemGlance)
@@ -163,6 +165,7 @@ public:
     Q_INVOKABLE void powerOffSystem();
 
     static QString formatSpeed(double bytesPerSec);
+    static bool sameFilesystem(const struct statvfs &a, const struct statvfs &b);
     static QString formatUptime(quint64 uptimeSeconds);
 
 signals:

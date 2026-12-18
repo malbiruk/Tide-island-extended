@@ -5,6 +5,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QFile>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #include "SystemGlanceBackend.h"
 
@@ -37,6 +38,23 @@ private slots:
         } else {
             qunsetenv("XDG_CONFIG_HOME");
         }
+    }
+
+    void subvolumesOfOnePoolAreOneFilesystem() {
+        struct statvfs root = {};
+        root.f_fsid = 0x1111;
+        root.f_blocks = 1000;
+        root.f_bfree = 300;
+        root.f_bavail = 200;
+        struct statvfs home = root;
+        home.f_fsid = 0x1112; // another subvolume: another id, the same counters
+        QVERIFY(SystemGlanceBackend::sameFilesystem(root, home));
+
+        home.f_bfree = 299; // another disk
+        QVERIFY(!SystemGlanceBackend::sameFilesystem(root, home));
+
+        home.f_fsid = root.f_fsid; // the same id
+        QVERIFY(SystemGlanceBackend::sameFilesystem(root, home));
     }
 
     void testFormattingHelpers() {
