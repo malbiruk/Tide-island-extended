@@ -221,8 +221,8 @@ with an issue.
 
 ## License and thanks
 
-Copyright (C) 2026 enhaoswen, Bimbok, malbiruk and contributors. [GPL-3.0](LICENSE), like both Tide Islands. The fonts and the lyrics program have their own licences, see
-[THIRD_PARTY.md](THIRD_PARTY.md).
+Copyright (C) 2026 enhaoswen, Bimbok, malbiruk and contributors. [GPL-3.0](LICENSE), like both Tide Islands. Bundled with it are Inter and Lora (OFL-1.1), Symbols Nerd Font (MIT, with icon sets under their own licences)
+and the lyrics helper, a rewrite of LyricsMPRIS-Rust (MIT). Their texts are in [`licenses/`](licenses/).
 
 Thanks to [@enhaoswen](https://github.com/enhaoswen) for Tide Island, to [@Bimbok](https://github.com/Bimbok) for Tide Island Extended, to
 [@gozhuimeng](https://github.com/gozhuimeng) and [@LatifKovani](https://github.com/LatifKovani), whom Tide Island thanks for their work, to everyone else in the git history, and to

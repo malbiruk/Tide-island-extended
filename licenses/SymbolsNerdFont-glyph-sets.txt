@@ -1,7 +1,11 @@
 The licence files of the glyph sets in Symbols Nerd Font, as Nerd Fonts v3.5.1 has them in
 src/glyphs/ (https://github.com/ryanoasis/nerd-fonts/tree/v3.5.1/src/glyphs). Codicons are
-under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); flotsam's THIRD_PARTY.md lists the sets
-that have no licence file there.
+under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Sets that have no licence file
+there are not in this file.
+
+Credit, as CC BY 4.0 asks:
+Font Awesome by Fonticons, Inc., CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Codicons by Microsoft, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
 ==> src/glyphs/font-awesome/LICENSE.txt <==
 
