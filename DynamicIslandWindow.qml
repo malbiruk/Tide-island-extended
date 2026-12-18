@@ -2948,15 +2948,18 @@ PanelWindow {
                 }
 
                 Rectangle {
+                    // Sized for a 36 px bubble; a smaller one gets a smaller badge, pushed further out, so it leaves the pin visible.
+                    readonly property real badgeScale: fileShelfBubble.bubbleSize / 36
+                    readonly property real badgeOffset: -2 * badgeScale - (36 - fileShelfBubble.bubbleSize) / 4
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.rightMargin: -2
-                    anchors.bottomMargin: -2
-                    width: Math.max(17, countText.implicitWidth + 8)
-                    height: 17
+                    anchors.rightMargin: badgeOffset
+                    anchors.bottomMargin: badgeOffset
+                    width: Math.max(17 * badgeScale, countText.implicitWidth + 8 * badgeScale)
+                    height: 17 * badgeScale
                     radius: height / 2
                     color: StyleTokens.accent
-                    border.width: 2
+                    border.width: 2 * badgeScale
                     border.color: StyleTokens.panel
 
                     Text {
@@ -2966,7 +2969,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                         color: StyleTokens.textOnAccent
                         font.family: root.textFontFamily
-                        font.pixelSize: 9
+                        font.pixelSize: 9 * parent.badgeScale
                         font.weight: Font.DemiBold
                     }
                 }
