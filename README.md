@@ -1,6 +1,6 @@
 <h1 align="center">flotsam</h1>
 
-<p align="center">A small island at the edge of a Wayland screen that opens into panels.</p>
+<p align="center">A dynamic island for Wayland, with a control center, notifications and a music player.</p>
 
 <p align="center">
   <img src="docs/preview/hero.webp" width="100%" alt="The island at the top of the screen with the playing track, sound bars and the clock, above two windows">
