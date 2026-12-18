@@ -60,6 +60,9 @@ target_link_libraries(lyricsmpris PRIVATE
 )
 
 option(BUILD_TESTING "Build the tests" ON)
+# "When covered": the sources of the compositors, and the code that picks one.
+set(COVER_SOURCES backend/CoverWatch.h backend/CoverWatch.cpp backend/DriftwmCoverSource.h backend/DriftwmCoverSource.cpp)
+
 if(BUILD_TESTING)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
@@ -352,8 +355,7 @@ if(BUILD_TESTING)
     set_tests_properties(settings_pages PROPERTIES ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/three_monitors.json;QT_QUICK_BACKEND=software")
 
-    add_executable(cover_watch_tests tests/cover_watch_tests.cpp backend/CoverWatch.h backend/CoverWatch.cpp
-        backend/DriftwmCoverSource.h backend/DriftwmCoverSource.cpp)
+    add_executable(cover_watch_tests tests/cover_watch_tests.cpp ${COVER_SOURCES})
     target_include_directories(cover_watch_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
     target_link_libraries(cover_watch_tests PRIVATE Qt6::Network Qt6::Qml Qt6::Test)
     add_test(NAME cover_watch COMMAND cover_watch_tests)
@@ -395,10 +397,7 @@ qt_add_qml_module(IslandBackend
         backend/SystemGlanceBackend.cpp
         backend/NotificationActivation.h
         backend/NotificationActivation.cpp
-        backend/CoverWatch.h
-        backend/CoverWatch.cpp
-        backend/DriftwmCoverSource.h
-        backend/DriftwmCoverSource.cpp
+        ${COVER_SOURCES}
         "${XDG_ACTIVATION_HEADER}"
         "${XDG_ACTIVATION_CODE}"
 )

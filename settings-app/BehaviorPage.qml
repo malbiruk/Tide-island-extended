@@ -33,7 +33,7 @@ PagePanel {
         ChoiceRow {
             title: "Hide the Island"
             help: ({
-                smart: "Hidden while a window covers it. Only on driftwm for now, elsewhere always visible.",
+                smart: "Hidden while a window covers it. Works on compositors that report their windows, elsewhere always visible.",
                 always: "Hidden until the pointer reaches the screen edge",
                 never: "Always visible"
             })[UserConfig.islandAutoHideMode]
@@ -73,7 +73,7 @@ PagePanel {
 
         NumberRow {
             title: "Reserved Space"
-            help: "Space kept free at the edge so windows don't go under the island. Not used with When covered on driftwm."
+            help: "Space kept free at the edge so windows don't go under the island. Not used with When covered where the compositor reports its windows."
             keyName: "islandExclusiveZone"
             minimum: 0
             unit: "px"
