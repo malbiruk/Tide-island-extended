@@ -987,13 +987,17 @@ PanelWindow {
         onTriggered: root.hideAutoHiddenIsland(false)
     }
 
-    // The resting capsule at its widest with music, and the bubbles beside it, in the output's
-    // logical pixels: from the screen, since the window has its size only once Quickshell made it.
+    // The resting capsule as it is drawn, and the bubbles beside it, in the output's logical
+    // pixels: from the screen, since the window has its size only once Quickshell made it. The
+    // music section is as wide as its title; at its widest until the title is laid out.
     // Another bar's reserved space moves this window, but not the area.
     readonly property rect coverArea: {
         const anchor = (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100;
         // musicPlaying for the first answer, given before restingMusicVisible is set.
-        const left = (islandContainer.restingMusicVisible || islandContainer.musicPlaying ? restingLayer.widestLeftSectionWidth : 0)
+        const musicLaidOut = islandContainer.restingMusicVisible && restingLayer.musicText !== "";
+        const music = musicLaidOut ? restingLayer.leftSectionWidth
+            : (islandContainer.restingMusicVisible || islandContainer.musicPlaying ? restingLayer.widestLeftSectionWidth : 0);
+        const left = music
             + (FileShelf.count > 0 ? fileShelfBubble.bubbleSize + 8 : 0);
         const privacyBubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)
             + (userConfig.privacyMicBubbleEnabled && root.micActive ? 1 : 0);
