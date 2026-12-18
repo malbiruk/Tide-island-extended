@@ -821,6 +821,9 @@ zypper_install_dependencies() {
     return
   fi
 
+  # The checks below run as the user, whom zypper doesn't let fetch the repositories' package lists.
+  sudo zypper --quiet --non-interactive refresh || true
+
   local available=()
   local missing=()
   local new_build=()

@@ -189,7 +189,14 @@ fake rpm 'exit 1'
 fake zypper 'printf "<solvable name=\"cava\"/>\n"; sleep 0.2; printf "</solvable-list>\n"'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=zypper; is_package_available cava' _ "$ROOT/install.sh"
-rm "$FAKE_BIN/rpm"
+# The user, who looks for the packages, can't fetch the repositories' lists: root does that first.
+# shellcheck disable=SC2016
+fake sudo '"$@"'
+fake zypper "echo \"\$*\" >> '$TMP_DIR/calls'"
+# shellcheck disable=SC2016
+bash -c 'source "$1"; DISTRO_FAMILY=zypper; zypper_install_dependencies' _ "$ROOT/install.sh" > /dev/null 2>&1
+[[ "$(head -n 1 "$TMP_DIR/calls")" == *" refresh" ]]
+rm "$FAKE_BIN/rpm" "$FAKE_BIN/sudo" "$TMP_DIR/calls"
 fake zypper
 touch "$FLOTSAM_INSTALLER_OSTREE_MARKER"
 run_failure_case fedora "6.8.0" "/usr is read-only here" --force
