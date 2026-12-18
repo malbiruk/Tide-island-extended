@@ -225,17 +225,18 @@ fake dnf 'case "$*" in *mark*) exit 2 ;; esac'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
 rm -r "$FLOTSAM_INSTALLER_STATE_DIR"
-# The libraries that came in as dependencies (Tide Island's Qt) become the user's there: Flotsam's,
-# for --remove-deps to name. Not those the user installed, and no other package: Flotsam never
-# removes one it didn't install.
+# Packages that were there before stay out of Flotsam's records: it never removes one it didn't
+# install. Those that came in as dependencies become the user's there, and are noted so that
+# --uninstall can mark them back.
 # shellcheck disable=SC2016
 fake rpm 'case "$2" in qt6-qtdeclarative|polkit|NetworkManager) exit 0 ;; *) exit 1 ;; esac'
 fake dnf "case \"\$*\" in *repoquery*) printf 'qt6-qtdeclarative Dependency\npolkit User\nNetworkManager Dependency\n' ;; esac"
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
-grep -Fxq qt6-qtdeclarative "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
+refute qt6-qtdeclarative "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")"
 refute polkit "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")"
 refute NetworkManager "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")"
+[[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/user-marked-deps.txt")" == $'qt6-qtdeclarative\nNetworkManager' ]]
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR"
 fake dnf
 
@@ -789,6 +790,11 @@ grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 bri
 # Not a library that a program the user installed needs: it may have been there before Flotsam.
 uninstall_output="$(KDECONNECT=1 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 refute "dnf remove qt6" "$uninstall_output"
+# Every uninstall gives back to dnf what came in as dependencies before the install, for autoremove.
+printf 'qt6-qtwayland\n' > "$FLOTSAM_INSTALLER_STATE_DIR/user-marked-deps.txt"
+uninstall_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --yes)"
+grep -Fxq -- "  + sudo dnf -q -y mark dependency qt6-qtwayland" <<< "$uninstall_output"
+rm "$FLOTSAM_INSTALLER_STATE_DIR/user-marked-deps.txt"
 printf 'libqt6svg6\ncava\npsmisc\nbrightnessctl\n' > "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 fake apt-get 'case "$*" in
   "-s remove cava") printf "Remv visualizer [1.0]\nRemv cava [0.10.4]\n" ;;

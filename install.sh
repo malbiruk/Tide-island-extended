@@ -17,6 +17,8 @@ readonly QUICKSHELL_BUILD_INFO="$STATE_DIR/quickshell-source-build.txt"
 readonly QUICKSHELL_INSTALL_MANIFEST="$STATE_DIR/quickshell-install-manifest.txt"
 readonly INSTALLED_BUILD_DEPS="$STATE_DIR/installed-build-deps.txt"
 readonly INSTALLED_RUNTIME_DEPS="$STATE_DIR/installed-runtime-deps.txt"
+# Packages that were there as dependencies, which the install marked as the user's.
+readonly USER_MARKED_DEPS="$STATE_DIR/user-marked-deps.txt"
 # Flotsam's name before 0.1.0.
 readonly OLD_STATE_DIR="${FLOTSAM_INSTALLER_OLD_STATE_DIR:-/var/lib/tide-island}"
 readonly OLD_INSTALL_MANIFEST="$OLD_STATE_DIR/install-manifest.txt"
@@ -346,6 +348,8 @@ record_installed_packages() {
   local target_file
   if [[ "$type" == "build" ]]; then
     target_file="$INSTALLED_BUILD_DEPS"
+  elif [[ "$type" == "marked" ]]; then
+    target_file="$USER_MARKED_DEPS"
   else
     target_file="$INSTALLED_RUNTIME_DEPS"
   fi
@@ -768,15 +772,16 @@ dnf_install_dependencies() {
     fi
   done
 
-  # Libraries that came in as dependencies become the user's below, so Flotsam's to name at
-  # --remove-deps. Not the other packages: Flotsam never removes one it didn't install.
-  local dependencies
-  dependencies=" $(auto_installed_packages | grep -xF -f <(distribution_runtime_libraries) | tr '\n' ' ' || true) "
+  # Those that came in as dependencies become the user's below, until --uninstall marks them back.
+  local dependencies marked=()
+  dependencies=" $(auto_installed_packages | tr '\n' ' ') "
   for package in "${runtime_packages[@]}"; do
     if is_package_available "$package"; then
       available+=("$package")
-      if ! is_package_installed "$package" || [[ "$dependencies" == *" $package "* ]]; then
+      if ! is_package_installed "$package"; then
         new_runtime+=("$package")
+      elif [[ "$dependencies" == *" $package "* ]]; then
+        marked+=("$package")
       fi
     else
       missing+=("$package")
@@ -788,6 +793,7 @@ dnf_install_dependencies() {
     # Naming them is not enough: dnf keeps those that came in as dependencies marked so, for autoremove.
     # dnf4 has no --skip-unavailable here, but marks what it was asked to install as the user's anyway.
     sudo dnf -q -y mark user --skip-unavailable "${runtime_packages[@]}" || true
+    ((${#marked[@]} > 0)) && record_installed_packages "marked" "${marked[@]}"
     ((${#new_build[@]} > 0)) && record_installed_packages "build" "${new_build[@]}"
     ((${#new_runtime[@]} > 0)) && record_installed_packages "runtime" "${new_runtime[@]}"
   fi
@@ -1556,6 +1562,15 @@ uninstall_flotsam() {
     fi
   fi
 
+  if [[ -f "$USER_MARKED_DEPS" ]]; then
+    local marked=()
+    mapfile -t marked < <(still_installed "$USER_MARKED_DEPS" :)
+    # As before the install, so that autoremove takes them once nothing needs them. dnf4 calls it remove.
+    ((${#marked[@]} == 0)) || run sudo dnf -q -y mark dependency "${marked[@]}" 2>/dev/null \
+      || run sudo dnf -q -y mark remove "${marked[@]}" || true
+    run sudo rm -f -- "$USER_MARKED_DEPS"
+  fi
+
   local build_pkgs=() runtime_pkgs=()
   if [[ -f "$INSTALLED_BUILD_DEPS" ]]; then
     mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
@@ -1599,7 +1614,7 @@ uninstall_flotsam() {
 
   local libraries=() named=() library
   mapfile -t libraries < <(still_installed "$INSTALLED_RUNTIME_DEPS" : | grep -xF -f <(distribution_runtime_libraries) || true)
-  # Named only where that takes along no program the user installed: some were there before.
+  # Named only where that takes along no program the user installed.
   ((!REMOVE_DEPS || ${#libraries[@]} == 0)) || mapfile -t named < <(packages_nothing_else_needs "${libraries[@]}")
   # What is still installed stays in the records, also after a removal that failed.
   mapfile -t build_pkgs < <(still_installed "$INSTALLED_BUILD_DEPS" distribution_runtime_packages)
