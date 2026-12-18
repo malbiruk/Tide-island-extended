@@ -77,59 +77,59 @@ StyleTokensBackend::StyleTokensBackend(QObject *parent)
 
 void StyleTokensBackend::initDefaults()
 {
-    m_panel = Qt::black;
-    m_surfaceBorder = hex("#26ffffff");
-    m_surfaceHighlight = hex("#0cffffff");
-    m_module = hex("#1c1c1e");
-    m_moduleHover = hex("#232326");
-    m_track = hex("#2c2c2e");
-    m_cardFill = hex("#26272b");
-    m_cardFillActive = hex("#26272b");
-    m_cardFillHover = hex("#222327");
-    m_connectivityCard = hex("#343437");
-    m_connectivityCardHover = hex("#3a3a3d");
-    m_prompt = hex("#323236");
-    m_input = hex("#212226");
-    m_inputBorder = hex("#3f4046");
-    m_secondaryButton = hex("#4a4b50");
+    m_panel = hex("#0a0a0a");
+    m_surfaceBorder = hex("#3a3a3a");
+    m_surfaceHighlight = hex("#14ffffff");
+    m_module = hex("#12ffffff");
+    m_moduleHover = hex("#1fffffff");
+    m_track = hex("#33ffffff");
+    m_cardFill = hex("#12ffffff");
+    m_cardFillActive = hex("#26ffffff");
+    m_cardFillHover = hex("#1fffffff");
+    m_connectivityCard = hex("#14ffffff");
+    m_connectivityCardHover = hex("#22ffffff");
+    m_prompt = hex("#0fffffff");
+    m_input = hex("#0fffffff");
+    m_inputBorder = hex("#3a3a3a");
+    m_secondaryButton = hex("#1affffff");
 
-    m_textPrimary = hex("#f5f5f7");
-    m_textPrimaryBright = hex("#f7f8fb");
-    m_textSecondary = hex("#8e8e93");
-    m_textMuted = hex("#9b9da4");
-    m_textSoft = hex("#9da0a8");
-    m_textTertiary = hex("#7f828a");
-    m_textDisabled = hex("#878a92");
-    m_textSubtle = hex("#8f9198");
-    m_textDim = hex("#b5b7bf");
+    m_textPrimary = hex("#ffffff");
+    m_textPrimaryBright = hex("#ffffff");
+    m_textSecondary = hex("#d4d4d4");
+    m_textMuted = hex("#b4b4b4");
+    m_textSoft = hex("#e0e0e0");
+    m_textTertiary = hex("#c0c0c0");
+    m_textDisabled = hex("#909090");
+    m_textSubtle = hex("#c8c8c8");
+    m_textDim = hex("#b4b4b4");
 
-    m_accent = hex("#0a84ff");
-    m_accentPressed = hex("#0066d6");
-    m_accentSoft = hex("#6ea8ff");
-    m_textOnAccent = Qt::white;
+    m_accent = hex("#ffffff");
+    m_accentPressed = hex("#d0d0d0");
+    m_accentSoft = hex("#b4b4b4");
+    m_textOnAccent = hex("#0a0a0a");
 
-    m_success = hex("#34c759");
-    m_warning = hex("#ffcc00");
-    m_danger = hex("#ff3b30");
-    m_error = hex("#ff7c72");
-    m_disabledControl = hex("#868991");
-    m_switchOff = hex("#63656c");
+    m_success = hex("#3584e4");
+    m_warning = hex("#d0d0d0");
+    m_danger = hex("#ff7b63");
+    m_error = hex("#ff7b63");
+    m_disabledControl = hex("#5a5a5a");
+    m_switchOff = hex("#4dffffff");
 
-    m_buttonFill = hex("#f5f5f7");
-    m_buttonFillHover = Qt::white;
-    m_buttonFillPressed = hex("#e9e9ec");
+    m_buttonFill = hex("#1affffff");
+    m_buttonFillHover = hex("#2affffff");
+    m_buttonFillPressed = hex("#38ffffff");
 
-    m_batteryCharging = hex("#34c759");
-    m_batteryHigh = hex("#34c759");
-    m_batteryMedium = hex("#ffcc00");
-    m_batteryLow = hex("#ff9500");
-    m_batteryCritical = hex("#ff3b30");
+    m_batteryCharging = hex("#ffffff");
+    m_batteryHigh = hex("#ffffff");
+    m_batteryMedium = hex("#d0d0d0");
+    m_batteryLow = hex("#bdbdbd");
+    m_batteryCritical = hex("#ff7b63");
 
-    m_textOnBatteryCharging = Qt::black;
-    m_textOnBatteryHigh = Qt::black;
-    m_textOnBatteryMedium = Qt::black;
-    m_textOnBatteryLow = Qt::black;
-    m_textOnBatteryCritical = Qt::white;
+    m_textOnBatteryCharging = hex("#0a0a0a");
+    m_textOnBatteryHigh = hex("#0a0a0a");
+    m_textOnBatteryMedium = hex("#0a0a0a");
+    m_textOnBatteryLow = hex("#0a0a0a");
+    m_textOnBatteryCritical = hex("#0a0a0a");
 
     m_overviewInnerBorder = hex("#12ffffff");
 }

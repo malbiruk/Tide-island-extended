@@ -27,32 +27,32 @@ private slots:
         QCOMPARE(backend.white(), QColor(Qt::white));
 
         // When no config file is loaded, defaults should be sleek dark theme
-        // Default accent is #0a84ff
-        QCOMPARE(backend.accent(), QColor("#0a84ff"));
+        QCOMPARE(backend.accent(), QColor("#ffffff"));
 
         // Default battery colors
-        QCOMPARE(backend.batteryCharging(), QColor("#34c759"));
-        QCOMPARE(backend.batteryHigh(), QColor("#34c759"));
-        QCOMPARE(backend.batteryMedium(), QColor("#ffcc00"));
-        QCOMPARE(backend.batteryLow(), QColor("#ff9500"));
-        QCOMPARE(backend.batteryCritical(), QColor("#ff3b30"));
-        QCOMPARE(backend.batteryColor(80, false), QColor("#34c759"));
-        QCOMPARE(backend.batteryColor(50, false), QColor("#ffcc00"));
-        QCOMPARE(backend.batteryColor(20, false), QColor("#ff9500"));
-        QCOMPARE(backend.batteryColor(10, false), QColor("#ff3b30"));
-        QCOMPARE(backend.batteryColor(10, true), QColor("#34c759"));
+        QCOMPARE(backend.batteryCharging(), QColor("#ffffff"));
+        QCOMPARE(backend.batteryHigh(), QColor("#ffffff"));
+        QCOMPARE(backend.batteryMedium(), QColor("#d0d0d0"));
+        QCOMPARE(backend.batteryLow(), QColor("#bdbdbd"));
+        QCOMPARE(backend.batteryCritical(), QColor("#ff7b63"));
+        QCOMPARE(backend.batteryColor(80, false), QColor("#ffffff"));
+        QCOMPARE(backend.batteryColor(50, false), QColor("#d0d0d0"));
+        QCOMPARE(backend.batteryColor(20, false), QColor("#bdbdbd"));
+        QCOMPARE(backend.batteryColor(10, false), QColor("#ff7b63"));
+        QCOMPARE(backend.batteryColor(10, true), QColor("#ffffff"));
 
-        // Default card fill colors
-        QCOMPARE(backend.cardFill(), QColor("#26272b"));
-        QCOMPARE(backend.cardFillActive(), QColor("#26272b"));
-        QCOMPARE(backend.cardFillHover(), QColor("#222327"));
+        // Default panel and card colors: a near-black panel, cards as white tints over it
+        QCOMPARE(backend.panel(), QColor("#0a0a0a"));
+        QCOMPARE(backend.cardFill(), QColor("#12ffffff"));
+        QCOMPARE(backend.cardFillActive(), QColor("#26ffffff"));
+        QCOMPARE(backend.cardFillHover(), QColor("#1fffffff"));
 
         // Default radii and durations
         QCOMPARE(backend.radiusPanel(), 28);
         QCOMPARE(backend.radiusModule(), 20);
         QCOMPARE(backend.durationStandard(), 240);
-        QCOMPARE(backend.surfaceBorder(), QColor("#26ffffff"));
-        QCOMPARE(backend.surfaceHighlight(), QColor("#0cffffff"));
+        QCOMPARE(backend.surfaceBorder(), QColor("#3a3a3a"));
+        QCOMPARE(backend.surfaceHighlight(), QColor("#14ffffff"));
     }
 
     void testWithAlpha()
@@ -161,11 +161,11 @@ private slots:
         backend.reload();
 
         QCOMPARE(backend.paletteLoaded(), false);
-        // Accent should revert to default #0a84ff
-        QCOMPARE(backend.accent(), QColor("#0a84ff"));
+        // Accent should revert to default #ffffff
+        QCOMPARE(backend.accent(), QColor("#ffffff"));
         // Battery colors should revert to default
-        QCOMPARE(backend.batteryHigh(), QColor("#34c759"));
-        QCOMPARE(backend.textOnBatteryHigh(), QColor(Qt::black));
+        QCOMPARE(backend.batteryHigh(), QColor("#ffffff"));
+        QCOMPARE(backend.textOnBatteryHigh(), QColor("#0a0a0a"));
     }
 };
 
