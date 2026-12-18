@@ -249,7 +249,7 @@ private slots:
         QVERIFY(writeConfig(directory.path(), "{}"));
 
         UserConfigBackend runtime;
-        QCOMPARE(runtime.dynamicIslandPrimaryAction(), QStringLiteral("none"));
+        QCOMPARE(runtime.dynamicIslandPrimaryAction(), QStringLiteral("toggleControlCenter"));
         QCOMPARE(runtime.hoverExpandAction(), 0);
 
         QVERIFY(writeConfig(directory.path(),
@@ -272,7 +272,8 @@ private slots:
         QVERIFY(writeConfig(directory.path(), "{}"));
 
         UserConfigBackend runtime;
-        QCOMPARE(runtime.dynamicIslandSecondaryAction(), QStringLiteral("toggleControlCenter"));
+        QCOMPARE(runtime.dynamicIslandPrimaryAction(), QStringLiteral("toggleControlCenter"));
+        QCOMPARE(runtime.dynamicIslandSecondaryAction(), QStringLiteral("toggleGlance"));
         QCOMPARE(runtime.dynamicIslandMiddleAction(), QStringLiteral("toggleClipboard"));
 
         QVERIFY(writeConfig(directory.path(),

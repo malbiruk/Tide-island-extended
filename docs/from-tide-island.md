@@ -26,6 +26,6 @@ Compared with Tide Island Extended:
   picker, the notch style and the lock screen.
 - New: flotsam is the notification daemon itself, hides when a window covers it, can sit at the bottom edge, and shows the battery only when it is low.
 - Changed: lyrics and weather are off until turned on. The charge limit and TLP go through polkit, so no password is stored and no system file is open to everybody. The
-  recorder uses `wf-recorder`.
+  recorder uses `wf-recorder`. A left click on the island opens the control center and a right click the glance. In Tide Island a left click opened the player and a right click the control center.
 
 It doesn't follow either of them. Single fixes may be taken over, with their author.

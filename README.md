@@ -69,11 +69,12 @@ Remove:
 
 ## Quick start
 
-- Right click on the island opens the control center, middle click the clipboard history.
+- A left click on the island opens the control center, a right click the glance, a middle click the clipboard history.
 - Left click on the track, the bell or the battery opens what belongs to it.
 - Drag the island away from its edge for the glance.
 - Drag files onto it for the file shelf.
 - In the control center, click the time for the timer, the date for the calendar and the battery for the battery panel. In the calendar, click a day to write a note.
+- In the control center, a sideways two-finger swipe flips to the glance and back.
 - `Escape` or a click outside closes a panel. The file shelf stays until `Escape` or a click on its background.
 
 flotsam binds no keys. Bind these in the compositor, for example in Sway with `bindsym $mod+c exec flotsam toggleControlCenter`:

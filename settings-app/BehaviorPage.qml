@@ -179,7 +179,8 @@ PagePanel {
         options: [
             { label: "None", value: "none" },
             { label: "Control Center", value: "toggleControlCenter" },
-            { label: "Clipboard", value: "toggleClipboard" }
+            { label: "Clipboard", value: "toggleClipboard" },
+            { label: "Glance", value: "toggleGlance" }
         ]
     }
 }

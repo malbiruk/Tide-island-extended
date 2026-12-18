@@ -113,7 +113,8 @@ int jsonBoundedInt(const QJsonObject &object, QLatin1String key, int fallback, i
 // toggleExpandedPlayer (the music section opens the player now).
 QString clickAction(const QJsonObject &object, QLatin1String key, const QString &fallback)
 {
-    const QString action = jsonString(object, key, fallback).trimmed();
+    const QJsonValue value = object.value(key);
+    const QString action = (value.isString() ? value.toString() : fallback).trimmed();
     return action.isEmpty() || action == QLatin1String("toggleExpandedPlayer") ? QStringLiteral("none") : action;
 }
 
@@ -638,7 +639,7 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_dynamicIslandPrimaryButton, jsonInt(configObject, QLatin1String("dynamicIslandPrimaryButton"), 1), &UserConfigBackend::dynamicIslandPrimaryButtonChanged);
     // The expanded player is no longer a click action: missing or legacy values mean "none".
     updateField(this, m_dynamicIslandPrimaryAction,
-                clickAction(configObject, QLatin1String("dynamicIslandPrimaryAction"), QStringLiteral("none")),
+                clickAction(configObject, QLatin1String("dynamicIslandPrimaryAction"), QStringLiteral("toggleControlCenter")),
                 &UserConfigBackend::dynamicIslandPrimaryActionChanged);
     updateField(this, m_dynamicIslandSecondaryButton, jsonInt(configObject, QLatin1String("dynamicIslandSecondaryButton"), 3), &UserConfigBackend::dynamicIslandSecondaryButtonChanged);
     const QString batteryMode = jsonString(configObject, QLatin1String("islandBatteryMode"), QStringLiteral("low")).trimmed().toLower();
@@ -662,7 +663,7 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_lockCommand,
                 commandArguments(jsonString(configObject, QLatin1String("lockCommand"), QString())),
                 &UserConfigBackend::lockCommandChanged);
-    updateField(this, m_dynamicIslandSecondaryAction, clickAction(configObject, QLatin1String("dynamicIslandSecondaryAction"), QStringLiteral("toggleControlCenter")), &UserConfigBackend::dynamicIslandSecondaryActionChanged);
+    updateField(this, m_dynamicIslandSecondaryAction, clickAction(configObject, QLatin1String("dynamicIslandSecondaryAction"), QStringLiteral("toggleGlance")), &UserConfigBackend::dynamicIslandSecondaryActionChanged);
     updateField(this, m_dynamicIslandMiddleButton, jsonInt(configObject, QLatin1String("dynamicIslandMiddleButton"), 2), &UserConfigBackend::dynamicIslandMiddleButtonChanged);
     updateField(this, m_dynamicIslandMiddleAction, clickAction(configObject, QLatin1String("dynamicIslandMiddleAction"), QStringLiteral("toggleClipboard")), &UserConfigBackend::dynamicIslandMiddleActionChanged);
     // Hover opens only the control center (2); anything else, including the old 1 (expanded

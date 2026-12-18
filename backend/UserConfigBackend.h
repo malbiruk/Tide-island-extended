@@ -209,9 +209,9 @@ private:
     QString m_tlpPermissionMode = QStringLiteral("skip");
     QString m_powerProfileDriver = QStringLiteral("auto");
     int m_dynamicIslandPrimaryButton = 1;
-    QString m_dynamicIslandPrimaryAction = QStringLiteral("none");
+    QString m_dynamicIslandPrimaryAction = QStringLiteral("toggleControlCenter");
     int m_dynamicIslandSecondaryButton = 3;
-    QString m_dynamicIslandSecondaryAction = QStringLiteral("toggleControlCenter");
+    QString m_dynamicIslandSecondaryAction = QStringLiteral("toggleGlance");
     int m_dynamicIslandMiddleButton = 2;
     QString m_dynamicIslandMiddleAction = QStringLiteral("toggleClipboard");
     QString m_islandBatteryMode = QStringLiteral("low");

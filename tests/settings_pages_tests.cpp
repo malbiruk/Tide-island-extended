@@ -456,25 +456,26 @@ private slots:
     void clicksKeepTheirButtons_data()
     {
         QTest::addColumn<QByteArray>("config");
-        QTest::addColumn<QString>("before"); // Left, middle, right and the side button 8: none, c(ontrol center) or C(lipboard).
+        QTest::addColumn<QString>("before"); // Left, middle, right and the side button 8: none, c(ontrol center), C(lipboard) or g(lance).
         QTest::addColumn<QString>("changed"); // To the control center.
         QTest::addColumn<QString>("after");
         const QString left = QStringLiteral("dynamicIslandPrimaryAction");
         const QString right = QStringLiteral("dynamicIslandSecondaryAction");
         QTest::newRow("the middle button as 4")
-            << QByteArray(R"({"dynamicIslandMiddleButton": 4})") << QStringLiteral("-Cc-") << left << QStringLiteral("cCc-");
+            << QByteArray(R"({"dynamicIslandPrimaryAction": "none", "dynamicIslandSecondaryAction": "toggleControlCenter", "dynamicIslandMiddleButton": 4})") << QStringLiteral("-Cc-") << left << QStringLiteral("cCc-");
         QTest::newRow("two with the middle button")
-            << QByteArray(R"({"dynamicIslandSecondaryButton": 2, "dynamicIslandSecondaryAction": "none", "dynamicIslandMiddleButton": 4})")
+            << QByteArray(R"({"dynamicIslandPrimaryAction": "none", "dynamicIslandSecondaryButton": 2, "dynamicIslandSecondaryAction": "none", "dynamicIslandMiddleButton": 4})")
             << QStringLiteral("----") << right << QStringLiteral("--c-");
         QTest::newRow("the left button's own place")
-            << QByteArray(R"({"dynamicIslandPrimaryButton": 8})") << QStringLiteral("-Cc-") << left << QStringLiteral("cCc-");
+            << QByteArray(R"({"dynamicIslandPrimaryAction": "none", "dynamicIslandSecondaryAction": "toggleControlCenter", "dynamicIslandPrimaryButton": 8})") << QStringLiteral("-Cc-") << left << QStringLiteral("cCc-");
         QTest::newRow("a side button, another row")
-            << QByteArray(R"({"dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << left << QStringLiteral("cC-c");
+            << QByteArray(R"({"dynamicIslandPrimaryAction": "none", "dynamicIslandSecondaryAction": "toggleControlCenter", "dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << left << QStringLiteral("cC-c");
         QTest::newRow("a side button, the row without one")
-            << QByteArray(R"({"dynamicIslandSecondaryButton": 8, "dynamicIslandMiddleAction": "none"})") << QStringLiteral("---c") << right
+            << QByteArray(R"({"dynamicIslandPrimaryAction": "none", "dynamicIslandSecondaryAction": "toggleControlCenter", "dynamicIslandSecondaryButton": 8, "dynamicIslandMiddleAction": "none"})") << QStringLiteral("---c") << right
             << QStringLiteral("--cc");
         QTest::newRow("a side button, no place left")
-            << QByteArray(R"({"dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << right << QStringLiteral("-C-c");
+            << QByteArray(R"({"dynamicIslandPrimaryAction": "none", "dynamicIslandSecondaryAction": "toggleControlCenter", "dynamicIslandSecondaryButton": 8})") << QStringLiteral("-C-c") << right << QStringLiteral("-C-c");
+        QTest::newRow("the defaults") << QByteArray("{}") << QStringLiteral("cCg-") << right << QStringLiteral("cCc-");
     }
 
     void clicksKeepTheirButtons()
@@ -487,7 +488,10 @@ private slots:
         App app;
         QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
         const auto letter = [](const QString &action) {
-            return action == QLatin1String("toggleControlCenter") ? 'c' : action == QLatin1String("toggleClipboard") ? 'C' : '-';
+            return action == QLatin1String("toggleControlCenter") ? 'c'
+                 : action == QLatin1String("toggleClipboard") ? 'C'
+                 : action == QLatin1String("toggleGlance")    ? 'g'
+                                                                : '-';
         };
         const auto island = [&] {
             QString letters;
