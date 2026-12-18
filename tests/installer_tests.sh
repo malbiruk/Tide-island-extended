@@ -687,6 +687,8 @@ for manager in pacman apt-get dnf zypper; do
   fake "$manager" "[ \"\$1\" = -s ] || echo $manager \"\$*\" >> '$TMP_DIR/removed'"
 done
 fake rpm
+# No package came in as a dependency, whatever this machine's apt-mark says.
+fake apt-mark
 # Installed is every package that $TMP_DIR/removed doesn't name.
 fake dpkg-query "grep -Eqs -- \"(^| )\$3( |\$)\" '$TMP_DIR/removed' || echo 'install ok installed'"
 # clean_up <family> <package>...: the clean-up right after an install that installed these;
@@ -749,7 +751,7 @@ fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRem
 fake apt-mark 'echo git-lfs'
 fake apt-cache "case \"\$*\" in *rdepends*git-lfs) printf 'git-lfs\nReverse Depends:\n  gitg\n' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
-rm "$FAKE_BIN/apt-mark"
+fake apt-mark
 # It stops at the first package the user installed.
 fake apt-get "case \"\$*\" in \"-s remove cmake\") printf 'Remv kdevelop [5.6]\nRemv cmake-data [3.31]\nRemv cmake [3.31]\n' ;; esac"
 fake apt-cache "echo \"\$*\" >> '$TMP_DIR/apt-cache'"
