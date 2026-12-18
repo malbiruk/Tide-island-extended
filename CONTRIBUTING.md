@@ -28,4 +28,4 @@ expect the prefix `/usr`. The build uses no network.
    - Let an environment variable point it at another socket, as `DRIFTWM_SOCKET` does, so that tests never talk to the compositor you work in.
 2. Add the line that picks it to `startSource()` in `backend/CoverWatch.cpp`.
 3. List the pair in `CMakeLists.txt` in both places where the driftwm pair is: the `IslandBackend` module and `cover_watch_tests`.
-4. Name your compositor where driftwm is named: in the README under "When the island hides", and in `settings-app/BehaviorPage.qml`.
+4. Name your compositor where driftwm is named: in docs/settings.md under "When the island hides", and in `settings-app/BehaviorPage.qml`.
