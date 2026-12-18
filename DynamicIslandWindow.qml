@@ -1294,7 +1294,7 @@ PanelWindow {
         readonly property bool fileShelfBubbleWanted: FileShelf.count > 0
             && islandState === "normal"
         readonly property real effectiveTopMargin: userConfig.islandTopMargin
-        readonly property int privacyBubbleSize: 36
+        readonly property int privacyBubbleSize: userConfig.islandHeight - 2
         readonly property int privacyBubbleGap: 8
         readonly property int privacyBubbleStep: privacyBubbleSize + privacyBubbleGap
         readonly property real bubblesBaseX: mainCapsule.x + mainCapsule.width + privacyBubbleGap
@@ -2913,7 +2913,7 @@ PanelWindow {
         Item {
             id: fileShelfBubble
 
-            readonly property int bubbleSize: 36
+            readonly property int bubbleSize: islandContainer.privacyBubbleSize
 
             width: bubbleSize
             height: bubbleSize
@@ -3043,7 +3043,7 @@ PanelWindow {
 
             property bool mounted: islandContainer.timerBubbleWanted
             property real reveal: islandContainer.timerBubbleWanted ? 1 : 0
-            readonly property int bubbleSize: 34
+            readonly property int bubbleSize: userConfig.islandHeight - 4
             readonly property real hiddenX: mainCapsule.x + mainCapsule.width - width * 0.62
             property real shownX: islandContainer.bubblesBaseX + islandContainer.privacyBubblesOffset
             Behavior on shownX {
