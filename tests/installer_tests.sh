@@ -225,15 +225,17 @@ fake dnf 'case "$*" in *mark*) exit 2 ;; esac'
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
 rm -r "$FLOTSAM_INSTALLER_STATE_DIR"
-# The runtime packages that came in as dependencies (Tide Island's Qt libraries) become the user's
-# there: Flotsam's, to remove with it. Not those the user installed.
+# The libraries that came in as dependencies (Tide Island's Qt) become the user's there: Flotsam's,
+# for --remove-deps to name. Not those the user installed, and no other package: Flotsam never
+# removes one it didn't install.
 # shellcheck disable=SC2016
-fake rpm 'case "$2" in qt6-qtdeclarative|polkit) exit 0 ;; *) exit 1 ;; esac'
-fake dnf "case \"\$*\" in *repoquery*) printf 'qt6-qtdeclarative Dependency\npolkit User\n' ;; esac"
+fake rpm 'case "$2" in qt6-qtdeclarative|polkit|NetworkManager) exit 0 ;; *) exit 1 ;; esac'
+fake dnf "case \"\$*\" in *repoquery*) printf 'qt6-qtdeclarative Dependency\npolkit User\nNetworkManager Dependency\n' ;; esac"
 # shellcheck disable=SC2016
 bash -c 'source "$1"; DISTRO_FAMILY=dnf; dnf_install_dependencies' _ "$ROOT/install.sh" > /dev/null
 grep -Fxq qt6-qtdeclarative "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt"
 refute polkit "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")"
+refute NetworkManager "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-runtime-deps.txt")"
 rm -r "$FAKE_BIN/sudo" "$FAKE_BIN/rpm" "$FLOTSAM_INSTALLER_STATE_DIR"
 fake dnf
 

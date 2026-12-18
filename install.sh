@@ -757,9 +757,10 @@ dnf_install_dependencies() {
     fi
   done
 
-  # Those that came in as dependencies become the user's below, so Flotsam's to remove.
+  # Libraries that came in as dependencies become the user's below, so Flotsam's to name at
+  # --remove-deps. Not the other packages: Flotsam never removes one it didn't install.
   local dependencies
-  dependencies=" $(auto_installed_packages | tr '\n' ' ') "
+  dependencies=" $(auto_installed_packages | grep -xF -f <(distribution_runtime_libraries) | tr '\n' ' ' || true) "
   for package in "${runtime_packages[@]}"; do
     if is_package_available "$package"; then
       available+=("$package")
