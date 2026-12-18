@@ -380,7 +380,8 @@ record_installed_packages() {
 # The packages that came in as dependencies. Without an answer every package counts as asked for.
 auto_installed_packages() {
   case "$DISTRO_FAMILY" in
-    apt) apt-mark showauto | sed 's/:.*//' ;;
+    # With the architecture for another one's, as in apt-get's list.
+    apt) apt-mark showauto ;;
     dnf) dnf -q repoquery --installed --qf '%{name} %{reason}\n' | awk '$2 ~ /^([Dd]ependency|[Ww]eak)/ { print $1 }' ;;
     zypper) grep -v '^#' /var/lib/zypp/AutoInstalled ;;
   esac 2>/dev/null || true
@@ -432,7 +433,7 @@ packages_nothing_else_needs() {
         for dependent in "$name" $(recommenders "$name"); do
           [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
         done
-      done < <(sed -n 's/^Remv \([^ :]*\).*/\1/p' <<< "$removed")
+      done < <(sed -n 's/^Remv \([^ ]*\).*/\1/p' <<< "$removed")
     else
       taken=()
       queue=("$pkg")

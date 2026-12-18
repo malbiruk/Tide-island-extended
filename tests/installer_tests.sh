@@ -708,7 +708,10 @@ printf 'cmake-data Dependency\nkdevelop Dependency\n' > "$TMP_DIR/reasons"
 [[ -z "$(clean_up zypper cmake)" ]]
 fake apt-get "case \"\$*\" in \"-s remove\"*) echo 'Remv cmake-data [3.31]' ;; *) echo apt-get \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 [[ -z "$(clean_up apt cmake)" ]]
-fake apt-mark 'echo cmake-data:amd64'
+# apt-mark names the other architectures' packages with theirs.
+fake apt-mark 'echo cmake-data:i386'
+[[ -z "$(clean_up apt cmake)" ]]
+fake apt-mark 'echo cmake-data'
 grep -Fxq -- "apt-get remove -y cmake" <<< "$(clean_up apt cmake)"
 # Not one an earlier run recorded that the user installed something for since (git-lfs needs git): it
 # stays in the record too.
@@ -716,7 +719,7 @@ fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRem
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 [[ "$(< "$FLOTSAM_INSTALLER_STATE_DIR/installed-build-deps.txt")" == git ]]
 # Also when git-lfs came in as a dependency: what only recommends it is not in apt-get's list.
-fake apt-mark 'echo git-lfs:amd64'
+fake apt-mark 'echo git-lfs'
 fake apt-cache "case \"\$*\" in *rdepends*git-lfs) printf 'git-lfs\nReverse Depends:\n  gitg\n' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 rm "$FAKE_BIN/apt-mark" "$FAKE_BIN/apt-cache"
