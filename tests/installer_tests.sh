@@ -722,7 +722,13 @@ fake apt-get "case \"\$*\" in \"-s remove git\") printf 'Remv git-lfs [3.6]\nRem
 fake apt-mark 'echo git-lfs'
 fake apt-cache "case \"\$*\" in *rdepends*git-lfs) printf 'git-lfs\nReverse Depends:\n  gitg\n' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
-rm "$FAKE_BIN/apt-mark" "$FAKE_BIN/apt-cache"
+rm "$FAKE_BIN/apt-mark"
+# It stops at the first package the user installed.
+fake apt-get "case \"\$*\" in \"-s remove cmake\") printf 'Remv kdevelop [5.6]\nRemv cmake-data [3.31]\nRemv cmake [3.31]\n' ;; esac"
+fake apt-cache "echo \"\$*\" >> '$TMP_DIR/apt-cache'"
+[[ -z "$(clean_up apt cmake)" ]]
+refute cmake-data "$(< "$TMP_DIR/apt-cache")"
+rm "$FAKE_BIN/apt-cache"
 # Nor when the answer is not what needs them. Without --allmatches rpm checks nothing for a name
 # installed for two architectures, and dnf remove takes both.
 # shellcheck disable=SC2016

@@ -429,7 +429,7 @@ packages_nothing_else_needs() {
     if [[ "$DISTRO_FAMILY" == apt ]]; then
       # Without an answer it stays.
       removed="$(apt-get -s remove "$pkg" 2>/dev/null)" || blocked=1
-      while read -r name; do
+      while ((!blocked)) && read -r name; do
         for dependent in "$name" $(recommenders "$name"); do
           [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
         done
