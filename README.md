@@ -1,19 +1,19 @@
 <h1 align="center">flotsam</h1>
 
-<p align="center">A small island at the edge of your Wayland screen that opens into the panels you need.</p>
+<p align="center">A small island at the edge of a Wayland screen that opens into panels.</p>
 
 <p align="center">
   <img src="docs/preview/hero.webp" width="100%" alt="The island at the top of the screen with the playing track, sound bars and the clock, above two windows">
 </p>
 
-At rest it shows the time, the playing track, unread notifications and a low battery. It opens into:
+At rest it shows the time, the playing track, unread notifications and a low battery. Panels:
 
 - **Control center**: Wi-Fi, Bluetooth, brightness, sound with a mixer, microphone, tray, screen recorder, power menu
 - **Notifications**: flotsam is the notification daemon, with a history and Do Not Disturb
-- **Music player**. The island itself shows synced lyrics if you turn them on.
+- **Music player**, with synced lyrics on the island if turned on
 - **Battery**: time left, health, power modes, charge limit
 - **Glance**: CPU, memory, network, storage
-- **Clipboard history**, **file shelf**, **calendar** with notes, **timer**, and **weather** if you turn it on
+- **Clipboard history**, **file shelf**, **calendar** with notes, **timer**, and **weather** if turned on
 
 Small bubbles next to the island show when something uses the camera or the microphone.
 
@@ -30,10 +30,10 @@ the panels. See [what is different](#what-is-different-from-tide-island).
 
 ## Who it is for
 
-You run a Wayland compositor without a panel of its own, such as driftwm, Hyprland, niri or Sway, and want one small thing instead of a bar.
+For Wayland compositors without a panel of their own, such as driftwm, Hyprland, niri or Sway, as one small thing instead of a bar.
 
 - It can't run in GNOME, which lacks the layer-shell protocol.
-- KDE, Xfce and other desktops already have a panel and notifications, so the service doesn't start there. You can still start it with `flotsam`.
+- KDE, Xfce and other desktops already have a panel and notifications, so the service doesn't start there. It still starts with `flotsam`.
 - It replaces mako, dunst or swaync. Turn them off.
 
 ## Install
@@ -44,14 +44,14 @@ cd flotsam
 ./install.sh
 ```
 
-Run it as your own user. It asks before it starts and needs your sudo password. It installs the packages it needs, builds flotsam, puts it into `/usr` and starts it as a user
+Run it as a regular user. It asks before it starts and needs the sudo password. It installs the packages it needs, builds flotsam, puts it into `/usr` and starts it as a user
 service. At the end it asks whether to remove the packages that were only needed for building. Keep the folder for updates and for removing it. At the first start flotsam
 Settings opens.
 
 | Distribution | What to expect |
 | --- | --- |
-| Arch and derivatives | Quickshell comes from the repositories. One to two minutes. |
-| Fedora 43 and newer | The installer builds Quickshell 0.3.2 too. 3 to 7 minutes on a fast laptop, with 4 to 5 GB of memory. |
+| Arch and derivatives | Quickshell comes from the repositories. |
+| Fedora 43 and newer | The installer builds Quickshell 0.3.2 too, and needs 4 to 5 GB of memory. |
 | Ubuntu 26.04 and newer, openSUSE Tumbleweed | Like Fedora. |
 | Debian 13 | Like Fedora, but Quickshell needs a newer `wayland-protocols` from [backports](https://backports.debian.org/Instructions/). The installer says what to do. |
 | Debian 12, Ubuntu 24.04 and what is based on them, such as Linux Mint 22 | Not supported. Their Qt is older than 6.6. |
@@ -60,8 +60,8 @@ Settings opens.
 
 `./install.sh --check-deps` shows what is there and what is missing, `--dry-run` what an install would do, `--help` the other options.
 
-**It doesn't start?** See `journalctl --user -u flotsam -b`. The service needs a session that gives `WAYLAND_DISPLAY` to systemd and then starts `graphical-session.target`. If yours
-doesn't, put `flotsam` into your compositor's autostart. Its messages are then not in the journal. Run `flotsam` in a terminal to see them.
+**It doesn't start?** See `journalctl --user -u flotsam -b`. The service needs a session that gives `WAYLAND_DISPLAY` to systemd and then starts `graphical-session.target`. In a session that
+doesn't, put `flotsam` into the compositor's autostart. Its messages are then not in the journal. Run `flotsam` in a terminal to see them.
 
 ### Update
 
@@ -72,19 +72,19 @@ git pull
 
 ### Coming from Tide Island
 
-Run the installer. It replaces a Tide Island that was installed from source. A Tide Island package you have to remove yourself.
+Run the installer. It replaces a Tide Island that was installed from source. A Tide Island package has to be removed separately.
 
-At the first start flotsam copies your settings to `~/.config/flotsam`. The old folder stays, without the sudo password that Tide Island could store there. The island hides
-as before. Weather stays on unless you had turned it off. Lyrics are on, for every track. You can turn them off in the settings.
+At the first start flotsam copies the settings to `~/.config/flotsam`. The old folder stays, without the sudo password that Tide Island could store there. The island hides
+as before. Weather stays on unless it was turned off. Lyrics are on, for every track, and can be turned off in the settings.
 
-What you have to change:
+To change:
 
 | Before | Now |
 | --- | --- |
 | `quickshell ipc -p /usr/share/tide-island call tide toggleControlCenter` | `flotsam toggleControlCenter` |
 | `tide-island` in an autostart | `flotsam` |
 | `~/.config/tide-island/colors.json`, if a program writes it | `~/.config/flotsam/colors.json` |
-| Shortcuts made in Tide Island's settings | Remove the line in your compositor's config that loads them (`source = ...` in Hyprland, `include ...` in niri) and bind the [commands](#use) yourself. |
+| Shortcuts made in Tide Island's settings | Remove the line in the compositor's config that loads them (`source = ...` in Hyprland, `include ...` in niri) and bind the [commands](#use) by hand. |
 
 The installer prints the lines in `~/.config` that still have the old names.
 
@@ -97,7 +97,7 @@ The installer prints the lines in `~/.config` that still have the old names.
 It asks whether to remove the Quickshell it built and the packages that were only needed for building. It lists the other packages it had installed and leaves them, since other programs
 may use them by now. `--uninstall --remove-deps` removes them all, apart from those that something else needs, and prints the command for what came with them.
 
-Your settings stay in `~/.config/flotsam`, and the clipboard history in `~/.cache/cliphist`.
+The settings stay in `~/.config/flotsam`, and the clipboard history in `~/.cache/cliphist`.
 
 ## Use
 
@@ -128,10 +128,10 @@ flotsam binds no keys. Bind these in your compositor, for example in Sway with `
 
 - **When covered** (default): it slides away while a window lies over the spot where it sits, and comes back when the spot is free. Only driftwm tells flotsam where its windows are.
   On other compositors the island stays visible and keeps its space free.
-- **Always**: it hides until you move the pointer to the screen edge where it sits. It stays while it shows music or the battery, unless you turn that off.
+- **Always**: it hides until the pointer moves to the screen edge where it sits. It stays while it shows music or the battery, unless that is turned off.
 - **Never**: it stays visible and keeps its space free.
 
-A hidden island comes out when you move the pointer to the screen edge where it sits, for notifications, for volume and brightness, and when you open a panel.
+A hidden island comes out when the pointer moves to the screen edge where it sits, for notifications, for volume and brightness, and when a panel opens.
 
 ## What goes online
 
@@ -139,31 +139,31 @@ There are no statistics and no update check for flotsam itself.
 
 | What | When | Who gets what |
 | --- | --- | --- |
-| Weather | off until you turn it on, then every 30 minutes by default | `wttr.in` sees your IP address and the town you entered. Without a town it finds you by the address. |
-| Synced lyrics | off until you turn them on | `lrclib.net` and `api.lrc.cx` get title, artist, album and length of each track. If they have no synced lyrics within 1.8 seconds, NetEase, QQ Music and Kugou get title and artist, and Musixmatch if you set `MUSIXMATCH_API_KEY`. |
+| Weather | off until turned on, then every 30 minutes by default | `wttr.in` sees the IP address and the town entered. Without a town it finds the location by the address. |
+| Synced lyrics | off until turned on | `lrclib.net` and `api.lrc.cx` get title, artist, album and length of each track. If they have no synced lyrics within 1.8 seconds, NetEase, QQ Music and Kugou get title and artist, and Musixmatch if `MUSIXMATCH_API_KEY` is set. |
 | Covers | while a player has a track | If the player gives a web address for the cover, as Spotify does, flotsam loads it from there. |
-| Update count | only on Arch with `pacman-contrib`, when you open the glance | `checkupdates` asks your pacman mirrors. |
+| Update count | only on Arch with `pacman-contrib`, when the glance opens | `checkupdates` asks the pacman mirrors. |
 
-The installer downloads packages from your distribution and, where it has to build Quickshell, its source from `git.outfoxxed.me` or GitHub.
+The installer downloads packages from the distribution and, where it has to build Quickshell, its source from `git.outfoxxed.me` or GitHub.
 
-**On your disk:** `cliphist` keeps what you copy in `~/.cache/cliphist`, starting with the first start of flotsam. Without `cliphist` there is no clipboard history. Recordings are in
+**On disk:** `cliphist` keeps what you copy in `~/.cache/cliphist`, starting with the first start of flotsam. Without `cliphist` there is no clipboard history. Recordings are in
 `~/Videos/ScreenRecordings`, calendar notes in `~/.config/flotsam`.
 
 ## Settings
 
-Everything is in flotsam Settings, which you can open from your launcher or with `flotsam-settings`. Changes apply at once. It writes `~/.config/flotsam/userconfig.json`, which you
-can also edit by hand. Comments in it are lost at the next save.
+Everything is in flotsam Settings, which opens from the launcher or with `flotsam-settings`. Changes apply at once. It writes `~/.config/flotsam/userconfig.json`, which
+can also be edited by hand. Comments in it are lost at the next save.
 
-**Colors**: flotsam reads `~/.config/flotsam/colors.json` and follows changes to it. Matugen, pywal and similar tools can write it from a template of yours: plain JSON with Material
+**Colors**: flotsam reads `~/.config/flotsam/colors.json` and follows changes to it. Matugen, pywal and similar tools can write it from a template: plain JSON with Material
 names such as `surface`, `on_surface` and `primary`.
 
-**Caffeine button**: it keeps the screen awake, and shows in the control center once you set a command for it. flotsam runs the command with `toggle`, and with `status`, where it has
+**Caffeine button**: it keeps the screen awake, and shows in the control center once a command is set for it. flotsam runs the command with `toggle`, and with `status`, where it has
 to print `on` or `off`.
 
 **Charge limit**: if the laptop's kernel driver has one (`charge_control_end_threshold`, or Lenovo's conservation mode), the battery panel can set it. A small root helper writes
 it through polkit. The person logged in at the machine needs no password for that.
 
-**Power modes**: they come from power-profiles-daemon or tuned-ppd. If you have TLP instead, switching asks for your password, and it is off until you turn it on.
+**Power modes**: they come from power-profiles-daemon or tuned-ppd. With TLP instead, switching asks for the password, and it is off until turned on.
 
 ## Compositors
 
@@ -175,16 +175,16 @@ it through polkit. The person logged in at the machine needs no password for tha
 | `ext-data-control-v1` or `wlr-data-control` | clipboard history |
 | `xdg-activation-v1` | a notification can raise its window |
 
-The installer adds `cliphist`, `wl-clipboard` and `cava` (the bars next to the track) where your distribution has them. Install `wf-recorder` for the screen recorder, and
-`gtklock` or `swaylock` for Lock in the power menu. For another locker, set its command in the settings. If you dictate with `voxtype`, the island shows it.
+The installer adds `cliphist`, `wl-clipboard` and `cava` (the bars next to the track) where the distribution has them. Install `wf-recorder` for the screen recorder, and
+`gtklock` or `swaylock` for Lock in the power menu. For another locker, set its command in the settings. Dictation with `voxtype` shows on the island.
 
 A panel opened by a command shows on the first screen that has an island, because Wayland doesn't say which screen has the focus.
 
-To get "When covered" on your compositor, see [CONTRIBUTING.md](CONTRIBUTING.md#another-compositor).
+To get "When covered" on another compositor, see [CONTRIBUTING.md](CONTRIBUTING.md#another-compositor).
 
 ## Memory and CPU
 
-At rest, five minutes after the start, with nothing playing:
+At rest, with nothing playing:
 
 | | Memory (PSS) | CPU time per minute | Wakeups per second |
 | --- | --- | --- | --- |
@@ -209,15 +209,15 @@ Compared with Tide Island Extended:
 - Not in flotsam: the Hyprland and niri parts (workspaces, window overview, shortcut editor), the app launcher and search, the equalizer, night light, instant replay, the wallpaper
   picker, the notch style and the lock screen.
 - New: flotsam is the notification daemon itself, hides when a window covers it, can sit at the bottom edge, and shows the battery only when it is low.
-- Changed: lyrics and weather are off until you turn them on. The charge limit and TLP go through polkit, so no password is stored and no system file is open to everybody. The
+- Changed: lyrics and weather are off until turned on. The charge limit and TLP go through polkit, so no password is stored and no system file is open to everybody. The
   recorder uses `wf-recorder`.
 
 It doesn't follow either of them. Single fixes may be taken over, with their author.
 
 ## Help
 
-[Open an issue](https://github.com/malbiruk/flotsam/issues), one topic each, with your distribution, your compositor and the output of `journalctl --user -u flotsam -b`. Please ask before you
-start on a larger change.
+[Open an issue](https://github.com/malbiruk/flotsam/issues), one topic each, with the distribution, the compositor and the output of `journalctl --user -u flotsam -b`. A larger change starts
+with an issue.
 
 ## License and thanks
 
