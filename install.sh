@@ -386,9 +386,14 @@ auto_installed_packages() {
   esac 2>/dev/null || true
 }
 
-# The installed packages that need this one. rpm answers in the user's language unless LC_ALL=C.
+# The installed packages that need this one; fails on any other answer. rpm answers in the user's
+# language unless LC_ALL=C. --allmatches: a name can be installed for two architectures, and dnf
+# remove takes both.
 rpm_dependents() {
-  LC_ALL=C rpm -e --test "$1" 2>&1 | sed -n 's/^.* is needed by (installed) //p' | xargs -r rpm -q --qf '%{NAME}\n' || true
+  local answer
+  answer="$(LC_ALL=C rpm -e --test --allmatches "$1" 2>&1)" && return 0
+  ! grep -v -e '^error: Failed dependencies:$' -e ' is needed by (installed) ' <<< "$answer" >/dev/null || return 1
+  sed -n 's/^.* is needed by (installed) //p' <<< "$answer" | xargs -r rpm -q --qf '%{NAME}\n'
 }
 
 # The installed packages that recommend this one.
@@ -410,8 +415,8 @@ packages_nothing_else_needs() {
     printf '%s\n' "$@"
     return
   fi
-  local -A ours=() auto=() dependents=() taken=()
-  local pkg name dependent blocked queue=() kept=()
+  local -A ours=() auto=() dependents=() taken=() unknown=()
+  local pkg name dependent blocked queue=() kept=() removed
   for pkg in "$@"; do
     ours[$pkg]=1
   done
@@ -421,11 +426,13 @@ packages_nothing_else_needs() {
   for pkg in "$@"; do
     blocked=0
     if [[ "$DISTRO_FAMILY" == apt ]]; then
-      for name in $(apt-get -s remove "$pkg" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p'); do
+      # Without an answer it stays.
+      removed="$(apt-get -s remove "$pkg" 2>/dev/null)" || blocked=1
+      while read -r name; do
         for dependent in "$name" $(recommenders "$name"); do
           [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
         done
-      done
+      done < <(sed -n 's/^Remv \([^ :]*\).*/\1/p' <<< "$removed")
     else
       taken=()
       queue=("$pkg")
@@ -435,7 +442,10 @@ packages_nothing_else_needs() {
         for dependent in $(recommenders "$name"); do
           [[ -n "${ours[$dependent]:-}${auto[$dependent]:-}" ]] || blocked=1
         done
-        [[ -v "dependents[$name]" ]] || dependents[$name]="$(rpm_dependents "$name")"
+        if [[ ! -v "dependents[$name]" ]]; then
+          dependents[$name]="$(rpm_dependents "$name")" || unknown[$name]=1
+        fi
+        [[ -z "${unknown[$name]:-}" ]] || blocked=1
         for dependent in ${dependents[$name]}; do
           [[ -z "${taken[$dependent]:-}" ]] || continue
           taken[$dependent]=1

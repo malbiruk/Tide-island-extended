@@ -685,14 +685,14 @@ grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 cmake" <<< "
 # apt-get, dnf and zypper remove also what needs them, and what needs that. That may go if it came
 # in as a dependency, like what came in with them; not if the user installed it.
 # shellcheck disable=SC2016
-fake rpm 'case "$1 $2 $3" in
-  "-e --test cmake") needed_by=cmake-data ;;
-  "-e --test cmake-data") needed_by=kdevelop ;;
-  "-q --qf %{NAME}\n") echo "$4" | sed "s/-[0-9].*//"; exit ;;
-  "-q --whatrecommends kdevelop") [ -n "${RECOMMENDED:-}" ] && echo qtcreator || echo "no package recommends $3"; exit ;;
+fake rpm 'case "$*" in
+  "-e --test --allmatches cmake") needed_by=cmake-data ;;
+  "-e --test --allmatches cmake-data") needed_by=kdevelop ;;
+  "-q --qf %{NAME}\n "*) echo "$4" | sed "s/-[0-9].*//"; exit ;;
+  "-q --whatrecommends kdevelop "*) [ -n "${RECOMMENDED:-}" ] && echo qtcreator || echo "no package recommends $3"; exit ;;
   *) exit ;;
 esac
-printf "error: Failed dependencies:\n\t%s is needed by (installed) %s-1-1.fc43.x86_64\n" "$3" "$needed_by" >&2
+printf "error: Failed dependencies:\n\t%s is needed by (installed) %s-1-1.fc43.x86_64\n" "$4" "$needed_by" >&2
 exit 1'
 fake dnf "case \"\$*\" in *repoquery*) cat '$TMP_DIR/reasons' ;; *) echo dnf \"\$*\" >> '$TMP_DIR/removed' ;; esac"
 printf 'cmake-data Dependency\nkdevelop Dependency\n' > "$TMP_DIR/reasons"
@@ -720,6 +720,24 @@ fake apt-mark 'echo git-lfs:amd64'
 fake apt-cache "case \"\$*\" in *rdepends*git-lfs) printf 'git-lfs\nReverse Depends:\n  gitg\n' ;; esac"
 [[ "$(earlier=git clean_up apt cmake)" == "apt-get remove -y cmake" ]]
 rm "$FAKE_BIN/apt-mark" "$FAKE_BIN/apt-cache"
+# Nor when the answer is not what needs them. Without --allmatches rpm checks nothing for a name
+# installed for two architectures, and dnf remove takes both.
+# shellcheck disable=SC2016
+fake rpm 'case "$*" in
+  "-e --test --allmatches wine") printf "error: Failed dependencies:\n\twine-core(x86-32) is needed by (installed) lutris-0.5.19-1.fc43.noarch\n" >&2 ;;
+  "-e --test --allmatches steam") exit 0 ;;
+  "-e --test wine"|"-e --test steam") printf "error: \"%s\" specifies multiple packages:\n  %s-1-1.fc43.x86_64\n  %s-1-1.fc43.i686\n" "$3" "$3" "$3" >&2 ;;
+  "-e --test"*) echo "error: cannot open Packages database in /usr/lib/sysimage/rpm" >&2 ;;
+  "-q --qf %{NAME}\n "*) echo "$4" | sed "s/-[0-9].*//"; exit 0 ;;
+  *) exit 0 ;;
+esac
+exit 1'
+: > "$TMP_DIR/reasons"
+[[ -z "$(clean_up dnf wine)" ]]
+grep -Fxq -- "dnf remove -y --setopt=clean_requirements_on_remove=0 steam" <<< "$(clean_up dnf steam)"
+[[ -z "$(clean_up dnf cmake)" ]]
+fake apt-get "[ \"\$1\" != -s ] || exit 100; echo apt-get \"\$*\" >> '$TMP_DIR/removed'"
+[[ -z "$(clean_up apt cmake)" ]]
 # What could not be removed stays in the record, but not the runtime package that stays on purpose.
 fake apt-get "[ \"\$1\" = -s ] || exit 100"
 [[ -z "$(clean_up apt cmake qt6-wayland)" ]]
@@ -749,11 +767,11 @@ fake rpm 'needs() {
   fi
   exit 1
 }
-case "$1 $2 $3" in
-  "-e --test cava") needs cava visualizer-1.0-1.fc43.x86_64 ;;
-  "-e --test psmisc") needs psmisc cava-0.10.4-1.fc43.x86_64 ;;
-  "-e --test qt6-qtdeclarative") [ -z "${KDECONNECT:-}" ] || needs qt6-qtdeclarative kdeconnectd-25.08-1.fc43.x86_64 ;;
-  "-q --qf %{NAME}\\n") echo "$4" | sed "s/-[0-9].*//" ;;
+case "$*" in
+  "-e --test --allmatches cava") needs cava visualizer-1.0-1.fc43.x86_64 ;;
+  "-e --test --allmatches psmisc") needs psmisc cava-0.10.4-1.fc43.x86_64 ;;
+  "-e --test --allmatches qt6-qtdeclarative") [ -z "${KDECONNECT:-}" ] || needs qt6-qtdeclarative kdeconnectd-25.08-1.fc43.x86_64 ;;
+  "-q --qf %{NAME}\\n "*) echo "$4" | sed "s/-[0-9].*//" ;;
 esac'
 uninstall_output="$(LC_ALL='' LANG=de_DE.UTF-8 FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" "$ROOT/install.sh" --dry-run --uninstall --remove-deps)"
 grep -Fxq -- "  + sudo dnf remove -y --setopt=clean_requirements_on_remove=0 brightnessctl" <<< "$uninstall_output"
