@@ -296,7 +296,7 @@ service_output="$(FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" FLOTSAM_INSTALL
 grep -Fxq -- "Start Flotsam with: flotsam" <<< "${service_output#*installation completed}"
 # It starts an enabled one again also from a shell of su or sudo -u, which has no XDG_RUNTIME_DIR.
 # shellcheck disable=SC2016
-fake systemctl '[ -d "$XDG_RUNTIME_DIR" ]'
+fake systemctl '[ -d "$XDG_RUNTIME_DIR" ] || exit 1; [ "$2" != show-environment ] || echo WAYLAND_DISPLAY=wayland-1'
 mkdir "$TMP_DIR/run"
 service_output="$(env -u XDG_RUNTIME_DIR FLOTSAM_INSTALLER_RUNTIME_DIR="$TMP_DIR/run" FLOTSAM_INSTALLER_OS_RELEASE="$TMP_DIR/fedora" \
   FLOTSAM_INSTALLER_QT_VERSION="6.8.0" "$ROOT/install.sh" --dry-run --yes --skip-deps --skip-quickshell 2>&1)"
@@ -493,6 +493,17 @@ systemctl_answers
 switch_output="$(XDG_CURRENT_DESKTOP=sway WAYLAND_DISPLAY=wayland-1 MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 switch)"
 refute "exec flotsam" "$switch_output"
 systemctl_answers "is-active flotsam.service=3"
+# Over SSH or from a TTY systemd has no display: the service is only enabled. Started, the launcher
+# would fail until the start limit, which would still hold at the next login.
+: > "$TMP_DIR/calls"
+# shellcheck disable=SC2016
+service_output="$(env -u WAYLAND_DISPLAY bash -c 'source "$1"; configure_service; print_start_hint' _ "$ROOT/install.sh" 2>&1)"
+grep -Fxq -- "systemctl --user enable flotsam.service" "$TMP_DIR/calls"
+grep -Fq -- "Flotsam starts the next time you log in" <<< "$service_output"
+: > "$TMP_DIR/calls"
+# shellcheck disable=SC2016
+MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-1 bash -c 'source "$1"; configure_service' _ "$ROOT/install.sh" > /dev/null
+grep -Fxq -- "systemctl --user enable --now flotsam.service" "$TMP_DIR/calls"
 # On GNOME nobody is told to start it by hand.
 old_install
 switch_output="$(XDG_CURRENT_DESKTOP=ubuntu:GNOME MANAGER_ENVIRONMENT=WAYLAND_DISPLAY=wayland-0 switch)"

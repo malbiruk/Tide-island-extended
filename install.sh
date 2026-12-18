@@ -1236,6 +1236,10 @@ print_old_name_hints() {
   [[ -z "$lines" ]] || printf 'Lines that still say tide-island:\n%s\n' "$lines"
 }
 
+manager_has_display() {
+  systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' >/dev/null
+}
+
 # Started, or START_NOTE says why not: without a display in systemd the launcher fails, and desktops
 # that have their own panel skip the service.
 start_service() {
@@ -1243,7 +1247,7 @@ start_service() {
   run systemctl --user reset-failed flotsam.service 2>/dev/null || true
   run systemctl --user "$@" flotsam.service
   local display=0
-  ! systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' >/dev/null || display=1
+  ! manager_has_display || display=1
   # Without a display it may not have failed yet.
   if ((DRY_RUN)) || { ((display)) && systemctl --user is-active --quiet flotsam.service; }; then
     FLOTSAM_STARTED=1
@@ -1304,8 +1308,14 @@ configure_service() {
     fi
     return
   fi
-  log "Enabling and starting the Flotsam user service"
-  start_service enable --now
+  # Over SSH or from a TTY the launcher would fail until the start limit, which holds at the next login.
+  if manager_has_display; then
+    log "Enabling and starting the Flotsam user service"
+    start_service enable --now
+  else
+    log "Enabling the Flotsam user service"
+    start_service enable
+  fi
   SERVICE_WAS_ACTIVE=0
 }
 
