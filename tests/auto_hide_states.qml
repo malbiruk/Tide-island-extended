@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import IslandBackend
 import "auto_hide_states.js" as Registry
 
@@ -69,6 +70,11 @@ ShellRoot {
     // Whether the cover area reaches `width` px left of the clock.
     function coversLeft(width) {
         return Math.abs(leftOfClock() - width) < 0.5;
+    }
+
+    // A player playing `title`, as the island's player state holds it.
+    function playing(title) {
+        return { trackTitle: title, playbackState: MprisPlaybackState.Playing };
     }
 
     // After another lyric line of the same track: the cover area as wide as the widest line drawn
@@ -197,10 +203,25 @@ ShellRoot {
         "music-title": [
             [300, () => {
                 check(coversLeft(0), "no music: the cover area starts at the clock");
-                watch().container.restingMusicVisible = true;
+                media().activePlayer = playing("A somewhat longer first track");
             }],
             [50, () => {
-                check(coversLeft(resting().widestLeftSectionWidth), "music, no title yet: the cover area at its widest");
+                check(coversLeft(resting().leftSectionWidth), "a player plays: the cover area as wide as the drawn title");
+                test.areaLeft = leftOfClock();
+                media().activePlayer = null;
+                check(coversLeft(resting().leftSectionWidth), "a player quits: at once the cover area as wide as the cover and bars drawn");
+                check(leftOfClock() < resting().widestLeftSectionWidth - 0.5, "a player quits: the cover area not at its widest");
+            }],
+            [50, () => {
+                check(resting().musicVisible && resting().musicText === "", "a player that quit: its cover and bars stay a moment, without a title");
+                check(coversLeft(resting().leftSectionWidth), "a player that quit: the cover area as wide as the cover and bars drawn");
+                check(leftOfClock() < test.areaLeft - 0.5, "a player that quit: the cover area narrower than with its title");
+            }],
+            // The music section goes 2 s after its player quit.
+            [2500, () => {
+                check(coversLeft(0), "the music section gone after the player quit: the cover area starts at the clock");
+                // From here the music section is shown by hand, for players that do not play.
+                watch().container.restingMusicVisible = true;
                 media().activePlayer = { trackTitle: "A somewhat longer first track" };
             }],
             [50, () => {
@@ -236,6 +257,7 @@ ShellRoot {
             [50, () => {
                 check(coversLeft(0), "music gone: the cover area starts at the clock again");
                 watch().container.restingMusicVisible = true;
+                check(leftOfClock() > resting().leftSectionWidth - 0.5, "music back: at once the cover area at least as wide as the drawn line");
             }],
             [50, () => {
                 check(coversLeft(resting().leftSectionWidth), "music back: the cover area as wide as the drawn line");
@@ -247,12 +269,30 @@ ShellRoot {
                 resting().musicText = "";
             }],
             [50, () => {
-                check(coversLeft(resting().widestLeftSectionWidth), "no line: the cover area at its widest");
+                check(coversLeft(resting().leftSectionWidth), "no line, nothing playing: the cover area as wide as the cover and bars drawn");
+                media().activePlayer = playing("Song");
+            }],
+            [50, () => {
+                check(coversLeft(resting().widestLeftSectionWidth), "no line yet, a player plays: the cover area at its widest");
                 resting().musicText = "Song";
             }],
             [50, () => {
                 check(coversLeft(resting().leftSectionWidth), "a short line after none: the cover area as wide as the drawn line");
                 check(leftOfClock() < test.areaLeft - 0.5, "a short line after none: the cover area narrower than for the longer line before");
+                resting().musicText = "An even longer lyric line than that one";
+            }],
+            [50, () => {
+                test.areaLeft = leftOfClock();
+                // The next track while the last line of this one is still drawn.
+                media().activePlayer = playing("Hi");
+            }],
+            [50, () => {
+                check(coversLeft(test.areaLeft), "the next track, the line before still drawn: the cover area as wide as that line");
+                resting().musicText = "Hi";
+            }],
+            [50, () => {
+                check(coversLeft(resting().leftSectionWidth), "the next track's title: the cover area as wide as it, not as the last line of the track before");
+                check(leftOfClock() < test.areaLeft - 0.5, "the next track's title: the cover area narrower than for the last line before");
             }],
         ]),
         "no-source": [

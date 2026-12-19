@@ -989,19 +989,20 @@ PanelWindow {
 
     // The music section as wide as it was drawn at its widest during this track: lyric lines
     // differ in length, and an area that followed each line would hide and show the island
-    // with them. Starts over with the next track and when the music section goes away.
+    // with them. Starts over with the next track, and when the title goes away or the music
+    // section does; the area is never less than what is drawn.
     property real coverMusicWidth: 0
     property string coverMusicTrack: ""
+    readonly property bool musicTitleShown: restingLayer.musicVisible && restingLayer.musicText !== ""
 
     function noteCoverMusicWidth() {
-        if (!islandContainer.restingMusicVisible || restingLayer.musicText === "") {
+        if (!musicTitleShown) {
             coverMusicWidth = 0;
             coverMusicTrack = "";
             return;
         }
         const track = mediaController.currentTrack;
-        coverMusicWidth = track === coverMusicTrack
-            ? Math.max(coverMusicWidth, restingLayer.leftSectionWidth) : restingLayer.leftSectionWidth;
+        coverMusicWidth = track === coverMusicTrack ? Math.max(coverMusicWidth, restingLayer.leftSectionWidth) : 0;
         coverMusicTrack = track;
     }
 
@@ -1023,14 +1024,16 @@ PanelWindow {
 
     // The resting capsule as it is drawn, and the bubbles beside it, in the output's logical
     // pixels: from the screen, since the window has its size only once Quickshell made it. The
-    // music section is as wide as its widest drawn line of this track; at its widest until the
-    // title is laid out. Another bar's reserved space moves this window, but not the area.
+    // music section is as wide as its widest drawn line of this track; at its widest while a
+    // player plays and the section or its title is not laid out yet. Another bar's reserved space
+    // moves this window, but not the area.
     readonly property rect coverArea: {
         const anchor = (root.screen ? root.screen.width : root.width) * userConfig.islandPositionX / 100;
-        // musicPlaying for the first answer, given before restingMusicVisible is set.
-        const musicLaidOut = islandContainer.restingMusicVisible && restingLayer.musicText !== "";
-        const music = musicLaidOut ? Math.max(restingLayer.leftSectionWidth, root.coverMusicWidth)
-            : (islandContainer.restingMusicVisible || islandContainer.musicPlaying ? restingLayer.widestLeftSectionWidth : 0);
+        // musicPlaying for the first answer, given before restingMusicVisible is set. A player
+        // that quit leaves the cover and bars for a moment, without a title: only those are drawn.
+        const music = root.musicTitleShown ? Math.max(restingLayer.leftSectionWidth, root.coverMusicWidth)
+            : (restingLayer.musicVisible && !islandContainer.musicPlaying ? restingLayer.leftSectionWidth
+                : (islandContainer.restingMusicVisible || islandContainer.musicPlaying ? restingLayer.widestLeftSectionWidth : 0));
         const left = music
             + (FileShelf.count > 0 ? fileShelfBubble.bubbleSize + 8 : 0);
         const privacyBubbles = (userConfig.privacyCameraBubbleEnabled && root.cameraActive ? 1 : 0)
