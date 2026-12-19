@@ -1606,12 +1606,16 @@ PanelWindow {
         // mainCapsule still changes its size towards the form islandState asks for.
         readonly property bool capsuleMorphing: Math.abs(mainCapsule.height - mainCapsule.targetHeight) >= 0.5
             || Math.abs(mainCapsule.displayedWidth - mainCapsule.baseTargetWidth) >= 0.5
-        // Anything but the resting island, and the capsule shrinking back from it to rest.
+        // The island still slides towards shown or hidden.
+        readonly property bool autoHideSliding: root.autoHideProgress !== (root.autoHideTargetVisible ? 1 : 0)
+        // Anything but the resting island, until the capsule has shrunk to rest and the island
+        // has stopped sliding.
         property bool drawnBeyondRest: false
         function noteDrawnBeyondRest() {
-            drawnBeyondRest = islandState !== "normal" || drawnBeyondRest && capsuleMorphing;
+            drawnBeyondRest = islandState !== "normal" || drawnBeyondRest && (capsuleMorphing || autoHideSliding);
         }
         onCapsuleMorphingChanged: noteDrawnBeyondRest()
+        onAutoHideSlidingChanged: noteDrawnBeyondRest()
 
         function startTransientSlideOut() {
             transientSlideOut = true;

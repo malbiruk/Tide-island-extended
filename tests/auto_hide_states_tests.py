@@ -28,12 +28,18 @@ CASES = [
     ("no-source", {}, {}),
     ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True, "islandBatteryMode": "never"}, {"COVER_SOURCE": "1"}),
     ("always-default", {"islandAutoHideEnabled": True}, {"COVER_SOURCE": "1"}),
+    # The battery section alone holds the island, until a fullscreen window comes.
+    ("always-battery", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True, "islandBatteryMode": "always"}, {"COVER_SOURCE": "1"}),
+    # The mode changes from When covered to Always while a fullscreen window is reported.
+    ("mode-change-fullscreen", {"islandAutoHideKeepActivities": True, "islandBatteryMode": "never"}, {"COVER_SOURCE": "1"}),
+    # A guard: without a source CoverWatch never reads fullscreen (update() returns first), so Stay holds.
     ("always-no-source", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True, "islandBatteryMode": "never"}, {}),
     ("always-disabled", {"islandAutoHideEnabled": True}, {"COVER_SOURCE": "1"}),
     ("never", {"islandAutoHideEnabled": False}, {"COVER_SOURCE": "1"}),
     # The island's layer: popups collapse in Never and slide away in Always.
     ("layers", {"islandAutoHideEnabled": False}, {}),
     ("layers-slide", {"islandAutoHideEnabled": True}, {}),
+    ("layers-reveal", {"islandAutoHideEnabled": True}, {}),
 ]
 
 

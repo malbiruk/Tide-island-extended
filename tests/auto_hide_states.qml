@@ -25,6 +25,9 @@ ShellRoot {
     // layerChanges and the capsule's width at an earlier step.
     property int changesBefore: 0
     property real widthBefore: 0
+    // A reveal armed to come during the next slide-out, and whether it did.
+    property bool revealArmed: false
+    property bool revealedDuringSlideOut: false
 
     function watch() {
         return Registry.watches[0];
@@ -42,6 +45,22 @@ ShellRoot {
             return;
         }
         checks++;
+    }
+
+    // The whole file, then the island reads it again: a key left out takes its value here or its default.
+    function writeConfig(values) {
+        config.setText(JSON.stringify(Object.assign(
+            { islandAutoHideDelayMs: 300, islandAutoHideKeepActivities: true, islandBatteryMode: "never" }, values)));
+        UserConfig.reload();
+    }
+
+    // As IPC show comes while a notification slides away: once, at its first frame.
+    function revealDuringSlideOut() {
+        if (!revealArmed || !watch().container.transientSlideOut || island.autoHideProgress >= 1)
+            return;
+        revealArmed = false;
+        revealedDuringSlideOut = true;
+        island.showIslandWindow();
     }
 
     function cover(covered) {
@@ -264,12 +283,18 @@ ShellRoot {
             [400, () => { check(!shown(), "fullscreen: hides again after the edge"); notify(500); }],
             [150, () => check(shown(), "fullscreen: a notification shows")],
             [900, () => { check(!shown(), "fullscreen: the notification slides away"); watch().fullscreenWindow = false; cover(false); }],
-            [50, () => { check(shown(), "nothing over the island: music shows it"); watch().fullscreenWindow = true; }],
+            [50, () => { check(shown(), "nothing over the island: shown"); watch().fullscreenWindow = true; }],
             [50, () => { check(!shown(), "a fullscreen window alone over the island: hides at once, music or not"); watch().fullscreenWindow = false; }],
             [50, () => check(shown(), "the fullscreen window gone, nothing over the island: shown again")],
         ],
         "smart-stay-battery": [
-            [300, () => { check(shown(), "uncovered: shown"); batteryState().batteryCapacity = 0; cover(true); }],
+            [300, () => {
+                check(shown(), "uncovered: shown");
+                // The backend's own battery signal would set the capacity again.
+                Array.from(batteryState().resources).find(o => o.target === SysBackend).enabled = false;
+                batteryState().batteryCapacity = 0;
+                cover(true);
+            }],
             [100, () => { check(!shown(), "covered, no battery: hides at once"); batteryState().batteryCapacity = 80; }],
             [50, () => { check(shown(), "covered: the battery alone keeps the island with Stay on"); watch().fullscreenWindow = true; }],
             [50, () => { check(!shown(), "a fullscreen window: hides at once, battery or not"); watch().fullscreenWindow = false; }],
@@ -413,8 +438,7 @@ ShellRoot {
             [500, () => { check(!shown(), "always: hides after the music"); island.hideIslandWindow(); }],
             [50, () => {
                 check(!shown(), "always: hidden by IPC");
-                config.setText('{"islandAutoHideEnabled":false}');
-                UserConfig.reload();
+                writeConfig({ islandAutoHideEnabled: false });
             }],
             [50, () => check(shown(), "a change of the mode forgets the hide by IPC")],
         ],
@@ -427,6 +451,28 @@ ShellRoot {
             [100, () => { check(!shown(), "Stay off by default: music does not show the island"); touchEdge(); }],
             [50, () => check(shown(), "the screen edge shows the island")],
             [400, () => check(!shown(), "Stay off by default: hides after the delay, music or not")],
+        ],
+        "always-battery": [
+            [300, () => {
+                Array.from(batteryState().resources).find(o => o.target === SysBackend).enabled = false;
+                batteryState().batteryCapacity = 0;
+            }],
+            [100, () => { check(!shown(), "always, no battery: hidden"); batteryState().batteryCapacity = 80; }],
+            [100, () => { check(shown(), "always: the battery alone keeps the island with Stay on"); watch().fullscreenWindow = true; }],
+            [450, () => { check(!shown(), "a fullscreen window: hidden, battery or not"); watch().fullscreenWindow = false; }],
+            [100, () => check(shown(), "the fullscreen window gone: the battery keeps the island")],
+        ],
+        "mode-change-fullscreen": [
+            [300, () => { check(shown(), "uncovered: shown"); watch().fullscreenWindow = true; }],
+            [50, () => {
+                check(!shown(), "When covered, a fullscreen window: hidden");
+                watch().container.restingMusicVisible = true;
+                writeConfig({ islandAutoHideEnabled: true });
+            }],
+            [50, () => check(!shown(), "changed to Always: a fullscreen window still hides the island, music or not")],
+            [450, () => { check(!shown(), "Always: hidden after the delay too"); watch().fullscreenWindow = false; }],
+            [50, () => { check(shown(), "the fullscreen window gone: music keeps the island"); watch().fullscreenWindow = true; }],
+            [450, () => check(!shown(), "a fullscreen window again: hidden")],
         ],
         // Without a compositor that reports fullscreen windows, Stay holds.
         "always-no-source": [
@@ -482,24 +528,40 @@ ShellRoot {
                 check(layerChanges === test.changesBefore, "the capsule changing its size at rest: no layer change");
                 notify(0);
             }],
-            [300, () => { test.changesBefore = layerChanges; island.removeNotification(7); }],
-            [50, () => {
-                check(!capsuleAtTargetSize(), "the notification closed: the capsule still shrinks");
-                volume();
+            [300, () => {
+                test.changesBefore = layerChanges;
+                island.removeNotification(7);
+                // The capsule starts to shrink on the next tick.
+                Qt.callLater(() => {
+                    check(!capsuleAtTargetSize(), "the notification closed: the capsule still shrinks");
+                    volume();
+                });
             }],
             [100, () => {
                 check(layer() === WlrLayer.Overlay && layerChanges === test.changesBefore, "the volume display during that: never Top");
                 // As its timeout does.
                 watch().container.smartRestoreState();
+                Qt.callLater(() => {
+                    check(!capsuleAtTargetSize(), "the volume display closed: the capsule still shrinks");
+                    notify(500);
+                });
             }],
-            [50, () => { check(!capsuleAtTargetSize(), "the volume display closed: the capsule still shrinks"); notify(500); }],
             [100, () => check(layer() === WlrLayer.Overlay && layerChanges === test.changesBefore, "a notification during that: never Top")],
             [1300, () => {
                 check(layer() === WlrLayer.Top, "the notification gone: Top");
-                config.setText(JSON.stringify({ islandAutoHideEnabled: false, islandAutoHideDelayMs: 300, islandAboveFullscreen: true }));
-                UserConfig.reload();
+                writeConfig({ islandAutoHideEnabled: false, islandAboveFullscreen: true, islandAutoHideKeepActivities: false, islandBatteryMode: "low" });
             }],
             [50, () => check(layer() === WlrLayer.Overlay, "Show over Fullscreen: the resting island on Overlay")],
+        ],
+        // Revealed during the slide-out of a notification: Overlay until the island is back, then Top.
+        "layers-reveal": [
+            [300, () => { check(!shown() && layer() === WlrLayer.Top, "always: hidden at start, on Top"); test.revealArmed = true; notify(500); }],
+            [1500, () => {
+                check(test.revealedDuringSlideOut, "revealed while the notification slid away");
+                check(shown() && island.autoHideProgress === 1, "revealed: slid back in");
+                check(layer() === WlrLayer.Top && topProgress === 1, "revealed: Top once slid in, at progress " + topProgress);
+                check(capsuleAtTargetSize(), "revealed: the capsule at its resting size");
+            }],
         ],
         "layers-slide": [
             [300, () => { check(!shown() && layer() === WlrLayer.Top, "always: hidden at start, on Top"); notify(500); }],
@@ -526,7 +588,10 @@ ShellRoot {
             test.zoneAtStart = exclusiveZone;
             test.progressAtStart = autoHideProgress;
         }
-        onAutoHideProgressChanged: test.progressChanges++
+        onAutoHideProgressChanged: {
+            test.progressChanges++;
+            test.revealDuringSlideOut();
+        }
     }
 
     Connections {
