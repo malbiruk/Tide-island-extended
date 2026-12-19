@@ -647,7 +647,7 @@ void UserConfigBackend::loadConfig()
                 (batteryMode == QLatin1String("always") || batteryMode == QLatin1String("never")) ? batteryMode : QStringLiteral("low"),
                 &UserConfigBackend::islandBatteryModeChanged);
     updateField(this, m_islandBatteryThreshold, jsonBoundedInt(configObject, QLatin1String("islandBatteryThreshold"), 40, 5, 100), &UserConfigBackend::islandBatteryThresholdChanged);
-    updateField(this, m_islandAutoHideKeepActivities, jsonBool(configObject, QLatin1String("islandAutoHideKeepActivities"), true), &UserConfigBackend::islandAutoHideKeepActivitiesChanged);
+    updateField(this, m_islandAutoHideKeepActivities, jsonBool(configObject, QLatin1String("islandAutoHideKeepActivities"), false), &UserConfigBackend::islandAutoHideKeepActivitiesChanged);
     updateField(this, m_islandAboveFullscreen, jsonBool(configObject, QLatin1String("islandAboveFullscreen"), false), &UserConfigBackend::islandAboveFullscreenChanged);
     updateField(this, m_islandOutputs, jsonStringList(configObject, QLatin1String("islandOutputs")), &UserConfigBackend::islandOutputsChanged);
     updateField(this, m_islandEdge,

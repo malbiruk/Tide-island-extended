@@ -4,10 +4,14 @@
 
 - **When covered** (default): it slides away while a window lies over the spot where it sits, and comes back when the spot is free. Only driftwm tells flotsam where its windows are.
   On other compositors the island stays visible and keeps its space free.
-- **Always**: it hides until the pointer moves to the screen edge where it sits. It stays while it shows music or the battery, unless that is turned off.
+- **Always**: it hides until the pointer moves to the screen edge where it sits.
 - **Never**: it stays visible and keeps its space free.
 
 A hidden island comes out when the pointer moves to the screen edge where it sits, for notifications, for volume and brightness, and when a panel opens.
+
+With Stay for Music and Battery on, the island stays while it shows music or the battery, also when a window covers it. On driftwm it still hides over a fullscreen window. It is off by default.
+
+Notifications, volume and brightness, and open panels show above fullscreen windows. With Show over Fullscreen on, the resting island does too.
 
 ## Colors
 

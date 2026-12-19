@@ -216,7 +216,7 @@ private:
     QString m_dynamicIslandMiddleAction = QStringLiteral("toggleClipboard");
     QString m_islandBatteryMode = QStringLiteral("low");
     int m_islandBatteryThreshold = 40;
-    bool m_islandAutoHideKeepActivities = true;
+    bool m_islandAutoHideKeepActivities = false;
     bool m_islandAboveFullscreen = false;
     QStringList m_islandOutputs;
     int m_notificationTimeout = 8;

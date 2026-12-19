@@ -213,6 +213,36 @@ private slots:
         QVERIFY(!covered(both, kIsland, QStringLiteral("DP-1")));
     }
 
+    void fullscreenFollowsTheWindowOnItsOutput()
+    {
+        const QJsonArray both{output("DP-1"), output("DP-2")};
+        const auto fullscreenOn = [&both](const QString &name) {
+            return stateLine(with(state({}, both), "fullscreen",
+                                  QJsonArray{QJsonObject{{"id", 5}, {"output", name}, {"app_id", "mpv"}, {"title", "film"}}}));
+        };
+        FakeDriftwm driftwm(socketPath(), {kAck + fullscreenOn("DP-1")});
+        CoverWatch coverWatch;
+        watch(coverWatch);
+        QVERIFY(coverWatch.fullscreen());
+        driftwm.send(fullscreenOn("DP-2"));
+        QTRY_VERIFY_WITH_TIMEOUT(!coverWatch.fullscreen(), 500);
+        driftwm.send(fullscreenOn("DP-1"));
+        QTRY_VERIFY_WITH_TIMEOUT(coverWatch.fullscreen(), 500);
+        driftwm.send(stateLine(state({}, both)));
+        QTRY_VERIFY_WITH_TIMEOUT(!coverWatch.fullscreen(), 500);
+        driftwm.send(fullscreenOn("DP-1"));
+        QTRY_VERIFY_WITH_TIMEOUT(coverWatch.fullscreen(), 500);
+
+        coverWatch.setActive(false);
+        QVERIFY(!coverWatch.fullscreen());
+        // Connects again, to the fullscreen window on DP-1.
+        coverWatch.setActive(true);
+        QVERIFY(coverWatch.fullscreen());
+        driftwm.closeConnections();
+        QTRY_VERIFY_WITH_TIMEOUT(!coverWatch.fullscreen(), 1000);
+        QVERIFY(coverWatch.available());
+    }
+
     void bottomEdge()
     {
         const QRectF bottom(890, 1080 - 4 - 38, 140, 38);
@@ -362,6 +392,12 @@ private slots:
         clock.start();
         QVERIFY(!DriftwmCoverSource::start());
         QVERIFY(clock.elapsed() >= atLeastMs && clock.elapsed() < 1000);
+
+        QTest::ignoreMessage(QtWarningMsg, kNoAnswer);
+        CoverWatch coverWatch;
+        watch(coverWatch);
+        QVERIFY(!coverWatch.available());
+        QVERIFY(!coverWatch.fullscreen());
     }
 
     void noSocketOrAStaleOne()
@@ -389,6 +425,7 @@ private slots:
         watch(coverWatch);
         QVERIFY(!coverWatch.available());
         QVERIFY(!coverWatch.covered());
+        QVERIFY(!coverWatch.fullscreen());
     }
 
     void aClosedConnectionUncovers()

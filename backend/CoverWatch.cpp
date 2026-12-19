@@ -89,6 +89,11 @@ bool CoverWatch::covered() const
     return m_covered;
 }
 
+bool CoverWatch::fullscreen() const
+{
+    return m_fullscreen;
+}
+
 // QML sets the properties in any order; the first answer waits for all of them.
 void CoverWatch::classBegin()
 {
@@ -125,6 +130,7 @@ void CoverWatch::detach()
         s_source = nullptr;
     }
     commit(false);
+    setFullscreen(false);
     if (wasAvailable)
         emit availableChanged();
 }
@@ -133,6 +139,7 @@ void CoverWatch::update()
 {
     if (!available() || !m_complete)
         return;
+    setFullscreen(s_source->fullscreen(m_output));
     const std::optional<bool> answer = s_source->covered(m_output, m_area);
     if (!answer && !m_answered)
         return;
@@ -154,4 +161,12 @@ void CoverWatch::commit(bool covered)
         return;
     m_covered = covered;
     emit coveredChanged();
+}
+
+void CoverWatch::setFullscreen(bool fullscreen)
+{
+    if (m_fullscreen == fullscreen)
+        return;
+    m_fullscreen = fullscreen;
+    emit fullscreenChanged();
 }

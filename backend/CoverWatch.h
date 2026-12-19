@@ -16,6 +16,8 @@ class CoverSource : public QObject {
 public:
     // nullopt while the compositor doesn't know output.
     virtual std::optional<bool> covered(const QString &output, const QRectF &area) const = 0;
+    // Whether a window is fullscreen on output; false for an output it doesn't know.
+    virtual bool fullscreen(const QString &output) const = 0;
 
 signals:
     void changed();
@@ -33,6 +35,7 @@ class CoverWatch : public QObject, public QQmlParserStatus {
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged FINAL)
     Q_PROPERTY(bool covered READ covered NOTIFY coveredChanged FINAL)
+    Q_PROPERTY(bool fullscreen READ fullscreen NOTIFY fullscreenChanged FINAL)
 
 public:
     explicit CoverWatch(QObject *parent = nullptr);
@@ -46,6 +49,7 @@ public:
     void setActive(bool active);
     bool available() const;
     bool covered() const;
+    bool fullscreen() const;
 
     void classBegin() override;
     void componentComplete() override;
@@ -56,12 +60,14 @@ signals:
     void activeChanged();
     void availableChanged();
     void coveredChanged();
+    void fullscreenChanged();
 
 private:
     void attach();
     void detach();
     void update();
     void commit(bool covered);
+    void setFullscreen(bool fullscreen);
 
     QString m_output;
     QRectF m_area;
@@ -70,5 +76,6 @@ private:
     bool m_attached = false;
     bool m_answered = false;
     bool m_covered = false;
+    bool m_fullscreen = false;
     QTimer m_settle;
 };

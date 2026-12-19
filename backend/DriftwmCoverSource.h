@@ -32,6 +32,7 @@ public:
     // nullptr when driftwm doesn't answer within 150 ms.
     static DriftwmCoverSource *start();
     std::optional<bool> covered(const QString &output, const QRectF &area) const override;
+    bool fullscreen(const QString &output) const override;
 
 private:
     DriftwmCoverSource(QLocalSocket *socket, const Screens &screens);

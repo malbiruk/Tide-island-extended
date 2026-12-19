@@ -15,7 +15,10 @@ import sys
 import tempfile
 
 CASES = [
-    ("smart", {"islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
+    ("smart", {}, {"COVER_SOURCE": "1"}),
+    ("smart-stay", {"islandAutoHideKeepActivities": True, "islandBatteryMode": "never"}, {"COVER_SOURCE": "1"}),
+    # The battery section alone holds the island: always shown, with a capacity the harness sets.
+    ("smart-stay-battery", {"islandAutoHideKeepActivities": True, "islandBatteryMode": "always"}, {"COVER_SOURCE": "1"}),
     # A window in the middle of the top edge, the corners free.
     ("covered-at-start", {}, {"COVER_SOURCE": "1", "COVER_RECT": "-200,0,400,200"}),
     # Music playing as the island is made, as on a screen plugged in: a window over the music section only.
@@ -23,9 +26,14 @@ CASES = [
     # The cover area keeps the widest music line the capsule drew in a track.
     ("music-title", {}, {}),
     ("no-source", {}, {}),
-    ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True}, {"COVER_SOURCE": "1"}),
+    ("always", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True, "islandBatteryMode": "never"}, {"COVER_SOURCE": "1"}),
+    ("always-default", {"islandAutoHideEnabled": True}, {"COVER_SOURCE": "1"}),
+    ("always-no-source", {"islandAutoHideEnabled": True, "islandAutoHideKeepActivities": True, "islandBatteryMode": "never"}, {}),
     ("always-disabled", {"islandAutoHideEnabled": True}, {"COVER_SOURCE": "1"}),
     ("never", {"islandAutoHideEnabled": False}, {"COVER_SOURCE": "1"}),
+    # The island's layer: popups collapse in Never and slide away in Always.
+    ("layers", {"islandAutoHideEnabled": False}, {}),
+    ("layers-slide", {"islandAutoHideEnabled": True}, {}),
 ]
 
 

@@ -23,6 +23,7 @@ expect the prefix `/usr`. The build uses no network.
 
 1. Add `backend/<Name>CoverSource.{h,cpp}` with a subclass of `CoverSource` from `backend/CoverWatch.h`. `DriftwmCoverSource` is the example.
    - `covered(output, area)` answers for a rectangle in the output's logical pixels. It returns `std::nullopt` for an output the compositor hasn't reported yet.
+   - `fullscreen(output)` tells whether a window is fullscreen on the output. It returns `false` for an output the compositor doesn't report.
    - Emit `changed()` whenever the answer may differ. The delays before hiding and showing are added for every compositor.
    - `start()` runs once at startup and holds it up, so it returns `nullptr` quickly when the compositor isn't there. driftwm's waits 150 ms at most.
    - Read the socket's path from an environment variable, as `DRIFTWM_SOCKET` does, so tests never talk to the session they run in.

@@ -669,6 +669,25 @@ private slots:
         QVERIFY(writeConfig(R"({"islandAutoHideEnabled": )" + value + '}'));
         QCOMPARE(UserConfigBackend().islandAutoHideMode(), mode);
     }
+
+    void stayForMusicAndBatteryWhileTheIslandHides_data()
+    {
+        QTest::addColumn<QByteArray>("value");
+        QTest::addColumn<bool>("enabled");
+        QTest::newRow("When covered") << QByteArray(R"("smart")") << true;
+        QTest::newRow("Always") << QByteArray("true") << true;
+        QTest::newRow("Never") << QByteArray("false") << false;
+    }
+
+    void stayForMusicAndBatteryWhileTheIslandHides()
+    {
+        QFETCH(QByteArray, value);
+        QFETCH(bool, enabled);
+        QVERIFY(writeConfig(R"({"islandAutoHideEnabled": )" + value + '}'));
+        App app;
+        QVERIFY2(app.error.isEmpty(), qPrintable(app.error));
+        QCOMPARE(app.row(QStringLiteral("islandAutoHideKeepActivities"))->isEnabled(), enabled);
+    }
 };
 
 QTEST_MAIN(SettingsPagesTests)

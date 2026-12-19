@@ -336,16 +336,11 @@ PanelWindow {
     }
 
     exclusiveZone: Math.ceil(root.baseExclusiveZone * root.exclusiveZoneProgress)
-    // Many compositors draw only overlay-layer surfaces over a fullscreen window;
-    // islandAboveFullscreen keeps the whole island there.
+    // Many compositors draw only overlay-layer surfaces over a fullscreen window. All but the resting
+    // island goes there; islandAboveFullscreen puts the resting island there too.
     WlrLayershell.layer: root.userConfig.islandAboveFullscreen
-        || islandContainer.fileShelfLayerVisible
-        || islandContainer.clipboardLayerVisible
-        || islandContainer.weatherLayerVisible
-        || islandContainer.calendarLayerVisible
-        || islandContainer.privacyHudLayerVisible
-        || islandContainer.glanceLayerVisible
-        || islandContainer.notificationCenterLayerVisible
+        || islandContainer.drawnBeyondRest
+        || root.anyConnectivityDetailMounted
         ? WlrLayer.Overlay
         : WlrLayer.Top
     WlrLayershell.keyboardFocus: {
@@ -402,13 +397,15 @@ PanelWindow {
     readonly property string autoHideMode: userConfig.islandAutoHideMode
     onAutoHideModeChanged: autoHideForcedHidden = false
     // "When covered" with a compositor that tells: auto-hide only while a window covers the island.
-    readonly property bool smartAutoHide: coverWatch.active && coverWatch.available
+    readonly property bool smartAutoHide: autoHideMode === "smart" && coverWatch.active && coverWatch.available
     readonly property bool autoHideEnabled: autoHideRuntimeEnabled
         && (autoHideMode === "always" || smartAutoHide && coverWatch.covered)
     readonly property bool autoHideRestingState: islandContainer.islandState === "normal"
-    // With islandAutoHideKeepActivities, the music or battery section keeps the island revealed.
-    readonly property bool activitiesKeepIsland: autoHideMode === "always"
+    // With islandAutoHideKeepActivities, the music or battery section keeps the island revealed,
+    // except over a fullscreen window.
+    readonly property bool activitiesKeepIsland: autoHideMode !== "never"
         && userConfig.islandAutoHideKeepActivities
+        && !coverWatch.fullscreen
         && (islandContainer.restingMusicVisible || islandContainer.restingBatteryVisible)
     readonly property bool restingActivityPinned: activitiesKeepIsland && islandContainer.islandState === "normal"
     // A connectivity popup keeps the island up while open, not while it fades out after closing.
@@ -1051,7 +1048,9 @@ PanelWindow {
         id: coverWatch
         output: root.screenOutputName
         area: root.coverArea
-        active: root.autoHideMode === "smart" && root.autoHideRuntimeEnabled
+        active: root.autoHideRuntimeEnabled
+            && (root.autoHideMode === "smart"
+                || root.autoHideMode === "always" && root.userConfig.islandAutoHideKeepActivities)
     }
 
     function focusExpandedPlayer() {
@@ -1604,6 +1603,16 @@ PanelWindow {
         property bool transientSlideOut: false
         readonly property string openState: transientSlideOut ? "normal" : islandState
 
+        // mainCapsule still changes its size towards the form islandState asks for.
+        readonly property bool capsuleMorphing: Math.abs(mainCapsule.height - mainCapsule.targetHeight) >= 0.5
+            || Math.abs(mainCapsule.displayedWidth - mainCapsule.baseTargetWidth) >= 0.5
+        // Anything but the resting island, and the capsule shrinking back from it to rest.
+        property bool drawnBeyondRest: false
+        function noteDrawnBeyondRest() {
+            drawnBeyondRest = islandState !== "normal" || drawnBeyondRest && capsuleMorphing;
+        }
+        onCapsuleMorphingChanged: noteDrawnBeyondRest()
+
         function startTransientSlideOut() {
             transientSlideOut = true;
             stopAutoHideTimer();
@@ -1622,6 +1631,7 @@ PanelWindow {
         // changes first, so the content sliding away never counts as open again.
         function enterState(nextState) {
             islandState = nextState;
+            noteDrawnBeyondRest();
             stopTransientSlideOut();
         }
 
@@ -1968,6 +1978,7 @@ PanelWindow {
 
         function restoreRestingCapsule() {
             islandState = "normal";
+            noteDrawnBeyondRest();
             clearTransientCapsule();
             stopAutoHideTimer();
         }

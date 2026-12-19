@@ -222,17 +222,17 @@ private slots:
 
         UserConfigBackend runtime;
         QCOMPARE(runtime.islandBatteryMode(), QStringLiteral("low"));
-        QCOMPARE(runtime.islandAutoHideKeepActivities(), true);
+        QCOMPARE(runtime.islandAutoHideKeepActivities(), false);
         QCOMPARE(runtime.idleInhibitCommand(), QStringList());
         QCOMPARE(runtime.lockCommand(), QStringList());
 
         QVERIFY(writeConfig(directory.path(),
-            "{\"islandBatteryMode\": \"Always\", \"islandAutoHideKeepActivities\": false,"
+            "{\"islandBatteryMode\": \"Always\", \"islandAutoHideKeepActivities\": true,"
             " \"idleInhibitCommand\": \"~/bin/caffeine.sh\","
             " \"lockCommand\": \" gtklock -d -b \\\"/home/x/My Pictures/bg.png\\\" \"}"));
         runtime.reload();
         QCOMPARE(runtime.islandBatteryMode(), QStringLiteral("always"));
-        QCOMPARE(runtime.islandAutoHideKeepActivities(), false);
+        QCOMPARE(runtime.islandAutoHideKeepActivities(), true);
         QCOMPARE(runtime.idleInhibitCommand(), QStringList{QDir::homePath() + QStringLiteral("/bin/caffeine.sh")});
         QCOMPARE(runtime.lockCommand(), (QStringList{QStringLiteral("gtklock"), QStringLiteral("-d"), QStringLiteral("-b"),
                                                      QStringLiteral("/home/x/My Pictures/bg.png")}));

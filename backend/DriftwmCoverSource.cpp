@@ -119,6 +119,11 @@ std::optional<bool> DriftwmCoverSource::covered(const QString &output, const QRe
     return covered(m_screens, output, area);
 }
 
+bool DriftwmCoverSource::fullscreen(const QString &output) const
+{
+    return m_screens.value(output).fullscreen;
+}
+
 // Each State is the whole state, so only the newest complete one counts.
 void DriftwmCoverSource::read()
 {
