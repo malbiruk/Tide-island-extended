@@ -140,6 +140,9 @@ void CoverWatch::update()
     if (!available() || !m_complete)
         return;
     setFullscreen(s_source->fullscreen(m_output));
+    // A reaction in QML may have detached the watch.
+    if (!available())
+        return;
     const std::optional<bool> answer = s_source->covered(m_output, m_area);
     if (!answer && !m_answered)
         return;

@@ -243,6 +243,48 @@ private slots:
         QVERIFY(coverWatch.available());
     }
 
+    void fullscreenChangedOnlyWhenFullscreenChanges()
+    {
+        const QJsonArray outputs{output("DP-1")};
+        const QByteArray fullscreenLine = stateLine(
+            with(state({}, outputs), "fullscreen",
+                 QJsonArray{QJsonObject{{"id", 5}, {"output", "DP-1"}, {"app_id", "mpv"}, {"title", "film"}}}));
+        FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kFree)});
+        CoverWatch coverWatch;
+        watch(coverWatch);
+        QSignalSpy changed(&coverWatch, &CoverWatch::fullscreenChanged);
+
+        // An area the window covers: the cover answer changes, fullscreen does not.
+        coverWatch.setArea(QRectF(300, 4, 140, 38));
+        QCOMPARE(changed.count(), 0);
+        QTRY_VERIFY(coverWatch.covered());
+        QCOMPARE(changed.count(), 0);
+
+        driftwm.send(fullscreenLine);
+        QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 1, 500);
+        QVERIFY(coverWatch.fullscreen());
+
+        coverWatch.setArea(kIsland);
+        QCOMPARE(changed.count(), 1);
+    }
+
+    // A reaction to fullscreenChanged may switch the watch off; its cover answer is not taken then.
+    void aWatchSwitchedOffByItsFullscreenReactionIsNotCovered()
+    {
+        FakeDriftwm driftwm(socketPath(), {kAck + stateLine(kFree)});
+        CoverWatch first;
+        CoverWatch second;
+        watch(first);
+        watch(second);
+        connect(&first, &CoverWatch::fullscreenChanged, this, [&first] { first.setActive(false); });
+
+        driftwm.send(stateLine(with(state({}), "fullscreen",
+                                    QJsonArray{QJsonObject{{"id", 5}, {"output", "DP-1"}, {"app_id", "mpv"}, {"title", "film"}}})));
+        QTRY_VERIFY_WITH_TIMEOUT(!first.active(), 500);
+        QTRY_VERIFY_WITH_TIMEOUT(second.covered(), 500);
+        QVERIFY(!first.covered());
+    }
+
     void bottomEdge()
     {
         const QRectF bottom(890, 1080 - 4 - 38, 140, 38);
@@ -397,7 +439,6 @@ private slots:
         CoverWatch coverWatch;
         watch(coverWatch);
         QVERIFY(!coverWatch.available());
-        QVERIFY(!coverWatch.fullscreen());
     }
 
     void noSocketOrAStaleOne()
@@ -425,7 +466,6 @@ private slots:
         watch(coverWatch);
         QVERIFY(!coverWatch.available());
         QVERIFY(!coverWatch.covered());
-        QVERIFY(!coverWatch.fullscreen());
     }
 
     void aClosedConnectionUncovers()

@@ -49,7 +49,7 @@ PagePanel {
 
         SwitchRow {
             title: "Stay for Music and Battery"
-            help: "Don't hide while the island shows music or the battery, except over a fullscreen window"
+            help: "Don't hide while the island shows music or the battery. On driftwm it still hides over a fullscreen window."
             keyName: "islandAutoHideKeepActivities"
             enabled: UserConfig.islandAutoHideMode !== "never"
         }

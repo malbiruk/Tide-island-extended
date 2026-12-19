@@ -87,7 +87,8 @@ DriftwmCoverSource *DriftwmCoverSource::start()
     if (!event.contains(QLatin1String("State"))) {
         // Without the file this is not driftwm.
         if (QFileInfo::exists(path))
-            qWarning() << "[CoverWatch] driftwm did not answer on" << path << "- When covered keeps the island visible";
+            qWarning() << "[CoverWatch] driftwm did not answer on" << path
+                       << "- When covered keeps the island visible, and Stay ignores fullscreen windows";
         return nullptr;
     }
     return new DriftwmCoverSource(socket.release(), screens(event.value(QLatin1String("State")).toObject()));

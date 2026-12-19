@@ -23,8 +23,9 @@ signals:
     void changed();
 };
 
-// Whether a window covers area on output. Active watches share one source, which exists only
-// while one is active; covered turns true after 80 ms and false after 400 ms of the same answer.
+// Whether a window covers area on output, and whether a window is fullscreen there. Active
+// watches share one source, which exists only while one is active; covered turns true after
+// 80 ms and false after 400 ms of the same answer, fullscreen follows the source at once.
 class CoverWatch : public QObject, public QQmlParserStatus {
     Q_OBJECT
     Q_INTERFACES(QQmlParserStatus)
